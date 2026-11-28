@@ -323,7 +323,7 @@ object App {
         val r = room ?: return
         val link = window.location.origin + window.location.pathname + "?room=" + r.code
         val title = if (r.name.isNotBlank()) " у кімнату «${r.name}»" else ""
-        val text = "Заходь грати в «Бункер»$title! Код кімнати: ${r.code}\n$link"
+        val text = "Заходь грати в «Укриття»$title! Код кімнати: ${r.code}\n$link"
         val nav = window.navigator.asDynamic()
         if (nav.share != null) {
             val data: dynamic = js("({})")

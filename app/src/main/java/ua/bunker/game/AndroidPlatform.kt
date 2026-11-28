@@ -49,6 +49,6 @@ class AndroidPlatform(private val app: Application) : Platform {
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? {
         val f = downloaded?.takeIf { it.exists() } ?: Updater.download(app, info, progress).also { downloaded = it }
         return if (Updater.install(app, f)) null
-        else "Дозволь «Бункеру» встановлювати додатки (перемикач у налаштуваннях), повернись і натисни «Оновити» ще раз."
+        else "Дозволь «Укриттю» встановлювати додатки (перемикач у налаштуваннях), повернись і натисни «Оновити» ще раз."
     }
 }

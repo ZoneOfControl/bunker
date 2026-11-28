@@ -137,7 +137,7 @@ fun HomeScreen(vm: GameViewModel) {
     ) {
         Spacer(Modifier.height(24.dp))
         Icon(Icons.Default.Warning, null, tint = Orange, modifier = Modifier.size(64.dp))
-        Text("БУНКЕР", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Orange)
+        Text("УКРИТТЯ", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Orange)
         Text("Онлайн-гра на виживання", color = Color.Gray)
         Spacer(Modifier.height(32.dp))
 
@@ -224,13 +224,13 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         }
         OutlinedButton({
             val title = if (room.name.isNotBlank()) " у кімнату «${room.name}»" else ""
-            val text = "Заходь грати в «Бункер»$title! Код кімнати: ${room.code}" +
+            val text = "Заходь грати в «Укриття»$title! Код кімнати: ${room.code}" +
                 if (!vm.serverBaked) "\nСервер: ${Repo.normalizeServer(vm.server)}" else ""
             vm.pf.share(text)?.let { vm.error = it }
         }) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Запросити друзів") }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Фобії: " + (if (room.phobias) "так" else "ні") + " · Особливі умови: " + (if (room.specials) "так" else "ні"),
+            "Фобії: " + (if (room.phobias) "так" else "ні") + " · Козирі: " + (if (room.specials) "так" else "ні"),
             color = Color.Gray, fontSize = 12.sp,
         )
         Text("Гравці: ${room.players.size}", fontWeight = FontWeight.Bold)
@@ -304,7 +304,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     }
     val catastrophe: @Composable () -> Unit = { InfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) }
     val bunker: @Composable () -> Unit = {
-        InfoCard("🏠 Бункер", bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }), startOpen = true)
+        InfoCard("🏠 Укриття", bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }), startOpen = true)
     }
     val myHeader: @Composable (Player) -> Unit = { c ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -477,7 +477,7 @@ fun MyCards(me: Player, g: Game, onPlay: () -> Unit, onReveal: (String) -> Unit)
         Specials.card(me.special)?.let { sc ->
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2140)), border = BorderStroke(1.dp, Color(0xFF9575CD))) {
                 Column(Modifier.padding(12.dp).fillMaxWidth()) {
-                    Text("Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти бачиш", color = Color(0xFFB39DDB), fontSize = 12.sp)
+                    Text("Козир · " + if (me.specialUsed) "зіграно" else "тільки ти бачиш", color = Color(0xFFB39DDB), fontSize = 12.sp)
                     Text(sc.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(sc.text, fontSize = 14.sp)
                     if (!me.specialUsed) {
@@ -556,16 +556,16 @@ fun EndScreen(vm: GameViewModel, room: Room) {
             g?.let { Text("${it.catastrophe} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Color.Gray) }
         }
         g?.let { game -> item { GoalCard(game, room.alive) } }
-        item { Text("Потрапили в бункер", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
+        item { Text("Потрапили в укриття", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
         items(room.alive, key = { "a" + it.id }) { FullPlayer(it, vm.myId) }
-        item { Text("Ті, хто в бункері, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
+        item { Text("Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
         val out = room.players.filter { !it.alive }
         if (out.isNotEmpty()) {
             item { Text("Залишились на поверхні", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Bad) }
             items(out, key = { "o" + it.id }) { FullPlayer(it, vm.myId) }
         }
         item {
-            g?.let { InfoCard("🏠 Бункер", bunkerText(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }), startOpen = false) }
+            g?.let { InfoCard("🏠 Укриття", bunkerText(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }), startOpen = false) }
         }
         item {
             if (room.host == vm.myId) Button({ vm.newGameSameRoom() }, Modifier.fillMaxWidth()) { Text("Нова гра в цій кімнаті") }
@@ -587,7 +587,7 @@ fun FullPlayer(p: Player, myId: String) {
                 Text("$label: $v", fontSize = 14.sp, color = if (k in p.revealed) Color.White else Color.Gray)
             }
             Specials.card(p.special)?.let {
-                Text("Особливі умови: ${it.title}" + if (p.specialUsed) " (зіграно)" else " (не зіграно)", fontSize = 13.sp, color = Color(0xFFB39DDB))
+                Text("Козир: ${it.title}" + if (p.specialUsed) " (зіграно)" else " (не зіграно)", fontSize = 13.sp, color = Color(0xFFB39DDB))
             }
         }
         }
@@ -655,7 +655,7 @@ private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect
     }
 }
 
-// ---------------- Бункер і фінал ----------------
+// ---------------- Укриття і фінал ----------------
 
 
 @Composable
@@ -672,7 +672,7 @@ fun GoalCard(g: Game, survivors: List<Player>) {
     }
 }
 
-// ---------------- Особливі умови ----------------
+// ---------------- Козирі ----------------
 
 
 @Composable
@@ -707,7 +707,7 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(own.text, fontSize = 14.sp)
-                if (c == null) { Text("Ще ніхто не зіграв картку — нема що повторювати.", color = Bad); return@Column }
+                if (c == null) { Text("Ще ніхто не зіграв козир — нема що повторювати.", color = Bad); return@Column }
                 if (own.id == "same_again") Text("Повториться: «${c.title}» — ${c.text}", fontSize = 13.sp, color = Color(0xFFB39DDB))
                 Spacer(Modifier.height(8.dp))
                 when (c.need) {
@@ -741,9 +741,9 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
                         CATEGORIES.filter { (k, _) -> room.players.any { k in it.cards } }.forEach { (k, l) -> Pick(l, cat == k) { cat = k } }
                     }
                     Need.BUNKER -> {
-                        Text("Обери відкриту картку бункера:", fontWeight = FontWeight.Bold)
+                        Text("Обери відкриту картку укриття:", fontWeight = FontWeight.Bold)
                         val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                        if (list.isEmpty()) Text("Немає відкритих карток бункера.", color = Color.Gray)
+                        if (list.isEmpty()) Text("Немає відкритих карток укриття.", color = Color.Gray)
                         list.forEach { (k, t) -> Pick(t, bunker == k) { bunker = k } }
                     }
                     Need.NONE -> Text("Зіграти зараз?", fontWeight = FontWeight.Bold)
@@ -775,8 +775,8 @@ fun CreateRoomDialog(onDismiss: () -> Unit, onCreate: (phobias: Boolean, special
         title = { Text("Нова кімната") },
         text = {
             Column {
-                Opt("Фобії", "Сьома картка персонажа. В інструкції її немає", phobias) { phobias = it }
-                Opt("Особливі умови", "Кожен отримує таємну картку з особливим ефектом", specials) { specials = it }
+                Opt("Фобії", "Додаткова, сьома картка персонажа", phobias) { phobias = it }
+                Opt("Козирі", "Кожен отримує таємну картку з несподіваною дією", specials) { specials = it }
             }
         },
         confirmButton = { Button({ onCreate(phobias, specials) }) { Text("Створити") } },
@@ -825,7 +825,7 @@ fun TimerRow(vm: GameViewModel, g: Game) {
     }
 }
 
-/** Звуки на події гри: твоя черга, голосування, особлива умова, вигнання, кінець таймера. */
+/** Звуки на події гри: твоя черга, голосування, зіграний козир, вигнання, кінець таймера. */
 @Composable
 fun GameEvents(vm: GameViewModel, room: Room) {
     val g = room.game ?: return

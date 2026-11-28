@@ -7,7 +7,7 @@ enum class Need { NONE, TARGET, TARGET_KEEP, TARGET_PART, CATEGORY, BUNKER }
 
 data class SpecialCard(val id: String, val title: String, val text: String, val need: Need = Need.NONE)
 
-/** Вибір гравця при розіграші. [drawn] — картки, витягнуті з колоди заздалегідь (для «Більше подробиць»). */
+/** Вибір гравця при розіграші. [drawn] — картки, витягнуті з колоди заздалегідь (для «Нових обставин»). */
 data class SpecialArgs(
     val target: String? = null,
     val cat: String? = null,
@@ -19,45 +19,51 @@ data class SpecialArgs(
 
 class SpecialResult(val patch: Map<String, Any?>?, val error: String?)
 
-/** Картки «Особливі умови» з коробки гри та їхні ефекти. */
+/** Колода козирів (категорія «Козир») та їхні ефекти. Id карток зберігаються у Firebase — не міняти. */
 object Specials {
+    private fun shuffle(id: String, what: String, title: String) =
+        SpecialCard(id, "Переполох: $title", "Забери відкриті картки «$what» в усіх, кого ще не вигнали, перемішай і роздай назад.")
+
     val deck = listOf(
-        SpecialCard("sex_last", "Секс наостанок", "Якщо ти став вигнанцем, віддай свою картку здоров'я будь-кому, хто проти тебе голосував. Картка одразу відкривається.", Need.TARGET),
-        SpecialCard("pills", "Круті пігулки", "Вилучи з гри відкриту картку здоров'я у будь-якого гравця.", Need.TARGET),
-        SpecialCard("more_details", "Більше подробиць", "Отримай 2 картки фактів. Одну залиш собі, іншу віддай будь-якому гравцю. Обидві картки відразу відкриваються.", Need.TARGET_KEEP),
-        SpecialCard("same_again", "Хочу так само", "Повтори ефект останньої зіграної картки особливих умов."),
-        SpecialCard("plan_b", "План Б", "Всі повинні проголосувати знову, обираючи інших кандидатів."),
-        SpecialCard("other_prof", "Інша професія", "Отримай та одразу відкрий ще одну картку професій. У фіналі використай будь-яку з них."),
-        SpecialCard("need_more", "Мені потрібніше", "Забери собі відкриту картку багажу у будь-якого гравця.", Need.TARGET),
-        SpecialCard("revenge", "Помста", "Забери всі відкриті картки багажу у всіх, хто зараз проти тебе голосував."),
-        SpecialCard("swap_bio", "Обмін карток", "Обміняйся відкритими картками біології з будь-яким гравцем.", Need.TARGET),
-        SpecialCard("swap_fact", "Обмін карток", "Обміняйся відкритими картками фактів з будь-яким гравцем.", Need.TARGET),
-        SpecialCard("swap_health", "Обмін карток", "Обміняйся відкритими картками здоров'я з будь-яким гравцем.", Need.TARGET),
-        SpecialCard("swap_bag_all", "Обмін карток", "Обміняйся всіма відкритими картками багажу з будь-яким гравцем.", Need.TARGET),
-        SpecialCard("honest_fact", "Давайте відверто", "Збери всі відкриті картки фактів у гравців, що не у вигнанні, перетасуй їх та роздай заново."),
-        SpecialCard("honest_bag", "Давайте відверто", "Збери всі відкриті картки багажу у гравців, що не у вигнанні, перетасуй їх та роздай заново."),
-        SpecialCard("honest_hobby", "Давайте відверто", "Збери всі відкриті картки хобі у гравців, що не у вигнанні, перетасуй їх та роздай заново."),
-        SpecialCard("honest_health", "Давайте відверто", "Збери всі відкриті картки здоров'я у гравців, що не у вигнанні, перетасуй їх та роздай заново."),
-        SpecialCard("honest_bio", "Давайте відверто", "Збери всі відкриті картки біології у гравців, що не у вигнанні, перетасуй їх та роздай заново."),
-        SpecialCard("elixir", "Еліксир молодості", "Твій вік тепер буде дорівнювати віку будь-якого обраного тобою гравця.", Need.TARGET),
-        SpecialCard("mistake", "Помилка", "У документах виявлено помилку. Обери собі будь-який вік або гендер із тих, що вже є у відкритих картках серед інших гравців.", Need.TARGET_PART),
-        SpecialCard("expired_pills", "Прострочені пігулки", "Вилучи з гри відкриту картку здоров'я у будь-якого гравця. Цей гравець отримує та відразу відкриває випадкову картку фактів.", Need.TARGET),
-        SpecialCard("first_found", "Першим знайшов", "Привласни собі будь-яку відкриту картку бункера. Якщо став вигнанцем, забери цю картку із собою.", Need.BUNKER),
-        SpecialCard("kompromat", "Компромат", "Голоси проти обраного тобою гравця множаться на два. Але твій голос в цьому раунді не враховується.", Need.TARGET),
-        SpecialCard("precise", "Влучний запит", "Обери один тип карток. До кінця раунду в свій хід всі гравці мають відкривати картку цього типу, якщо вона ще не відкрита. Якщо ж відкрита, то можна відкривати будь-яку картку.", Need.CATEGORY),
-        SpecialCard("fake_diploma", "Фейковий диплом", "Вилучи з гри відкриту картку професії будь-якого гравця та заміни на випадкову з колоди.", Need.TARGET),
-        SpecialCard("friends", "Потоваришуємо?", "Обраний гравець до кінця раунду не голосує проти тебе.", Need.TARGET),
-        SpecialCard("black_mark", "Чорна мітка", "Усі, хто зараз голосував проти тебе, отримають +1 голос проти себе у наступному голосуванні."),
-        SpecialCard("explored", "Дослідили місцевість", "Вилучи з гри будь-яку відкриту картку бункера та відкрий дві випадкові з колоди.", Need.BUNKER),
-        SpecialCard("silence", "Мовчання", "Ніхто не говорить уголос в цьому раунді до голосування. Можна використовувати тільки жести та пантоміму."),
-        SpecialCard("discrimination", "Дискримінація", "Голос обраного тобою гравця не враховується в цьому голосуванні.", Need.TARGET),
-        SpecialCard("loud", "Гучний голос", "Твій голос рахується як два у цьому голосуванні."),
-        SpecialCard("immaculate", "Непорочне зачаття", "Обраний гравець будь-якої статі виявився вагітним. Це вирішує завдання із продовженням роду.", Need.TARGET),
+        SpecialCard("sex_last", "Останній подарунок", "Якщо тебе вигнали, передай свою картку здоров'я одному з тих, хто голосував за твоє вигнання. Вона одразу стає відкритою.", Need.TARGET),
+        SpecialCard("pills", "Чарівні таблетки", "Прибери з гри відкриту картку здоров'я будь-якого гравця.", Need.TARGET),
+        SpecialCard("more_details", "Нові обставини", "Візьми дві картки фактів: одну залиш собі, другу передай будь-кому. Обидві одразу відкриті.", Need.TARGET_KEEP),
+        SpecialCard("same_again", "Відлуння", "Ще раз виконай дію козиря, який зіграли останнім."),
+        SpecialCard("plan_b", "Перегляд", "Голосування починається спочатку, і кожен мусить обрати іншого кандидата, ніж щойно."),
+        SpecialCard("other_prof", "Друга освіта", "Візьми ще одну картку професії й одразу відкрий її. У фіналі зараховується будь-яка з двох."),
+        SpecialCard("need_more", "Конфіскація", "Відбери в будь-якого гравця відкриту картку багажу.", Need.TARGET),
+        SpecialCard("revenge", "Відплата", "Відбери всі відкриті картки багажу в кожного, хто зараз голосував проти тебе."),
+        SpecialCard("swap_bio", "Чужий паспорт", "Поміняйся відкритою карткою «Вік і стать» з будь-яким гравцем.", Need.TARGET),
+        SpecialCard("swap_fact", "Чужа біографія", "Поміняйся відкритою карткою факту з будь-яким гравцем.", Need.TARGET),
+        SpecialCard("swap_health", "Чужа медкарта", "Поміняйся відкритою карткою здоров'я з будь-яким гравцем.", Need.TARGET),
+        SpecialCard("swap_bag_all", "Чужі валізи", "Поміняйся з будь-яким гравцем усім відкритим багажем.", Need.TARGET),
+        shuffle("honest_fact", "Факт", "факти"),
+        shuffle("honest_bag", "Багаж", "багаж"),
+        shuffle("honest_hobby", "Хобі", "хобі"),
+        shuffle("honest_health", "Здоров'я", "здоров'я"),
+        shuffle("honest_bio", "Вік і стать", "вік і стать"),
+        SpecialCard("elixir", "Машина часу", "Тепер тобі стільки ж років, скільки обраному гравцю.", Need.TARGET),
+        SpecialCard("mistake", "Описка в документах", "У твоїх документах переплутали дані. Візьми собі вік або стать будь-якого гравця з відкритою карткою «Вік і стать».", Need.TARGET_PART),
+        SpecialCard("expired_pills", "Побічна дія", "Прибери з гри відкриту картку здоров'я будь-якого гравця. Натомість він бере випадкову картку факту й одразу її відкриває.", Need.TARGET),
+        SpecialCard("first_found", "Моє!", "Забери собі будь-яку відкриту картку укриття. Якщо тебе виженуть, вона піде разом із тобою.", Need.BUNKER),
+        SpecialCard("kompromat", "Досьє", "У цьому раунді голоси проти обраного гравця рахуються подвійно, зате твій власний голос не зараховується.", Need.TARGET),
+        SpecialCard("precise", "Допит", "Назви тип карток. До кінця раунду кожен у свій хід відкриває картку цього типу, якщо вона ще закрита; якщо вже відкрита — будь-яку.", Need.CATEGORY),
+        SpecialCard("fake_diploma", "Куплений диплом", "Прибери з гри відкриту професію будь-якого гравця, а він бере замість неї випадкову з колоди.", Need.TARGET),
+        SpecialCard("friends", "Перемир'я", "Обраний гравець до кінця раунду не може голосувати проти тебе.", Need.TARGET),
+        SpecialCard("black_mark", "Прокляття", "Кожен, хто зараз голосував проти тебе, отримає +1 голос проти себе в наступному голосуванні."),
+        SpecialCard("explored", "Розвідка", "Прибери з гри будь-яку відкриту картку укриття й відкрий дві нові з колоди.", Need.BUNKER),
+        SpecialCard("silence", "Тиша в ефірі", "У цьому раунді до голосування всі мовчать. Пояснюватися можна лише жестами."),
+        SpecialCard("discrimination", "Відвід", "Голос обраного гравця в цьому голосуванні не рахується.", Need.TARGET),
+        SpecialCard("loud", "Мегафон", "У цьому голосуванні твій голос важить за два."),
+        SpecialCard("immaculate", "Диво", "Обраний гравець, незалежно від статі, виявляється вагітним. Це виконує ціль «Продовжити рід».", Need.TARGET),
     )
+
+    /** Назва картки за id (для банерів і повідомлень). */
+    fun title(id: String) = card(id)?.title ?: id
 
     fun card(id: String?) = deck.firstOrNull { it.id == id }
 
-    /** Картка, ефект якої реально виконається (для «Хочу так само» — остання зіграна). */
+    /** Картка, ефект якої реально виконається (для «Відлуння» — остання зіграна). */
     fun effective(cardId: String?, g: Game?): SpecialCard? =
         if (cardId == "same_again") card(g?.lastSpecial) else card(cardId)
 
@@ -87,7 +93,7 @@ object Specials {
         }
     }
 
-    /** Відкриті картки бункера, які можна обрати. */
+    /** Відкриті картки укриття, які можна обрати. */
     fun openBunker(g: Game): List<Pair<String, String>> {
         val main = g.bunkerCards.mapIndexedNotNull { i, c -> if (i < g.round) "c$i" to c else null }
         val extra = g.bunkerExtra.entries.sortedBy { it.key }.map { it.key to it.value }
@@ -125,8 +131,8 @@ object Specials {
         val g = room.game ?: return fail("Гра ще не почалась")
         val me = room.player(charId) ?: return fail("Персонажа не знайдено")
         if (me.specialUsed) return fail("Ти вже зіграв свою картку")
-        val own = card(me.special) ?: return fail("У тебе немає картки особливих умов")
-        val c = effective(own.id, g) ?: return fail("Ще ніхто не зіграв картку — нема що повторювати")
+        val own = card(me.special) ?: return fail("У тебе немає козиря")
+        val c = effective(own.id, g) ?: return fail("Ще ніхто не зіграв козир — нема що повторювати")
         val target = args.target?.let { room.player(it) }
         if (c.need in setOf(Need.TARGET, Need.TARGET_KEEP, Need.TARGET_PART)) {
             if (target == null) return fail("Обери гравця")
@@ -199,7 +205,7 @@ object Specials {
                 what = "тепер має вік як у ${target.name}"
             }
             "mistake" -> {
-                val bio = Bio.parse(target!!.cards[target.openKeys("bio").first()]) ?: return fail("Не вдалося прочитати біологію")
+                val bio = Bio.parse(target!!.cards[target.openKeys("bio").first()]) ?: return fail("Не вдалося прочитати вік і стать")
                 val part = args.part ?: return fail("Обери: вік чи стать")
                 me.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
                     ed.set(me.id, k, if (part == "age") setAge(me.cards[k]!!, bio.age) else setGender(me.cards[k]!!, bio.male))
@@ -212,15 +218,15 @@ object Specials {
                 what = "замінює професію ${target.name} на «$pr»"
             }
             "first_found" -> {
-                val key = args.bunker ?: return fail("Обери картку бункера")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка бункера закрита або вилучена")
+                val key = args.bunker ?: return fail("Обери картку укриття")
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
                 if (g.bunkerOwner.containsKey(key)) return fail("Цю картку вже хтось привласнив")
                 ed.p["game/bunkerOwner/$key"] = me.id
-                what = "привласнює картку бункера «$text»"
+                what = "привласнює картку укриття «$text»"
             }
             "explored" -> {
-                val key = args.bunker ?: return fail("Обери картку бункера")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка бункера закрита або вилучена")
+                val key = args.bunker ?: return fail("Обери картку укриття")
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
                 val used = g.bunkerCards.toSet() + g.bunkerExtra.values
                 val fresh = Cards.bunkerFeatures.filter { it !in used }.shuffled(rnd).take(2)
                 ed.p["game/bunkerRemoved/$key"] = true
@@ -254,7 +260,7 @@ object Specials {
                     val b = target.cards[k]!!
                     if ("вагітн" !in b) ed.set(target.id, k, b + if (b.startsWith("Чоловік")) ", вагітний" else ", вагітна")
                 }
-                what = "${target.name} виявляється вагітним — завдання з продовженням роду вирішено"
+                what = "${target.name} виявляється вагітним — ціль «Продовжити рід» виконано"
             }
             "plan_b" -> {
                 when {
@@ -279,7 +285,7 @@ object Specials {
                         ed.p["game/undo"] = null
                         ed.p["game/ready"] = null
                     }
-                    else -> return fail("«План Б» можна зіграти під час голосування або одразу після вигнання")
+                    else -> return fail("«${c.title}» можна зіграти під час голосування або одразу після вигнання")
                 }
                 what = "усі голосують знову, обираючи інших кандидатів"
             }

@@ -259,7 +259,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     }
     fun stopTimer() = act { mapOf("game/timer" to null) }
 
-    /** Зіграти картку «Особливі умови» свого персонажа. */
+    /** Зіграти козир свого персонажа. */
     fun playSpecial(charId: String, args: SpecialArgs) = act {
         val r = room ?: return@act null
         if (r.player(charId)?.owner != myId) return@act null

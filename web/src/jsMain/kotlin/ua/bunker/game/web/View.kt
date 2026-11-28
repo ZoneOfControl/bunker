@@ -95,7 +95,7 @@ object View {
     // ---------------- Головна ----------------
     private fun home(): String = buildString {
         append("<div class='narrow'>")
-        append("<div class='logo'>☢</div><h1 class='title'>БУНКЕР</h1><p class='sub'>Онлайн-гра на виживання</p>")
+        append("<div class='logo'>☢</div><h1 class='title'>УКРИТТЯ</h1><p class='sub'>Онлайн-гра на виживання</p>")
         append("<label class='field'><span>Твоє ім'я</span><input id='name' maxlength='20' autocomplete='nickname' value='${esc(App.name)}'></label>")
         append("<div class='row look-row' data-a='look'>${AvatarSvg.svg(App.look, emptyMap(), emptySet(), 64)}" +
             "<div class='grow'><b>Твій персонаж</b><div class='hint'>Відкриті картки домальовують його під час гри</div></div><button class='text'>Змінити</button></div>")
@@ -123,7 +123,7 @@ object View {
             append("<p class='hint'>Кімната</p><h2 class='room-name'>${esc(r.name)}</h2><div class='code'>Код: ${r.code}</div>")
         } else append("<p class='hint'>Код кімнати</p><div class='code big'>${r.code}</div>")
         append("<button class='outline' data-a='invite'>📤 Запросити друзів</button>")
-        append("<p class='hint'>Фобії: ${if (r.phobias) "так" else "ні"} · Особливі умови: ${if (r.specials) "так" else "ні"}</p>")
+        append("<p class='hint'>Фобії: ${if (r.phobias) "так" else "ні"} · Козирі: ${if (r.specials) "так" else "ні"}</p>")
         append("<h3>Гравці: ${r.players.size}</h3><div class='list'>")
         r.players.forEach { p ->
             val mine = p.id == App.myId
@@ -161,7 +161,7 @@ object View {
             append("<section class='g-phase'>${phase(r, g)}</section>")
             append("<section class='g-info'>")
             append(details("d-cat", g.round == 1, "☢ ${esc(g.catastrophe)}", "<p>${esc(g.catastropheText)}</p>"))
-            append(details("d-bunker", true, "🏠 Бункер", "<p>${multi(bunkerText(g, owners = owners))}</p>"))
+            append(details("d-bunker", true, "🏠 Укриття", "<p>${multi(bunkerText(g, owners = owners))}</p>"))
             append("</section>")
 
             append("<section class='g-me'>")
@@ -243,7 +243,7 @@ object View {
             append("</div>")
         }
         Specials.card(me.special)?.let { sc ->
-            append("<div class='card special'><div class='label purple'>Особливі умови · ${if (me.specialUsed) "зіграно" else "тільки ти бачиш"}</div>")
+            append("<div class='card special'><div class='label purple'>Козир · ${if (me.specialUsed) "зіграно" else "тільки ти бачиш"}</div>")
             append("<b>${esc(sc.title)}</b><p>${esc(sc.text)}</p>")
             if (!me.specialUsed) append("<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>")
             append("</div>")
@@ -284,12 +284,12 @@ object View {
             val (win, text) = Texts.goal(g, r.alive)
             append("<div class='card ${if (win) "win" else "lose"}'><b>Ціль: ${Logic.goalTitle(g.goal)}</b><p>${multi(text)}</p></div>")
         }
-        append("<h3 class='good'>Потрапили в бункер</h3>")
+        append("<h3 class='good'>Потрапили в укриття</h3>")
         r.alive.forEach { append(fullPlayer(it)) }
-        append("<p class='hint small'>Ті, хто в бункері, по черзі коментують свої картки, які відкрились у фіналі.</p>")
+        append("<p class='hint small'>Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.</p>")
         val out = r.players.filter { !it.alive }
         if (out.isNotEmpty()) { append("<h3 class='bad'>Залишились на поверхні</h3>"); out.forEach { append(fullPlayer(it)) } }
-        if (g != null) append(details("d-end-bunker", false, "🏠 Бункер", "<p>${multi(bunkerText(g, all = true, owners = r.players.associate { it.id to it.name }))}</p>"))
+        if (g != null) append(details("d-end-bunker", false, "🏠 Укриття", "<p>${multi(bunkerText(g, all = true, owners = r.players.associate { it.id to it.name }))}</p>"))
         if (isHost) append("<button class='primary big' data-a='newgame'>Нова гра в цій кімнаті</button>")
         append("<button class='outline big' data-a='leave'>Вийти</button>")
         if (isHost) append("<button class='text bad' data-a='close-room'>Закрити кімнату</button>")
@@ -299,7 +299,7 @@ object View {
     private fun fullPlayer(p: Player) = buildString {
         append("<div class='card row'>${avatar(p, 84, all = true)}<div class='grow'><b>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b>")
         p.shownCards().forEach { (k, label, v) -> append("<div class='small${if (k in p.revealed) "" else " hint"}'>${esc(label)}: ${esc(v)}</div>") }
-        Specials.card(p.special)?.let { append("<div class='small purple'>Особливі умови: ${esc(it.title)}${if (p.specialUsed) " (зіграно)" else " (не зіграно)"}</div>") }
+        Specials.card(p.special)?.let { append("<div class='small purple'>Козир: ${esc(it.title)}${if (p.specialUsed) " (зіграно)" else " (не зіграно)"}</div>") }
         append("</div></div>")
     }
 
@@ -326,8 +326,8 @@ object View {
                     "<button class='text' data-a='close'>Скасувати</button><button class='text orange' data-a='look-ok'>Готово</button>")
             }
             is Dialog.Create -> modal("Нова кімната",
-                toggle("Фобії", "Сьома картка персонажа. В інструкції її немає", d.phobias, "opt-phobia") +
-                    toggle("Особливі умови", "Кожен отримує таємну картку з особливим ефектом", d.specials, "opt-special"),
+                toggle("Фобії", "Додаткова, сьома картка персонажа", d.phobias, "opt-phobia") +
+                    toggle("Козирі", "Кожен отримує таємну картку з несподіваною дією", d.specials, "opt-special"),
                 "<button class='text' data-a='close'>Скасувати</button><button class='primary' data-a='create-ok'>Створити</button>")
             is Dialog.Reveal -> {
                 val c = r?.player(d.charId) ?: return ""
@@ -395,9 +395,9 @@ object View {
                     ready = d.cat != null
                 }
                 Need.BUNKER -> {
-                    body.append("<b>Обери відкриту картку бункера:</b>")
+                    body.append("<b>Обери відкриту картку укриття:</b>")
                     val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                    if (list.isEmpty()) body.append("<p class='hint'>Немає відкритих карток бункера.</p>")
+                    if (list.isEmpty()) body.append("<p class='hint'>Немає відкритих карток укриття.</p>")
                     list.forEach { (k, t) -> body.append(pick(t, d.bunker == k, "sp-bunker:$k")) }
                     ready = d.bunker != null
                 }

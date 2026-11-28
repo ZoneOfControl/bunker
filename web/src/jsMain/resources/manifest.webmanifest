@@ -1,7 +1,7 @@
 {
-  "name": "Бункер",
-  "short_name": "Бункер",
-  "description": "Онлайн-гра «Бункер» з друзями",
+  "name": "Укриття",
+  "short_name": "Укриття",
+  "description": "Онлайн-гра «Укриття» з друзями",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

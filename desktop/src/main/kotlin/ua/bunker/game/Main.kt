@@ -61,7 +61,7 @@ class DesktopPlatform : Platform {
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
         progress(1f)
         runCatching { Desktop.getDesktop().browse(URI(info.url)) }
-            .fold({ "Завантажується нова версія. Відкрий файл і перетягни «Бункер» у «Програми», замінивши старий." },
+            .fold({ "Завантажується нова версія. Відкрий файл і перетягни «Укриття» (Bunker.app) у «Програми», замінивши старий." },
                 { "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}" })
     }
 }
@@ -107,7 +107,7 @@ fun main() = application {
     val full = state.placement == WindowPlacement.Fullscreen
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Бункер",
+        title = "Укриття",
         icon = painterResource("icon.png"),
         state = state,
         onPreviewKeyEvent = { e ->

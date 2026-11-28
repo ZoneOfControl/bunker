@@ -5,7 +5,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 class SpecialsTest {
-    /** 6 гравців, раунд 3, у всіх відкриті професія, біологія, здоров'я, багаж, факт; у p0 картка [card]. */
+    /** 6 гравців, раунд 3, у всіх відкриті професія, вік і стать, здоров'я, багаж, факт; у p0 картка [card]. */
     private fun setup(card: String, phase: String = "discuss"): FakeDb {
         val db = FakeDb()
         db.patch(mapOf("host" to "p0", "status" to "lobby"))
