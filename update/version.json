@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.6",
+  "versionCode": 7,
+  "versionName": "1.7",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "З'явилась версія для Mac — грайте разом у тих самих кімнатах. Посилання в README на GitHub.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
