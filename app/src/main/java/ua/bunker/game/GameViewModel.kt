@@ -245,6 +245,20 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         mapOf("players/$charId/revealed/$key" to true, "players/$charId/revealedRound" to g.round)
     }
 
+    /** Кого щойно вигнали — для банера на весь екран. */
+    var exiled by mutableStateOf<Player?>(null)
+
+    var soundOn by mutableStateOf(pf.load("sound") != "off")
+        private set
+    fun toggleSound() { soundOn = !soundOn; pf.save("sound", if (soundOn) null else "off") }
+    fun sound(s: Sound) { if (soundOn) runCatching { pf.sound(s) } }
+
+    /** Спільний таймер, який бачать усі (30 с на виступ, 1 хв на обговорення чи захист). */
+    fun startTimer(secs: Int, label: String) = act {
+        mapOf("game/timer" to mapOf("at" to System.currentTimeMillis(), "secs" to secs, "label" to label))
+    }
+    fun stopTimer() = act { mapOf("game/timer" to null) }
+
     /** Зіграти картку «Особливі умови» свого персонажа. */
     fun playSpecial(charId: String, args: SpecialArgs) = act {
         val r = room ?: return@act null

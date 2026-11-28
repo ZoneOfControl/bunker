@@ -25,8 +25,8 @@ class WindowShot {
         override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit) = null
     }
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        val scene = ImageComposeScene(460 * 2, 880 * 2, Density(2f), content = content)
+    private fun shot(name: String, w: Int = 460, h: Int = 880, content: @androidx.compose.runtime.Composable () -> Unit) {
+        val scene = ImageComposeScene(w * 2, h * 2, Density(2f), content = content)
         val img = scene.render()
         File("build/shots").mkdirs()
         File("build/shots/$name.png").writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
@@ -52,7 +52,8 @@ class WindowShot {
         patch(Logic.startGame(r(), Random(4)))
         patch(mapOf("game/round" to 2, "game/phase" to "reveal"))
         r().players.forEach { p -> listOf("prof", "bio").forEach { patch(mapOf("players/${p.id}/revealed/$it" to true)) } }
-        patch(mapOf("players/p2/revealed/bag" to true, "players/p2/revealedRound" to 2))
+        patch(mapOf("players/p2/revealed/bag" to true, "players/p2/revealedRound" to 2,
+            "game/timer" to mapOf("at" to System.currentTimeMillis(), "secs" to 30, "label" to "Виступ")))
         return r()
     }
 
@@ -62,5 +63,12 @@ class WindowShot {
         val r = room()
         shot("game") { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
             androidx.compose.material3.Surface { GameScreen(vm, r) } } }
+        shot("wide", 1440, 900) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = Orange)) {
+            androidx.compose.material3.Surface { GameScreen(vm, r) } } }
+        vm.exiled = r.player("p3")
+        val scene = ImageComposeScene(1440, 900, Density(1f)) { BunkerApp(vm) }
+        scene.render(0); scene.render(2_000_000_000L)
+        File("build/shots/banner.png").writeBytes(scene.render(2_100_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        scene.close()
     }
 }

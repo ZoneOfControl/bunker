@@ -34,6 +34,18 @@ class AndroidPlatform(private val app: Application) : Platform {
         return null
     }
 
+    private val tones by lazy { runCatching { android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 80) }.getOrNull() }
+    override fun sound(s: Sound) {
+        val (tone, ms) = when (s) {
+            Sound.TURN -> android.media.ToneGenerator.TONE_PROP_BEEP to 150
+            Sound.VOTE -> android.media.ToneGenerator.TONE_PROP_ACK to 300
+            Sound.CARD -> android.media.ToneGenerator.TONE_PROP_BEEP2 to 250
+            Sound.EXILE -> android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD to 600
+            Sound.TIMER -> android.media.ToneGenerator.TONE_PROP_PROMPT to 400
+        }
+        tones?.startTone(tone, ms)
+    }
+
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? {
         val f = downloaded?.takeIf { it.exists() } ?: Updater.download(app, info, progress).also { downloaded = it }
         return if (Updater.install(app, f)) null

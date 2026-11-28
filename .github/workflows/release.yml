@@ -102,6 +102,7 @@ jobs:
           app=desktop/build/compose/binaries/main/app/Bunker.app
           codesign --force --deep --sign - "$app"
           codesign --verify --deep "$app"
+          plutil -p "$app/Contents/Info.plist" | grep -E "LSApplicationCategoryType|LSSupportsGameMode"
           mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
           hdiutil create -volname "Бункер" -srcfolder dmg -ov -format UDZO Bunker.dmg
           ls -lh Bunker.dmg

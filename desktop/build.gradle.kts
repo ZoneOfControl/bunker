@@ -72,6 +72,16 @@ compose.desktop {
                 bundleID = "ua.bunker.game"
                 dockName = "Бункер"
                 iconFile.set(project.file("icon.icns"))
+                // Мітка «гра»: macOS вмикає Ігровий режим і показує застосунок в «Іграх»
+                appCategory = "public.app-category.board-games"
+                infoPlist {
+                    extraKeysRawXml = """
+                        <key>LSSupportsGameMode</key>
+                        <true/>
+                        <key>NSHighResolutionCapable</key>
+                        <true/>
+                    """.trimIndent()
+                }
             }
         }
     }

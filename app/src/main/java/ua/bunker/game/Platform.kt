@@ -24,9 +24,14 @@ interface Platform {
     /** Поділитися запрошенням. Повертає повідомлення для гравця або null. */
     fun share(text: String): String?
 
+    /** Короткий звуковий сигнал події. */
+    fun sound(s: Sound) {}
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }
+
+enum class Sound { TURN, VOTE, CARD, EXILE, TIMER }
 
 data class UpdateInfo(val versionCode: Int, val versionName: String, val url: String, val notes: String)
 

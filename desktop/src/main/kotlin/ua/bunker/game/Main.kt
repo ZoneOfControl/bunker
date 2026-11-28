@@ -5,7 +5,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyShortcut
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.window.MenuBar
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +46,18 @@ class DesktopPlatform : Platform {
         return "Запрошення скопійовано. Встав його в чат друзям (⌘V)."
     }
 
+    override fun sound(s: Sound) {
+        // ноти: частота (Гц) і тривалість (мс)
+        val notes = when (s) {
+            Sound.TURN -> listOf(880 to 90, 1320 to 120)
+            Sound.VOTE -> listOf(523 to 120, 659 to 120, 784 to 180)
+            Sound.CARD -> listOf(1047 to 70, 1319 to 70, 1568 to 140)
+            Sound.EXILE -> listOf(392 to 220, 311 to 220, 233 to 420)
+            Sound.TIMER -> listOf(988 to 150, 0 to 80, 988 to 150, 0 to 80, 988 to 300)
+        }
+        Thread { runCatching { Synth.play(notes) } }.apply { isDaemon = true }.start()
+    }
+
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
         progress(1f)
         runCatching { Desktop.getDesktop().browse(URI(info.url)) }
@@ -47,18 +66,62 @@ class DesktopPlatform : Platform {
     }
 }
 
+/** Простий синтезатор коротких сигналів. */
+object Synth {
+    private const val RATE = 44100f
+    fun play(notes: List<Pair<Int, Int>>) {
+        val fmt = javax.sound.sampled.AudioFormat(RATE, 16, 1, true, false)
+        val line = javax.sound.sampled.AudioSystem.getSourceDataLine(fmt)
+        line.open(fmt); line.start()
+        for ((hz, ms) in notes) {
+            val n = (RATE * ms / 1000).toInt()
+            val buf = ByteArray(n * 2)
+            for (i in 0 until n) {
+                val env = minOf(1f, i / 300f, (n - i) / 600f) // м'який початок і кінець
+                val v = if (hz == 0) 0.0 else Math.sin(2 * Math.PI * hz * i / RATE) * 0.25 * env
+                val x = (v * Short.MAX_VALUE).toInt()
+                buf[2 * i] = x.toByte(); buf[2 * i + 1] = (x shr 8).toByte()
+            }
+            line.write(buf, 0, buf.size)
+        }
+        line.drain(); line.close()
+    }
+}
+
 /** На Mac немає системної кнопки «Назад». */
 @Composable
 fun PlatformBack(onBack: () -> Unit) = Unit
 
 fun main() = application {
-    val vm = remember { GameViewModel(DesktopPlatform(), CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    val pf = remember { DesktopPlatform() }
+    val vm = remember { GameViewModel(pf, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    // Одразу на весь екран (вибір запам'ятовується)
+    val state = rememberWindowState(
+        size = DpSize(1280.dp, 820.dp),
+        placement = if (pf.load("fullscreen") != "off") WindowPlacement.Fullscreen else WindowPlacement.Floating,
+    )
+    fun setFull(on: Boolean) {
+        state.placement = if (on) WindowPlacement.Fullscreen else WindowPlacement.Floating
+        pf.save("fullscreen", if (on) null else "off")
+    }
+    val full = state.placement == WindowPlacement.Fullscreen
     Window(
         onCloseRequest = ::exitApplication,
         title = "Бункер",
         icon = painterResource("icon.png"),
-        state = rememberWindowState(size = DpSize(460.dp, 880.dp)),
+        state = state,
+        onPreviewKeyEvent = { e ->
+            if (e.type == KeyEventType.KeyDown && e.key == Key.Escape && full) { setFull(false); true } else false
+        },
     ) {
+        MenuBar {
+            Menu("Вигляд") {
+                Item(if (full) "Вийти з повного екрана" else "На весь екран", shortcut = KeyShortcut(Key.F, meta = true)) { setFull(!full) }
+            }
+            Menu("Гра") {
+                Item(if (vm.soundOn) "Вимкнути звук" else "Увімкнути звук", shortcut = KeyShortcut(Key.M, meta = true)) { vm.toggleSound() }
+            }
+        }
         BunkerApp(vm)
     }
 }

@@ -73,6 +73,10 @@ data class Game(
     /** Додаткові голоси проти персонажа в наступному голосуванні («Чорна мітка»). */
     val extra: Map<String, Int> = emptyMap(),
     val mods: List<Mod> = emptyList(),
+    /** Спільний таймер: старт (мс), тривалість (с), підпис. */
+    val timerAt: Long = 0,
+    val timerSecs: Int = 0,
+    val timerLabel: String = "",
     val round: Int,
     val phase: String, // reveal | discuss | vote | result
     val votes: Map<String, String>,
@@ -162,6 +166,9 @@ fun parseRoom(code: String, o: JSONObject): Room {
             bunkerOwner = it.optJSONObject("bunkerOwner").strMap(),
             miracle = it.optString("miracle", "").ifEmpty { null },
             extra = it.optJSONObject("extra").let { e -> e.keysList().associateWith { k -> e!!.optInt(k) } },
+            timerAt = it.optJSONObject("timer")?.optLong("at", 0) ?: 0,
+            timerSecs = it.optJSONObject("timer")?.optInt("secs", 0) ?: 0,
+            timerLabel = it.optJSONObject("timer")?.optString("label", "") ?: "",
             mods = it.optJSONObject("mods").let { m -> m.keysList().sorted().mapNotNull { k ->
                 m!!.optJSONObject(k)?.let { x -> Mod(x.optString("type"), x.optString("who"), x.optString("target"), x.optInt("round"), x.optInt("vote", -1)) }
             } },
