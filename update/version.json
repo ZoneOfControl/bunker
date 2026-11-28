@@ -2,6 +2,6 @@
   "versionCode": 9,
   "versionName": "1.9",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "З'явилась веб-версія для iPhone: zoneofcontrol.github.io/bunker — грайте разом у тих самих кімнатах.",
+  "notes": "Відповідність вимогам Google Play Protect: застосунок більше не встановлює оновлення сам — APK завантажується в браузері.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

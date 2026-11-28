@@ -56,7 +56,8 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
             try {
                 updateProgress = 0f
                 pf.install(info) { p -> updateProgress = p }?.let { error = it }
-                updateProgress = 1f
+                updateProgress = null
+                dismissUpdate()
             } catch (e: Exception) {
                 updateProgress = null
                 error = e.message ?: "Не вдалося завантажити оновлення"

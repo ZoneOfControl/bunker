@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import java.io.File
+import android.net.Uri
 
 /** Тримає [GameViewModel] живим при поворотах екрана. */
 class AndroidGame(app: Application) : AndroidViewModel(app) {
@@ -14,13 +14,12 @@ class AndroidGame(app: Application) : AndroidViewModel(app) {
 
 class AndroidPlatform(private val app: Application) : Platform {
     private val prefs = app.getSharedPreferences("bunker", Context.MODE_PRIVATE)
-    private var downloaded: File? = null
 
     override val versionCode = BuildConfig.VERSION_CODE
     override val versionName: String = BuildConfig.VERSION_NAME
     override val defaultServer: String = BuildConfig.DEFAULT_SERVER
     override val updateKey = "apk"
-    override val updateLabel = "Оновити"
+    override val updateLabel = "Завантажити"
 
     override fun load(key: String): String? = prefs.getString(key, null)
     override fun save(key: String, value: String?) {
@@ -46,9 +45,12 @@ class AndroidPlatform(private val app: Application) : Platform {
         tones?.startTone(tone, ms)
     }
 
+    /** Без самовстановлення (вимога Play Protect): відкриваємо APK у браузері, далі — системний інсталятор. */
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? {
-        val f = downloaded?.takeIf { it.exists() } ?: Updater.download(app, info, progress).also { downloaded = it }
-        return if (Updater.install(app, f)) null
-        else "Дозволь «Бункеру» встановлювати додатки (перемикач у налаштуваннях), повернись і натисни «Оновити» ще раз."
+        progress(1f)
+        return runCatching {
+            app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.fold({ "Завантажується нова версія. Коли файл завантажиться, відкрий його зі сповіщення й натисни «Оновити»." },
+            { "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}" })
     }
 }
