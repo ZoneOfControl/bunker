@@ -2,6 +2,7 @@ package ua.bunker.game
 
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import kotlin.random.Random
 
@@ -9,6 +10,9 @@ import kotlin.random.Random
 class FakeDb {
     var root = JSONObject()
     fun patch(p: Map<String, Any?>) {
+        // як і Firebase: не можна писати шлях і його нащадка в одному запиті
+        val keys = p.keys
+        for (k in keys) for (o in keys) assertFalse("PATCH з перекриттям: $k і $o", o != k && o.startsWith("$k/"))
         val body = toJson(p) as JSONObject
         for (k in body.keys()) {
             val parts = k.split("/")
@@ -78,7 +82,7 @@ class LogicTest {
             assertEquals("персонажів для $n", total, start.players.size)
             assertEquals(total, start.game!!.total)
             assertEquals(if (total >= 8) "revival" else "rescue", start.game!!.goal)
-            assertEquals(7, start.players[0].cards.size)
+            assertEquals(8, start.players[0].cards.size) // 7 карток + особливі умови
             val perRound = playToEnd(db)
             val r = db.room()
             assertEquals("end", r.status)
@@ -86,7 +90,7 @@ class LogicTest {
             assertEquals("у бункері для $n", Logic.seatsFor(total), r.alive.size)
             for (round in 1..5) assertEquals("вигнано в раунді $round для $n", Logic.votesInRound(round, total), perRound[round])
             // у фіналі всі картки відкриті
-            assertTrue(r.players.all { it.revealed.size == it.cards.size })
+            assertTrue(r.players.all { it.revealed.size == it.cards.size - 1 && SPECIAL !in it.revealed })
         }
     }
 
@@ -108,7 +112,7 @@ class LogicTest {
         assertTrue(tick(db))
         var r = db.room()
         assertFalse(r.player("p3")!!.alive)
-        assertEquals(7, r.player("p3")!!.revealed.size)
+        assertEquals(7, r.player("p3")!!.revealed.size); assertFalse(SPECIAL in r.player("p3")!!.revealed)
         // наступне голосування: чекаємо й на вигнанця p3
         db.patch(mapOf("game/round" to 3, "game/phase" to "discuss", "game/voteNo" to 0))
         r.humans.forEach { db.patch(mapOf("game/ready/${it.id}" to true)) }

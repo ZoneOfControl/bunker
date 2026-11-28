@@ -15,10 +15,31 @@ data class Player(
     val look: Look = Look(),
     /** Хто керує персонажем. У грі на 2–3 гравців у кожного по два персонажі. */
     val owner: String = id,
+    /** Чи вже зіграна картка «Особливі умови». */
+    val specialUsed: Boolean = false,
+    /** Хто голосував за вигнання цього персонажа. */
+    val exiledBy: Set<String> = emptySet(),
 ) {
     val isHuman get() = owner == id
+    val special: String? get() = cards[SPECIAL]
+
+    /** Ключі відкритих карток категорії [cat] (основна та додаткові «fact_2»). */
+    fun openKeys(cat: String) = cards.keys.filter { baseKey(it) == cat && it in revealed }.sorted()
+
+    /** Усі картки персонажа для показу: (ключ, назва категорії, значення) у порядку категорій. */
+    fun shownCards(): List<Triple<String, String, String>> =
+        cards.filterKeys { it != SPECIAL }.entries
+            .sortedWith(compareBy({ CATEGORIES.indexOfFirst { c -> c.first == baseKey(it.key) } }, { it.key }))
+            .map { Triple(it.key, categoryLabel(baseKey(it.key)), it.value) }
     fun hidden(): List<String> = CATEGORIES.map { it.first }.filter { it in cards && it !in revealed }
 }
+
+const val SPECIAL = "special"
+/** «fact_2» → «fact» (у ключах Firebase не можна «#»). */
+fun baseKey(key: String) = key.substringBefore('_')
+
+/** Модифікатор від зіграної картки. [vote] = -1 — діє весь раунд. */
+data class Mod(val type: String, val who: String, val target: String, val round: Int, val vote: Int)
 
 data class Game(
     val catastrophe: String,
@@ -33,6 +54,25 @@ data class Game(
     val goal: String,
     /** Скільки голосувань уже пройшло в поточному раунді. */
     val voteNo: Int,
+    val banned: Map<String, String> = emptyMap(),
+    val lastVotes: Map<String, String> = emptyMap(),
+    val lastCandidates: Set<String> = emptySet(),
+    val undoOut: String? = null,
+    val undoRevealed: Set<String> = emptySet(),
+    val forcedCat: String? = null,
+    val forcedRound: Int = 0,
+    val silenceRound: Int = 0,
+    val lastSpecial: String? = null,
+    /** Додаткові картки бункера (від «Дослідили місцевість»), ключі x0, x1… */
+    val bunkerExtra: Map<String, String> = emptyMap(),
+    /** Вилучені картки бункера (c0…, x0…). */
+    val bunkerRemoved: Set<String> = emptySet(),
+    /** Хто привласнив картку бункера (ключ → id персонажа). */
+    val bunkerOwner: Map<String, String> = emptyMap(),
+    val miracle: String? = null,
+    /** Додаткові голоси проти персонажа в наступному голосуванні («Чорна мітка»). */
+    val extra: Map<String, Int> = emptyMap(),
+    val mods: List<Mod> = emptyList(),
     val round: Int,
     val phase: String, // reveal | discuss | vote | result
     val votes: Map<String, String>,
@@ -48,6 +88,9 @@ data class Room(
     val code: String,
     val name: String,
     val host: String,
+    /** Налаштування кімнати: чи грати з фобіями та особливими умовами. */
+    val phobias: Boolean = true,
+    val specials: Boolean = true,
     val status: String, // lobby | game | end
     val players: List<Player>,
     val game: Game?,
@@ -82,6 +125,8 @@ fun parseRoom(code: String, o: JSONObject): Room {
             revealedRound = p.optInt("revealedRound", 0),
             look = Look.decode(p.optString("look", "")),
             owner = p.optString("owner", "").ifEmpty { id },
+            specialUsed = p.optBoolean("specialUsed", false),
+            exiledBy = p.optJSONObject("exiledBy").trueKeys(),
         )
     }.sortedWith(compareBy({ it.joined }, { it.id }))
 
@@ -103,6 +148,23 @@ fun parseRoom(code: String, o: JSONObject): Room {
             total = it.optInt("total", players.size),
             goal = it.optString("goal", "rescue"),
             voteNo = it.optInt("voteNo", 0),
+            banned = it.optJSONObject("banned").strMap(),
+            lastVotes = it.optJSONObject("lastVotes").strMap(),
+            lastCandidates = it.optJSONObject("lastCandidates").trueKeys(),
+            undoOut = it.optJSONObject("undo")?.optString("out", "")?.ifEmpty { null },
+            undoRevealed = it.optJSONObject("undo")?.optJSONObject("revealed").trueKeys(),
+            forcedCat = it.optJSONObject("forced")?.optString("cat", "")?.ifEmpty { null },
+            forcedRound = it.optJSONObject("forced")?.optInt("round", 0) ?: 0,
+            silenceRound = it.optInt("silence", 0),
+            lastSpecial = it.optString("lastSpecial", "").ifEmpty { null },
+            bunkerExtra = it.optJSONObject("bunkerExtra").strMap(),
+            bunkerRemoved = it.optJSONObject("bunkerRemoved").trueKeys(),
+            bunkerOwner = it.optJSONObject("bunkerOwner").strMap(),
+            miracle = it.optString("miracle", "").ifEmpty { null },
+            extra = it.optJSONObject("extra").let { e -> e.keysList().associateWith { k -> e!!.optInt(k) } },
+            mods = it.optJSONObject("mods").let { m -> m.keysList().sorted().mapNotNull { k ->
+                m!!.optJSONObject(k)?.let { x -> Mod(x.optString("type"), x.optString("who"), x.optString("target"), x.optInt("round"), x.optInt("vote", -1)) }
+            } },
             round = it.optInt("round", 1),
             phase = it.optString("phase", "reveal"),
             votes = it.optJSONObject("votes").strMap(),
@@ -114,7 +176,10 @@ fun parseRoom(code: String, o: JSONObject): Room {
             log = logObj.keysList().sorted().map { k -> logObj!!.optString(k) },
         )
     }
-    return Room(code, o.optString("name", ""), o.optString("host"), o.optString("status", "lobby"), players, game)
+    val opts = o.optJSONObject("opts")
+    return Room(code, o.optString("name", ""), o.optString("host"),
+        opts?.optBoolean("phobia", true) ?: true, opts?.optBoolean("special", true) ?: true,
+        o.optString("status", "lobby"), players, game)
 }
 
 /** Перетворює Kotlin-значення (Map/List/примітиви/null) на JSON для Firebase. */
@@ -160,12 +225,13 @@ object Logic {
         // прибрати других персонажів з минулої гри
         room.players.filter { !it.isHuman }.forEach { p["players/${it.id}"] = null }
         val chars = mutableListOf<String>()
+        val second = mutableMapOf<String, Map<String, Any?>>()
         humans.forEach { h ->
             chars += h.id
             if (twoCharacters(humans.size)) {
                 val id2 = "${h.id}-2"
                 chars += id2
-                p["players/$id2"] = mapOf(
+                second[id2] = mapOf(
                     "name" to "${h.name} · 2", "owner" to h.id, "joined" to h.joined,
                     "look" to Look.random(rnd).encode(),
                 )
@@ -182,7 +248,9 @@ object Logic {
             "Запас їжі: ${Cards.foodSupplies.random(rnd)}",
         )
         val bunkerCards = Cards.bunkerFeatures.shuffled(rnd).take(BUNKER_CARDS)
-        val deal = Cards.deal(chars, rnd)
+        val deal = Cards.deal(chars, rnd).mapValues { (_, c) ->
+            c.filterKeys { (it != "phobia" || room.phobias) && (it != SPECIAL || room.specials) }
+        }
         p["status"] = "game"
         p["game"] = mapOf(
             "catastrophe" to cat.title,
@@ -203,7 +271,11 @@ object Logic {
                 "e0001" to "Раунд 1. Картка бункера: ${bunkerCards[0]}",
             ),
         )
-        for (id in chars) {
+        // Firebase не приймає в одному PATCH шлях і його нащадка, тож другого персонажа пишемо цілим об'єктом
+        second.forEach { (id, base) ->
+            p["players/$id"] = base + mapOf("cards" to deal[id], "alive" to true, "revealedRound" to 0)
+        }
+        for (id in chars.filter { it !in second }) {
             p["players/$id/cards"] = deal[id]
             p["players/$id/alive"] = true
             p["players/$id/revealed"] = null
@@ -236,8 +308,42 @@ object Logic {
     fun allowedToReveal(p: Player, g: Game): List<String> {
         if (!p.alive || p.revealedRound >= g.round || g.round > ROUNDS) return emptyList()
         val hidden = p.hidden()
-        return if (g.round == 1 && "prof" in hidden) listOf("prof") else hidden
+        if (g.round == 1 && "prof" in hidden) return listOf("prof")
+        // «Влучний запит»: до кінця раунду відкривають обрану категорію, якщо вона ще закрита
+        val forced = g.forcedCat
+        if (forced != null && g.forcedRound == g.round && forced in hidden) return listOf(forced)
+        return hidden
     }
+
+    private fun modActive(m: Mod, g: Game) = m.round == g.round && (m.vote == -1 || m.vote == g.voteNo)
+
+    /** Проти кого цей персонаж може голосувати зараз. */
+    fun allowedTargets(voter: Player, room: Room): Set<String> {
+        val g = room.game ?: return emptySet()
+        val noFriends = g.mods.filter { it.type == "friend" && it.who == voter.id && modActive(it, g) }.map { it.target }.toSet()
+        return g.candidates.filter { c ->
+            c != voter.id && room.player(c)?.alive == true && g.banned[voter.id] != c && c !in noFriends
+        }.toSet()
+    }
+
+    /** Підрахунок голосів з урахуванням особливих умов. */
+    fun count(room: Room, g: Game, votes: Map<String, String>, cands: Set<String>): Map<String, Int> {
+        val active = g.mods.filter { modActive(it, g) }
+        val ignored = active.filter { it.type == "ignore" }.map { it.who }.toSet()
+        val loud = active.filter { it.type == "loud" }.map { it.who }.toSet()
+        val doubled = active.filter { it.type == "mul" }.map { it.target }.toSet()
+        val counts = cands.associateWith { 0 }.toMutableMap()
+        votes.forEach { (v, t) -> if (v !in ignored && t in counts) counts[t] = counts[t]!! + if (v in loud) 2 else 1 }
+        for (t in cands) {
+            if (t in doubled) counts[t] = counts[t]!! * 2
+            counts[t] = counts[t]!! + (g.extra[t] ?: 0)
+        }
+        return counts
+    }
+
+    /** Ціль досягнута? Порятунок — хтось у бункері; Відродження — ще й пара або «непорочне зачаття». */
+    fun goalReached(g: Game, survivors: List<Player>): Boolean =
+        survivors.isNotEmpty() && (g.goal != "revival" || hasCouple(survivors) || survivors.any { it.id == g.miracle })
 
     /** Скільки ще голосувань лишилось у поточному раунді. */
     fun votesLeft(room: Room, g: Game): Int =
@@ -245,7 +351,7 @@ object Logic {
 
     /** Хто ще не проголосував: голосують усі персонажі, включно з вигнанцями. */
     fun waitingVoters(room: Room, g: Game): List<Player> =
-        room.players.filter { v -> v.id !in g.votes && g.candidates.any { it != v.id && room.player(it)?.alive == true } }
+        room.players.filter { v -> g.votes[v.id] !in allowedTargets(v, room) && allowedTargets(v, room).isNotEmpty() }
 
     /** Хто ще не натиснув «Готовий»: це роблять люди, не персонажі. */
     fun waitingReady(room: Room, g: Game): List<Player> = room.humans.filter { it.id !in g.ready }
@@ -270,6 +376,7 @@ object Logic {
             p["game/revote"] = false
             p["game/lastOut"] = null
             p["game/candidates"] = alive.associate { it.id to true }
+            p["game/banned"] = null
             val n = votesInRound(g.round, g.total)
             log("Раунд ${g.round}: голосування" + if (n > 1) " ${g.voteNo + 1} з $n" else "")
         }
@@ -289,11 +396,15 @@ object Logic {
             p["game/revote"] = false
             log("Раунд $next. Картка бункера: ${g.bunkerCards.getOrElse(next - 1) { "—" }}")
         }
-        fun exile(out: String, how: String) {
+        fun exile(out: String, how: String, valid: Map<String, String>, cands: Set<String>) {
             val pl = room.player(out)
             p["players/$out/alive"] = false
-            // вигнанець одразу відкриває всі свої картки
-            pl?.cards?.keys?.forEach { k -> p["players/$out/revealed/$k"] = true }
+            // вигнанець одразу відкриває всі свої картки (крім «Особливих умов»)
+            pl?.cards?.keys?.filter { it != SPECIAL }?.forEach { k -> p["players/$out/revealed/$k"] = true }
+            p["players/$out/exiledBy"] = valid.filterValues { it == out }.keys.associateWith { true }.ifEmpty { null }
+            // для «Плану Б»: що повернути, якщо вигнання скасують
+            p["game/undo"] = mapOf("out" to out, "revealed" to (pl?.revealed ?: emptySet()).associateWith { true })
+            p["game/lastCandidates"] = cands.associateWith { true }
             p["game/lastOut"] = out
             p["game/phase"] = "result"
             p["game/ready"] = null
@@ -314,23 +425,24 @@ object Logic {
             }
             "vote" -> {
                 val cands = g.candidates.filter { c -> alive.any { it.id == c } }.toSet()
-                val valid = g.votes.filter { (v, t) -> room.player(v) != null && t in cands && t != v }
-                val waiting = room.players.filter { voter -> voter.id !in valid && cands.any { it != voter.id } }
-                if (!force && waiting.isNotEmpty()) return null
-                val counts = cands.associateWith { c -> valid.values.count { it == c } }
+                val valid = g.votes.filter { (v, t) -> room.player(v)?.let { t in allowedTargets(it, room) } == true }
+                if (!force && waitingVoters(room, g).isNotEmpty()) return null
+                val counts = count(room, g, valid, cands)
+                p["game/lastVotes"] = valid.ifEmpty { null }
+                p["game/extra"] = null
                 val max = counts.values.maxOrNull() ?: 0
                 val leaders = counts.filter { it.value == max }.keys
                 p["game/tally"] = counts.filter { it.value > 0 }
                 when {
                     cands.isEmpty() -> endOfRound()
-                    leaders.size == 1 -> exile(leaders.first(), "$max ${votesWord(max)}")
+                    leaders.size == 1 -> exile(leaders.first(), "$max ${votesWord(max)}", valid, cands)
                     !g.revote -> {
                         p["game/candidates"] = leaders.associateWith { true }
                         p["game/votes"] = null
                         p["game/revote"] = true
                         log("Нічия: ${leaders.joinToString { name(it) }}. Хвилина на захист і переголосування")
                     }
-                    else -> exile(leaders.random(rnd), "знову нічия — вирішив жереб")
+                    else -> exile(leaders.random(rnd), "знову нічия — вирішив жереб", valid, cands)
                 }
             }
             "result" -> {
@@ -352,12 +464,12 @@ object Logic {
     /** Фінал: усі відкривають решту карток. */
     private fun finish(room: Room, p: MutableMap<String, Any?>) {
         p["status"] = "end"
-        room.players.forEach { pl -> pl.cards.keys.forEach { k -> p["players/${pl.id}/revealed/$k"] = true } }
+        room.players.forEach { pl -> pl.cards.keys.filter { it != SPECIAL }.forEach { k -> p["players/${pl.id}/revealed/$k"] = true } }
     }
 
     /** Для цілі «Відродження»: чи є серед тих, хто в бункері, чоловік і жінка. */
     fun hasCouple(survivors: List<Player>): Boolean {
-        val bios = survivors.mapNotNull { Bio.parse(it.cards["bio"]) }
+        val bios = survivors.flatMap { s -> s.cards.filterKeys { baseKey(it) == "bio" }.values.mapNotNull { Bio.parse(it) } }
         return bios.any { it.male } && bios.any { !it.male }
     }
 }

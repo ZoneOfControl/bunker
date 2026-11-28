@@ -155,7 +155,7 @@ data class Bio(val male: Boolean, val age: Int, val pregnant: Boolean) {
         fun parse(s: String?): Bio? {
             if (s == null) return null
             val age = Regex("\\d+").find(s)?.value?.toIntOrNull() ?: 30
-            return Bio(male = s.startsWith("Чоловік"), age = age, pregnant = "вагітна" in s)
+            return Bio(male = s.startsWith("Чоловік"), age = age, pregnant = "вагітн" in s)
         }
     }
 }

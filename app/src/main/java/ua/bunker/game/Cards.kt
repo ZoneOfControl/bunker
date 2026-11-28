@@ -148,6 +148,7 @@ object Cards {
         val fct = facts.shuffled(rnd)
         val hl = health.shuffled(rnd)
         val ph = phobias.shuffled(rnd)
+        val sp = Specials.deck.shuffled(rnd)
         return playerIds.mapIndexed { i, id ->
             id to mapOf(
                 "prof" to prof[i % prof.size],
@@ -157,6 +158,7 @@ object Cards {
                 "phobia" to ph[i % ph.size],
                 "bag" to bag[i % bag.size],
                 "fact" to fct[i % fct.size],
+                SPECIAL to sp[i % sp.size].id,
             )
         }.toMap()
     }

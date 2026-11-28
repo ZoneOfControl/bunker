@@ -117,7 +117,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun me(joined: Long = System.currentTimeMillis()) =
         mapOf("name" to name.trim(), "joined" to joined, "alive" to true, "look" to look.encode())
 
-    fun create() {
+    fun create(phobias: Boolean = true, specials: Boolean = true) {
         if (!checkInput()) return
         launchBusy {
             val r = repo()
@@ -126,6 +126,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             r.putRoom(c, mapOf(
                 "host" to myId,
                 "name" to RoomNames.random(),
+                "opts" to mapOf("phobia" to phobias, "special" to specials),
                 "status" to "lobby",
                 "created" to System.currentTimeMillis(),
                 "players" to mapOf(myId to me()),
@@ -252,6 +253,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val p = r.player(charId)?.takeIf { it.owner == myId } ?: return@act null
         if (g.phase != "reveal" || key !in Logic.allowedToReveal(p, g)) return@act null
         mapOf("players/$charId/revealed/$key" to true, "players/$charId/revealedRound" to g.round)
+    }
+
+    /** Зіграти картку «Особливі умови» свого персонажа. */
+    fun playSpecial(charId: String, args: SpecialArgs) = act {
+        val r = room ?: return@act null
+        if (r.player(charId)?.owner != myId) return@act null
+        val res = Specials.play(r, charId, args)
+        if (res.error != null) error = res.error
+        res.patch
     }
 
     fun ready() = act { mapOf("game/ready/$myId" to true) }
