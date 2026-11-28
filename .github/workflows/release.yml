@@ -11,6 +11,8 @@ on:
       - "*.gradle.kts"
       - "gradle.properties"
       - "desktop/**"
+      - "shared/**"
+      - "web/**"
   workflow_dispatch:
     inputs:
       notes:
@@ -116,3 +118,39 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || \
             gh release create "$tag" --title "Бункер $name" --notes "Android: update/Bunker.apk у репозиторії. Mac (Apple Silicon): Bunker.dmg нижче."
           gh release upload "$tag" Bunker.dmg --clobber
+
+  # Веб-версія (iPhone і будь-який браузер) на GitHub Pages
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Зібрати сайт
+        env:
+          BUNKER_SERVER: ${{ secrets.BUNKER_SERVER }}
+        run: gradle :web:jsBrowserDistribution -PbunkerServer="$BUNKER_SERVER" --no-daemon
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/build/dist/js/productionExecutable
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -4,8 +4,9 @@ Android-застосунок для онлайн-гри в настільну г
 
 **[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk)** · Android 8.0 і новіші · оновлюється сам
 **[⬇ Mac (DMG)](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg)** · Mac з процесором Apple (M1 і новіші)
+**[🌐 iPhone і браузер](https://zoneofcontrol.github.io/bunker/)** · без встановлення
 
-Телефони й Маки грають разом у тих самих кімнатах.
+Телефони, Маки й браузери грають разом у тих самих кімнатах.
 
 <p>
   <img src="docs/game.png" width="300" alt="Екран гри: картки персонажа та особливі умови">
@@ -54,6 +55,12 @@ Android-застосунок для онлайн-гри в настільну г
 2. Відкрий завантажений файл. Якщо Android попросить, дозволь встановлення з цього джерела.
 3. Готово. Далі застосунок оновлюється сам.
 
+**iPhone (і будь-який браузер)**
+
+1. Відкрий [zoneofcontrol.github.io/bunker](https://zoneofcontrol.github.io/bunker/) у Safari.
+2. Натисни «Поділитися» ⬆️ → **«На екран «Додому»»** — з'явиться іконка «Бункера», і гра відкриватиметься на весь екран, як застосунок.
+3. Оновлювати нічого не треба: сайт завжди останньої версії.
+
 **Mac**
 
 1. Завантаж [Bunker.dmg](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg), відкрий його й перетягни «Бункер» у «Програми».
@@ -67,11 +74,13 @@ Android-застосунок для онлайн-гри в настільну г
 
 Код — Kotlin + Jetpack Compose, сервер — Firebase Realtime Database (REST). Логіка гри в `Model.kt` (`Logic`), особливі умови в `Specials.kt`, інтерфейс у `Ui.kt`, тести в `app/src/test`.
 
+Ігрова логіка (правила, картки, особливі умови, тексти) — у спільному модулі `shared/` (Kotlin Multiplatform: JVM + JS), тести — у `shared/src/jvmTest`. Веб-версія (`web/`) — Kotlin/JS зі звичайним HTML/CSS, бере правила з `shared`; локально: `gradle :web:jsBrowserDevelopmentRun`.
+
 Версія для Mac (`desktop/`) — Compose Multiplatform. Вона бере спільні файли прямо з `app/src/main/java` (список у `desktop/build.gradle.kts`); своє в неї лише вікно й `DesktopPlatform` у `Main.kt`. Запуск на комп'ютері: `gradle :desktop:run`.
 
 ### Як випустити оновлення
 1. Збільш `versionCode` / `versionName` у `app/build.gradle.kts`.
-2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`. Паралельно на Mac-сервері збирається `Bunker.dmg` і публікується в Releases як `v<версія>`.
+2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`. Паралельно на Mac-сервері збирається `Bunker.dmg` і публікується в Releases як `v<версія>`, а сайт — на GitHub Pages.
    Щоб додати текст «що нового», запусти вручну: **Actions → Release APK → Run workflow**.
 
 Потрібні Secrets (Settings → Secrets and variables → Actions):

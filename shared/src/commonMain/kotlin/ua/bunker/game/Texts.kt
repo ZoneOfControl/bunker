@@ -1,5 +1,8 @@
 package ua.bunker.game
 
+/** Звукові сигнали подій гри. */
+enum class Sound { TURN, VOTE, CARD, EXILE, TIMER }
+
 /** Тексти гри, спільні для всіх версій (Android, Mac, веб). */
 object Texts {
     /** Заголовок фази, підказка й на кого чекаємо. */

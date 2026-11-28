@@ -31,8 +31,6 @@ interface Platform {
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }
 
-enum class Sound { TURN, VOTE, CARD, EXILE, TIMER }
-
 data class UpdateInfo(val versionCode: Int, val versionName: String, val url: String, val notes: String)
 
 /** Перевірка оновлень: читає version.json з GitHub. */

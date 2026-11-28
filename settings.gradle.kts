@@ -8,4 +8,5 @@ dependencyResolutionManagement {
 rootProject.name = "Bunker"
 include(":shared")
 include(":app")
+include(":web")
 include(":desktop")
