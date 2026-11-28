@@ -222,7 +222,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun hostTick(r: Room, force: Boolean) {
         val patch = Logic.advance(r, force) ?: return
         val g = r.game
-        val key = "${g?.round}/${g?.phase}/${g?.revote}/${g?.votes?.size}/${r.status}"
+        val key = "${g?.round}/${g?.phase}/${g?.revote}/${g?.votes?.size}/${g?.voteNo}/${r.status}"
         if (!force && key == lastAdvanceKey) return // не відправляти той самий перехід двічі
         repo().patchRoom(r.code, patch)
         lastAdvanceKey = key
@@ -241,24 +241,27 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startGame() = act {
         val r = room ?: return@act null
-        if (r.players.size < Logic.MIN_PLAYERS) { error = "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці"; return@act null }
+        if (r.humans.size < Logic.MIN_PLAYERS) { error = "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці"; return@act null }
         Logic.startGame(r)
     }
 
-    fun reveal(key: String) = act {
+    /** Відкрити картку одного зі своїх персонажів. */
+    fun reveal(charId: String, key: String) = act {
         val r = room ?: return@act null
         val g = r.game ?: return@act null
-        val p = r.player(myId) ?: return@act null
+        val p = r.player(charId)?.takeIf { it.owner == myId } ?: return@act null
         if (g.phase != "reveal" || key !in Logic.allowedToReveal(p, g)) return@act null
-        mapOf("players/$myId/revealed/$key" to true, "players/$myId/revealedRound" to g.round)
+        mapOf("players/$charId/revealed/$key" to true, "players/$charId/revealedRound" to g.round)
     }
 
     fun ready() = act { mapOf("game/ready/$myId" to true) }
 
+    /** Голос проти [target] від усіх моїх персонажів (крім самого [target]). Вигнанці теж голосують. */
     fun vote(target: String) = act {
-        val g = room?.game ?: return@act null
-        if (g.phase != "vote") return@act null
-        mapOf("game/votes/$myId" to target)
+        val r = room ?: return@act null
+        val g = r.game ?: return@act null
+        if (g.phase != "vote" || target !in g.candidates) return@act null
+        r.charsOf(myId).filter { it.id != target }.associate { "game/votes/${it.id}" to target }.ifEmpty { null }
     }
 
     fun skip() {
@@ -271,7 +274,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val r = room ?: return@act null
         if (r.host != myId) return@act null
         val p = mutableMapOf<String, Any?>("status" to "lobby", "game" to null)
-        r.players.forEach {
+        r.players.filter { !it.isHuman }.forEach { p["players/${it.id}"] = null }
+        r.humans.forEach {
             p["players/${it.id}/cards"] = null
             p["players/${it.id}/revealed"] = null
             p["players/${it.id}/revealedRound"] = 0

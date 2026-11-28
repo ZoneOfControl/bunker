@@ -196,11 +196,15 @@ fun RulesCard() {
             if (open) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Сталася катастрофа. Місць у бункері вдвічі менше, ніж гравців.\n\n" +
+                    "Сталася катастрофа. Місць у бункері вдвічі менше, ніж персонажів. Гра триває 5 раундів.\n\n" +
                         "• Кожен отримує 7 таємних карток: професія, біологія, здоров'я, хобі, фобія, багаж, факт.\n" +
-                        "• Щораунду кожен відкриває одну картку (у першому — професію) і переконує інших, що він потрібен у бункері.\n" +
-                        "• Після обговорення всі голосують, кого не брати. Нічия — переголосування між лідерами.\n" +
-                        "• Гра закінчується, коли живих стільки, скільки місць.\n\n" +
+                        "• На початку раунду відкривається нова картка бункера (усього 5).\n" +
+                        "• Щораунду кожен відкриває одну картку (у 1-му — професію) і переконує інших, що він потрібен у бункері.\n" +
+                        "• З 2-го раунду — 0–2 голосування за раунд (за таблицею з інструкції). Нічия — хвилина на захист і переголосування між лідерами, знову нічия — жереб.\n" +
+                        "• Вигнанець одразу відкриває всі картки, але далі голосує разом з усіма.\n" +
+                        "• Після 5 раундів ті, хто лишився, потрапляють у бункер. Ціль «Порятунок» (до 7 персонажів): потрапити в бункер. " +
+                        "«Відродження» (8+): серед тих, хто в бункері, має бути пара, що продовжить рід.\n" +
+                        "• Удвох чи втрьох кожен грає двома персонажами.\n\n" +
                         "Спілкуйтеся голосом у Discord/Telegram — додаток веде гру сам.",
                     fontSize = 14.sp,
                 )
@@ -258,7 +262,11 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
                 enabled = !vm.busy && room.players.size >= Logic.MIN_PLAYERS) {
                 Text("Почати гру", fontSize = 16.sp)
             }
-            Text("Рекомендовано 6–12 гравців", color = Color.Gray, fontSize = 12.sp)
+            Text(
+                if (Logic.twoCharacters(room.players.size)) "Вас ${room.players.size} — кожен гратиме двома персонажами"
+                else "4–16 гравців. Удвох чи втрьох кожен грає двома персонажами",
+                color = Color.Gray, fontSize = 12.sp, textAlign = TextAlign.Center,
+            )
         } else {
             Text("Чекаємо, поки творець кімнати почне гру…", color = Color.Gray, textAlign = TextAlign.Center)
         }
@@ -275,8 +283,9 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
 fun GameScreen(vm: GameViewModel, room: Room) {
     val g = room.game ?: return
     val me = room.player(vm.myId)
+    val myChars = room.charsOf(vm.myId)
     val isHost = room.host == vm.myId
-    var confirmReveal by remember { mutableStateOf<String?>(null) }
+    var confirmReveal by remember { mutableStateOf<Pair<Player, String>?>(null) }
     var confirmVote by remember { mutableStateOf<Player?>(null) }
     var confirmExit by remember { mutableStateOf(false) }
     var confirmClose by remember { mutableStateOf(false) }
@@ -287,8 +296,9 @@ fun GameScreen(vm: GameViewModel, room: Room) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Раунд ${g.round}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("Місць: ${g.seats} · У грі: ${room.alive.size} · ${room.name.ifBlank { "Кімната" }} ${room.code}", color = Color.Gray, fontSize = 13.sp)
+                    Text("Раунд ${g.round} з ${Logic.ROUNDS}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("Місць: ${g.seats} · У грі: ${room.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}", color = Color.Gray, fontSize = 13.sp)
+                    Text("${room.name.ifBlank { "Кімната" }} · ${room.code}", color = Color.Gray, fontSize = 12.sp)
                 }
                 if (vm.offline) Icon(Icons.Default.CloudOff, null, tint = Bad)
                 IconButton({ confirmExit = true }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, null) }
@@ -296,36 +306,37 @@ fun GameScreen(vm: GameViewModel, room: Room) {
         }
         item { PhaseCard(vm, room, g, me, isHost) }
         item { InfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) }
-        item { InfoCard("🏠 Бункер", g.bunker.joinToString("\n") { "• $it" }, startOpen = g.round == 1) }
+        item { InfoCard("🏠 Бункер", bunkerText(g), startOpen = true) }
 
-        if (me != null) {
-            item {
+        myChars.forEach { c ->
+            item(key = "my-" + c.id) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(me.look, me.cards, me.revealed, 64.dp, me.alive)
+                    Avatar(c.look, c.cards, c.revealed, 64.dp, c.alive)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Мої картки" + if (!me.alive) " (ти поза бункером)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Так тебе бачать інші", color = Color.Gray, fontSize = 12.sp)
+                        val who = if (myChars.size > 1) "Персонаж «${c.name}»" else "Мої картки"
+                        Text(who + if (!c.alive) " (вигнанець)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Так його бачать інші", color = Color.Gray, fontSize = 12.sp)
                     }
                 }
             }
-            item { MyCards(me, g) { confirmReveal = it } }
+            item(key = "cards-" + c.id) { MyCards(c, g) { confirmReveal = c to it } }
         }
 
         item { Text("Гравці", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
         items(room.players, key = { it.id }) { p ->
-            PlayerCard(p, room, g, vm.myId, canVote = me != null && me.alive && g.phase == "vote" &&
-                p.id in g.candidates && p.alive && p.id != me.id) { confirmVote = p }
+            PlayerCard(p, room, g, vm.myId, canVote = g.phase == "vote" &&
+                p.id in g.candidates && p.alive && myChars.any { it.id != p.id }) { confirmVote = p }
         }
         item { LogCard(g.log) }
     }
 
-    confirmReveal?.let { key ->
+    confirmReveal?.let { (c, key) ->
         AlertDialog(
             onDismissRequest = { confirmReveal = null },
             title = { Text("Відкрити «${categoryLabel(key)}»?") },
-            text = { Text(me?.cards?.get(key) ?: "") },
-            confirmButton = { Button({ vm.reveal(key); confirmReveal = null }) { Text("Відкрити") } },
+            text = { Text((if (myChars.size > 1) "${c.name}: " else "") + (c.cards[key] ?: "")) },
+            confirmButton = { Button({ vm.reveal(c.id, key); confirmReveal = null }) { Text("Відкрити") } },
             dismissButton = { TextButton({ confirmReveal = null }) { Text("Скасувати") } },
         )
     }
@@ -333,7 +344,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
         AlertDialog(
             onDismissRequest = { confirmVote = null },
             title = { Text("Голосувати проти ${p.name}?") },
-            text = { Text("Голос можна змінити, поки не проголосували всі.") },
+            text = { Text((if (myChars.size > 1) "Проголосують обидва твої персонажі (крім самого ${p.name}). " else "") + "Голос можна змінити, поки не проголосували всі.") },
             confirmButton = { Button({ vm.vote(p.id); confirmVote = null }) { Text("Голосувати") } },
             dismissButton = { TextButton({ confirmVote = null }) { Text("Скасувати") } },
         )
@@ -357,28 +368,37 @@ fun GameScreen(vm: GameViewModel, room: Room) {
 @Composable
 fun PhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boolean) {
     val alive = room.alive
+    val myChars = room.charsOf(vm.myId)
+    val left = Logic.votesLeft(room, g)
     val (title, hint, waitingFor) = when (g.phase) {
         "reveal" -> Triple(
             "Відкриття карток",
-            if (g.round == 1) "Відкрий свою професію і розкажи про себе." else "Обери одну картку, яку відкриєш у цьому раунді.",
+            (if (g.round == 1) "У 1-му раунді всі відкривають професію. Розкажи, чому ти потрібен у бункері (≈30 с)."
+            else "Відкрий одну картку на вибір і поясни, чому ти потрібен у бункері (≈30 с).") +
+                if (alive.size < room.players.size) " Вигнанці карток не відкривають." else "",
             alive.filter { Logic.mustReveal(it, g) },
         )
         "discuss" -> Triple(
             "Обговорення",
-            if (g.round == 1) "Знайомтеся! Голосування почнеться з 2-го раунду. Натисни «Готовий», коли наговоришся."
-            else "Переконайте одне одного. Коли всі готові — почнеться голосування.",
-            alive.filter { it.id !in g.ready },
+            when {
+                left > 0 -> "Загальне обговорення (≈1 хв): пропонуйте кандидатів на вигнання. Потім голосування" +
+                    (if (left > 1) " — у цьому раунді їх $left." else ".")
+                g.round >= Logic.ROUNDS -> "Це останній раунд. Після обговорення — фінал."
+                else -> "У цьому раунді голосування немає. Коли всі готові — наступний раунд."
+            },
+            Logic.waitingReady(room, g),
         )
         "vote" -> Triple(
             if (g.revote) "Переголосування" else "Голосування",
-            if (g.revote) "Нічия! Голосуйте ще раз між: ${g.candidates.mapNotNull { room.player(it)?.name }.joinToString()}."
-            else "Обери, кого НЕ брати в бункер (кнопка біля гравця).",
-            alive.filter { v -> v.id !in g.votes && g.candidates.any { it != v.id } },
+            (if (g.revote) "Нічия! Голосуйте ще раз лише між: ${g.candidates.mapNotNull { room.player(it)?.name }.joinToString()}. Якщо знову нічия — вирішить жереб."
+            else "Обери, кого вигнати (кнопка біля гравця).") + " Голосують усі, вигнанці теж.",
+            Logic.waitingVoters(room, g),
         )
         "result" -> Triple(
             "Результат",
-            g.lastOut?.let { "${room.player(it)?.name} не потрапляє в бункер." } ?: "Цього разу ніхто не вигнаний.",
-            alive.filter { it.id !in g.ready },
+            (g.lastOut?.let { "${room.player(it)?.name} стає вигнанцем і відкриває всі картки." } ?: "Цього разу ніхто не вигнаний.") +
+                if (left > 0) " Далі — ще одне голосування." else "",
+            Logic.waitingReady(room, g),
         )
         else -> Triple("", "", emptyList())
     }
@@ -393,14 +413,16 @@ fun PhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boole
                     Text("${room.player(id)?.name}: $n ${Logic.votesWord(n)}", fontSize = 14.sp)
                 }
             }
-            if (g.phase == "vote" && me != null) {
-                g.votes[me.id]?.let { Text("Твій голос: проти ${room.player(it)?.name}", color = Orange, modifier = Modifier.padding(top = 6.dp)) }
+            if (g.phase == "vote") {
+                myChars.mapNotNull { c -> g.votes[c.id] }.distinct().forEach {
+                    Text("Твій голос: проти ${room.player(it)?.name}", color = Orange, modifier = Modifier.padding(top = 6.dp))
+                }
             }
             if (waitingFor.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Text("Чекаємо: ${waitingFor.joinToString { it.name }}", color = Color.Gray, fontSize = 13.sp)
             }
-            if ((g.phase == "discuss" || g.phase == "result") && me != null && me.alive) {
+            if ((g.phase == "discuss" || g.phase == "result") && me != null) {
                 Spacer(Modifier.height(10.dp))
                 val done = me.id in g.ready
                 Button({ vm.ready() }, enabled = !done && !vm.busy, modifier = Modifier.fillMaxWidth()) {
@@ -452,7 +474,8 @@ fun MyCards(me: Player, g: Game, onReveal: (String) -> Unit) {
 @Composable
 fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, onVote: () -> Unit) {
     val status = when {
-        !p.alive -> "поза бункером"
+        g.phase == "vote" && p.id in g.votes -> "✓ проголосував"
+        !p.alive -> "вигнанець"
         g.phase == "reveal" && Logic.mustReveal(p, g) -> "відкриває…"
         g.phase == "reveal" -> "✓ відкрив"
         (g.phase == "discuss" || g.phase == "result") && p.id in g.ready -> "✓ готовий"
@@ -461,7 +484,7 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = if (p.alive) MaterialTheme.colorScheme.surface else Color(0xFF2A1A1A)),
-        border = if (p.id == myId) BorderStroke(1.dp, Color.Gray) else null,
+        border = if (p.owner == myId) BorderStroke(1.dp, Color.Gray) else null,
     ) {
         Row(Modifier.padding(12.dp).fillMaxWidth()) {
         Avatar(p.look, p.cards, p.revealed, 84.dp, p.alive)
@@ -469,7 +492,7 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    p.name + if (p.id == myId) " (ти)" else "",
+                    p.name + if (p.owner == myId) " (ти)" else "",
                     fontWeight = FontWeight.Bold, fontSize = 16.sp,
                     color = if (p.alive) Color.White else Bad, modifier = Modifier.weight(1f),
                 )
@@ -482,7 +505,7 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
             }
             if (canVote) {
                 Spacer(Modifier.height(6.dp))
-                val mine = g.votes[myId] == p.id
+                val mine = g.votes.any { (v, t) -> t == p.id && room.player(v)?.owner == myId }
                 OutlinedButton(onVote, border = BorderStroke(1.dp, Bad)) {
                     Text(if (mine) "Твій голос ✓" else "Проти", color = Bad)
                 }
@@ -511,15 +534,17 @@ fun EndScreen(vm: GameViewModel, room: Room) {
             Text("Гра завершена", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Orange)
             g?.let { Text("${it.catastrophe} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Color.Gray) }
         }
+        g?.let { game -> item { GoalCard(game, room.alive) } }
         item { Text("Потрапили в бункер", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
         items(room.alive, key = { "a" + it.id }) { FullPlayer(it, vm.myId) }
+        item { Text("Ті, хто в бункері, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
         val out = room.players.filter { !it.alive }
         if (out.isNotEmpty()) {
             item { Text("Залишились на поверхні", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Bad) }
             items(out, key = { "o" + it.id }) { FullPlayer(it, vm.myId) }
         }
         item {
-            g?.bunker?.let { InfoCard("🏠 Бункер", it.joinToString("\n") { s -> "• $s" }, startOpen = false) }
+            g?.let { InfoCard("🏠 Бункер", bunkerText(it, all = true), startOpen = false) }
         }
         item {
             if (room.host == vm.myId) Button({ vm.newGameSameRoom() }, Modifier.fillMaxWidth()) { Text("Нова гра в цій кімнаті") }
@@ -536,7 +561,7 @@ fun FullPlayer(p: Player, myId: String) {
         Avatar(p.look, p.cards, p.cards.keys, 84.dp, true)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name + if (p.id == myId) " (ти)" else "", fontWeight = FontWeight.Bold)
+            Text(p.name + if (p.owner == myId) " (ти)" else "", fontWeight = FontWeight.Bold)
             CATEGORIES.forEach { (k, label) ->
                 p.cards[k]?.let { Text("$label: $it", fontSize = 14.sp, color = if (k in p.revealed) Color.White else Color.Gray) }
             }
@@ -601,6 +626,39 @@ private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect
                 Modifier.size(26.dp).background(c, CircleShape)
                     .border(if (i == selected) 3.dp else 1.dp, if (i == selected) Orange else Color.DarkGray, CircleShape)
                     .clickable { onSelect(i) }
+            )
+        }
+    }
+}
+
+// ---------------- Бункер і фінал ----------------
+
+/** Опис бункера: базові умови + відкриті картки бункера (по одній за раунд). */
+fun bunkerText(g: Game, all: Boolean = false): String = buildString {
+    g.bunker.forEach { append("• ").append(it).append('\n') }
+    if (g.bunkerCards.isNotEmpty()) {
+        val open = if (all) g.bunkerCards.size else g.round.coerceAtMost(g.bunkerCards.size)
+        append("\nКартки бункера:\n")
+        g.bunkerCards.forEachIndexed { i, c -> append(if (i < open) "• $c" else "• 🔒 відкриється в ${i + 1}-му раунді").append('\n') }
+    }
+}.trimEnd()
+
+@Composable
+fun GoalCard(g: Game, survivors: List<Player>) {
+    val revival = g.goal == "revival"
+    val couple = Logic.hasCouple(survivors)
+    val win = survivors.isNotEmpty() && (!revival || couple)
+    Card(colors = CardDefaults.cardColors(containerColor = if (win) Color(0xFF1B3A20) else Color(0xFF3A1B1B))) {
+        Column(Modifier.padding(14.dp).fillMaxWidth()) {
+            Text("Ціль: ${Logic.goalTitle(g.goal)}", fontWeight = FontWeight.Bold, color = if (win) Good else Bad)
+            Text(
+                when {
+                    !revival -> "Усі, хто потрапив у бункер, перемогли!"
+                    couple -> "У бункері є чоловік і жінка — рід можна продовжити. Перемога!" +
+                        "\nЯкщо вік, безплідність чи інше викликає сумнів — вирішіть обговоренням, голосуванням або монеткою."
+                    else -> "У бункері немає пари різної статі — рід не продовжиться. Поразка."
+                },
+                fontSize = 14.sp,
             )
         }
     }
