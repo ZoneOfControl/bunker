@@ -6,5 +6,9 @@ Android-додаток для онлайн-гри в «Бункер» з дру�
 
 ## Як випустити оновлення
 1. Збільш `versionCode` / `versionName` у `app/build.gradle.kts`.
-2. Збери: `./gradlew assembleRelease -PbunkerServer=<адреса Firebase>` (потрібен ключ `app/bunker.jks`, його немає в репозиторії).
-3. Поклади APK у `update/Bunker.apk`, онови `update/version.json` (той самий `versionCode`) і запуш у `main`.
+2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`.
+   Щоб додати текст «що нового» — запусти вручну: **Actions → Release APK → Run workflow**.
+
+Потрібні Secrets (Settings → Secrets and variables → Actions):
+`BUNKER_KEYSTORE_BASE64`, `BUNKER_STORE_PASSWORD`, `BUNKER_KEY_PASSWORD`, `BUNKER_SERVER` (адреса Firebase).
+Сам ключ `bunker.jks` у репозиторій не додавати.

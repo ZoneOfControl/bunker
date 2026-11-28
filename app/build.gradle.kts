@@ -19,11 +19,14 @@ android {
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
     }
     signingConfigs {
+        // Паролі не зберігаються в коді: беруться зі змінних середовища
+        // (у GitHub Actions — із Secrets) або з ~/.gradle/gradle.properties.
         create("release") {
-            storeFile = file("bunker.jks")
-            storePassword = "bunker123"
-            keyAlias = "bunker"
-            keyPassword = "bunker123"
+            fun secret(name: String) = System.getenv(name) ?: (project.findProperty(name) as String?)
+            storeFile = file(secret("BUNKER_KEYSTORE_FILE") ?: "bunker.jks")
+            storePassword = secret("BUNKER_STORE_PASSWORD")
+            keyAlias = secret("BUNKER_KEY_ALIAS") ?: "bunker"
+            keyPassword = secret("BUNKER_KEY_PASSWORD") ?: secret("BUNKER_STORE_PASSWORD")
         }
     }
     buildTypes {
