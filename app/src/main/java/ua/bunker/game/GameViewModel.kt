@@ -1,12 +1,9 @@
 package ua.bunker.game
 
-import android.app.Application
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -14,22 +11,19 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.random.Random
 
-class GameViewModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = app.getSharedPreferences("bunker", Context.MODE_PRIVATE)
-
-    val myId: String = prefs.getString("id", null) ?: UUID.randomUUID().toString().take(12).also {
-        prefs.edit().putString("id", it).apply()
-    }
-    var name by mutableStateOf(prefs.getString("name", "") ?: "")
+/** Стан і дії гри. Спільний для Android і Mac; різниця — у [pf]. */
+class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope) {
+    val myId: String = pf.load("id") ?: UUID.randomUUID().toString().take(12).also { pf.save("id", it) }
+    var name by mutableStateOf(pf.load("name") ?: "")
         private set
     var look by mutableStateOf(
-        prefs.getString("look", null)?.let { Look.decode(it) }
-            ?: Look.random().also { prefs.edit().putString("look", it.encode()).apply() }
+        pf.load("look")?.let { Look.decode(it) }
+            ?: Look.random().also { pf.save("look", it.encode()) }
     )
         private set
-    var server by mutableStateOf(prefs.getString("server", null) ?: BuildConfig.DEFAULT_SERVER)
+    var server by mutableStateOf(pf.load("server") ?: pf.defaultServer)
         private set
-    val serverBaked = BuildConfig.DEFAULT_SERVER.isNotBlank()
+    val serverBaked = pf.defaultServer.isNotBlank()
 
     var room by mutableStateOf<Room?>(null)
         private set
@@ -46,27 +40,23 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var updateProgress by mutableStateOf<Float?>(null)
         private set
-    private var updateFile: java.io.File? = null
     private var updateDismissed = false
 
     fun checkUpdate() {
         if (update != null || updateDismissed) return
-        viewModelScope.launch { try { update = Updater.check() } catch (_: Exception) { } }
+        viewModelScope.launch { try { update = UpdateCheck.check(pf) } catch (_: Exception) { } }
     }
 
     fun dismissUpdate() { updateDismissed = true; update = null }
 
     fun installUpdate() {
         val info = update ?: return
-        if (updateProgress != null && updateFile == null) return
+        if (updateProgress != null && updateProgress!! < 1f) return
         viewModelScope.launch {
             try {
-                val f = updateFile ?: Updater.download(getApplication(), info) { p -> updateProgress = p }
-                    .also { updateFile = it }
+                updateProgress = 0f
+                pf.install(info) { p -> updateProgress = p }?.let { error = it }
                 updateProgress = 1f
-                if (!Updater.install(getApplication(), f)) {
-                    error = "Дозволь «Бункеру» встановлювати додатки (перемикач у налаштуваннях), повернись і натисни «Оновити» ще раз."
-                }
             } catch (e: Exception) {
                 updateProgress = null
                 error = e.message ?: "Не вдалося завантажити оновлення"
@@ -79,7 +69,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         checkUpdate()
-        val saved = prefs.getString("room", null)
+        val saved = pf.load("room")
         if (saved != null && server.isNotBlank()) {
             code = saved
             startPolling()
@@ -88,16 +78,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun repo() = Repo(server)
 
-    fun updateName(v: String) { name = v.take(20); prefs.edit().putString("name", name).apply() }
+    fun updateName(v: String) { name = v.take(20); pf.save("name", name) }
     /** Зміна зовнішності: зберігається на телефоні й одразу видна іншим у кімнаті. */
     fun updateLook(l: Look) {
         look = l
-        prefs.edit().putString("look", l.encode()).apply()
+        pf.save("look", l.encode())
         val c = code ?: return
         launchBusy { repo().patchRoom(c, mapOf("players/$myId/look" to l.encode())) }
     }
 
-    fun updateServer(v: String) { server = v.trim(); prefs.edit().putString("server", server).apply() }
+    fun updateServer(v: String) { server = v.trim(); pf.save("server", server) }
 
     private fun checkInput(): Boolean {
         if (name.isBlank()) { error = "Введи своє ім'я"; return false }
@@ -155,7 +145,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun enter(c: String) {
         code = c
-        prefs.edit().putString("room", c).apply()
+        pf.save("room", c)
         room = repo().getRoom(c)
         startPolling()
     }
@@ -165,7 +155,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val rm = room
         stopPolling()
         code = null; room = null
-        prefs.edit().remove("room").apply()
+        pf.save("room", null)
         if (c != null && rm != null && rm.status == "lobby") {
             viewModelScope.launch {
                 try {
@@ -189,7 +179,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             stopPolling()
             try { repo().deleteRoom(c) } catch (e: Exception) { startPolling(); throw e }
             code = null; room = null
-            prefs.edit().remove("room").apply()
+            pf.save("room", null)
         }
     }
 
@@ -206,7 +196,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     if (r == null) {
                         error = "Кімнату закрито"
                         code = null; room = null
-                        prefs.edit().remove("room").apply()
+                        pf.save("room", null)
                         break
                     }
                     room = r

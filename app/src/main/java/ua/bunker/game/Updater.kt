@@ -9,46 +9,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.TimeUnit
-
-data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val notes: String)
 
 /**
- * Автооновлення: читає version.json з GitHub, завантажує новий APK і відкриває встановлення.
+ * Android: завантажує новий APK і відкриває встановлення.
  * Новий APK має бути підписаний тим самим ключем, що й поточний.
  */
 object Updater {
-    const val VERSION_URL = "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/version.json"
-
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .build()
-
-    suspend fun check(): UpdateInfo? = withContext(Dispatchers.IO) {
-        val req = Request.Builder().url("$VERSION_URL?t=${System.currentTimeMillis() / 60000}")
-            .header("Cache-Control", "no-cache").build()
-        client.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) return@withContext null
-            val o = JSONObject(r.body?.string() ?: return@withContext null)
-            val info = UpdateInfo(
-                versionCode = o.optInt("versionCode", 0),
-                versionName = o.optString("versionName", ""),
-                apkUrl = o.optString("apk", ""),
-                notes = o.optString("notes", ""),
-            )
-            if (info.versionCode > BuildConfig.VERSION_CODE && info.apkUrl.isNotBlank()) info else null
-        }
-    }
+    private val client = UpdateCheck.client
 
     suspend fun download(ctx: Context, info: UpdateInfo, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, "bunker-${info.versionCode}.apk")
-        client.newCall(Request.Builder().url(info.apkUrl).build()).execute().use { r ->
+        client.newCall(Request.Builder().url(info.url).build()).execute().use { r ->
             if (!r.isSuccessful) throw IOException("Не вдалося завантажити оновлення (${r.code})")
             val body = r.body ?: throw IOException("Порожня відповідь")
             val total = body.contentLength().takeIf { it > 0 } ?: -1L

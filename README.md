@@ -2,7 +2,10 @@
 
 Android-застосунок для онлайн-гри в настільну гру **«Бункер»** з друзями. Ведучий не потрібен: застосунок сам роздає картки, рахує голоси й веде гру за правилами з коробки. Спілкуйтеся голосом у Discord чи Telegram, а все інше — у застосунку.
 
-**[⬇ Завантажити APK](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk)** · Android 8.0 і новіші · оновлюється сам
+**[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk)** · Android 8.0 і новіші · оновлюється сам
+**[⬇ Mac (DMG)](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg)** · Mac з процесором Apple (M1 і новіші)
+
+Телефони й Маки грають разом у тих самих кімнатах.
 
 <p>
   <img src="docs/game.png" width="300" alt="Екран гри: картки персонажа та особливі умови">
@@ -45,19 +48,30 @@ Android-застосунок для онлайн-гри в настільну г
 
 ## Як встановити
 
+**Android**
+
 1. Відкрий на телефоні [це посилання](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk) — почнеться завантаження.
 2. Відкрий завантажений файл. Якщо Android попросить, дозволь встановлення з цього джерела.
 3. Готово. Далі застосунок оновлюється сам.
+
+**Mac**
+
+1. Завантаж [Bunker.dmg](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg), відкрий його й перетягни «Бункер» у «Програми».
+2. Застосунок не підписаний в Apple, тому перший запуск такий: відкрий «Бункер» → macOS скаже, що не може його перевірити → **Системні параметри → Приватність і безпека** → унизу натисни **«Усе одно відкрити»**.
+   Або одна команда в Терміналі: `xattr -dr com.apple.quarantine /Applications/Bunker.app`
+3. Про нові версії застосунок повідомить сам і відкриє завантаження.
 
 ---
 
 ## Для розробника
 
-Код — Kotlin + Jetpack Compose, сервер — Firebase Realtime Database (REST). Логіка гри в `Model.kt` (`Logic`), особливі умови в `Specials.kt`, тести в `app/src/test`.
+Код — Kotlin + Jetpack Compose, сервер — Firebase Realtime Database (REST). Логіка гри в `Model.kt` (`Logic`), особливі умови в `Specials.kt`, інтерфейс у `Ui.kt`, тести в `app/src/test`.
+
+Версія для Mac (`desktop/`) — Compose Multiplatform. Вона бере спільні файли прямо з `app/src/main/java` (список у `desktop/build.gradle.kts`); своє в неї лише вікно й `DesktopPlatform` у `Main.kt`. Запуск на комп'ютері: `gradle :desktop:run`.
 
 ### Як випустити оновлення
 1. Збільш `versionCode` / `versionName` у `app/build.gradle.kts`.
-2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`.
+2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`. Паралельно на Mac-сервері збирається `Bunker.dmg` і публікується в Releases як `v<версія>`.
    Щоб додати текст «що нового», запусти вручну: **Actions → Release APK → Run workflow**.
 
 Потрібні Secrets (Settings → Secrets and variables → Actions):

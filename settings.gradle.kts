@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Bunker"
 include(":app")
+include(":desktop")

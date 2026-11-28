@@ -1,0 +1,57 @@
+package ua.bunker.game
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/** Те, що відрізняється між Android і Mac. Решта коду спільна. */
+interface Platform {
+    val versionCode: Int
+    val versionName: String
+    /** Адреса Firebase, вшита при збірці (може бути порожньою). */
+    val defaultServer: String
+    /** Ключ у version.json з посиланням на файл оновлення для цієї платформи. */
+    val updateKey: String
+    /** Підпис кнопки оновлення. */
+    val updateLabel: String
+
+    fun load(key: String): String?
+    fun save(key: String, value: String?)
+
+    /** Поділитися запрошенням. Повертає повідомлення для гравця або null. */
+    fun share(text: String): String?
+
+    /** Встановити оновлення. Повертає текст помилки або null. */
+    suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
+}
+
+data class UpdateInfo(val versionCode: Int, val versionName: String, val url: String, val notes: String)
+
+/** Перевірка оновлень: читає version.json з GitHub. */
+object UpdateCheck {
+    const val VERSION_URL = "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/version.json"
+
+    val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .build()
+
+    suspend fun check(pf: Platform): UpdateInfo? = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url("$VERSION_URL?t=${System.currentTimeMillis() / 60000}")
+            .header("Cache-Control", "no-cache").build()
+        client.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return@withContext null
+            val o = JSONObject(r.body?.string() ?: return@withContext null)
+            val info = UpdateInfo(
+                versionCode = o.optInt("versionCode", 0),
+                versionName = o.optString("versionName", ""),
+                url = o.optString(pf.updateKey, ""),
+                notes = o.optString("notes", ""),
+            )
+            if (info.versionCode > pf.versionCode && info.url.isNotBlank()) info else null
+        }
+    }
+}
