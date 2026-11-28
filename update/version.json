@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.9",
+  "versionCode": 10,
+  "versionName": "1.10",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Відповідність вимогам Google Play Protect: застосунок більше не встановлює оновлення сам — APK завантажується в браузері.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
