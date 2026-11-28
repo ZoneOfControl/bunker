@@ -12,6 +12,7 @@ data class Player(
     val cards: Map<String, String>,
     val revealed: Set<String>,
     val revealedRound: Int,
+    val look: Look = Look(),
 ) {
     fun hidden(): List<String> = CATEGORIES.map { it.first }.filter { it in cards && it !in revealed }
 }
@@ -34,6 +35,7 @@ data class Game(
 
 data class Room(
     val code: String,
+    val name: String,
     val host: String,
     val status: String, // lobby | game | end
     val players: List<Player>,
@@ -65,6 +67,7 @@ fun parseRoom(code: String, o: JSONObject): Room {
             cards = p.optJSONObject("cards").strMap(),
             revealed = p.optJSONObject("revealed").trueKeys(),
             revealedRound = p.optInt("revealedRound", 0),
+            look = Look.decode(p.optString("look", "")),
         )
     }.sortedWith(compareBy({ it.joined }, { it.id }))
 
@@ -93,7 +96,7 @@ fun parseRoom(code: String, o: JSONObject): Room {
             log = logObj.keysList().sorted().map { k -> logObj!!.optString(k) },
         )
     }
-    return Room(code, o.optString("host"), o.optString("status", "lobby"), players, game)
+    return Room(code, o.optString("name", ""), o.optString("host"), o.optString("status", "lobby"), players, game)
 }
 
 /** Перетворює Kotlin-значення (Map/List/примітиви/null) на JSON для Firebase. */

@@ -7,6 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -143,6 +146,8 @@ fun HomeScreen(vm: GameViewModel) {
             value = vm.name, onValueChange = vm::updateName,
             label = { Text("Твоє ім'я") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(12.dp))
+        MyLookRow(vm)
         Spacer(Modifier.height(16.dp))
         Button({ vm.create() }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
             Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Створити кімнату", fontSize = 16.sp)
@@ -214,10 +219,17 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
     if (confirmClose) CloseRoomDialog(vm) { confirmClose = false }
     BackHandler { vm.leave() }
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Код кімнати", color = Color.Gray)
-        Text(room.code, fontSize = 56.sp, fontWeight = FontWeight.Black, color = Orange, letterSpacing = 6.sp)
+        if (room.name.isNotBlank()) {
+            Text("Кімната", color = Color.Gray)
+            Text(room.name, fontSize = 30.sp, fontWeight = FontWeight.Black, color = Orange, textAlign = TextAlign.Center)
+            Text("Код: ${room.code}", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+        } else {
+            Text("Код кімнати", color = Color.Gray)
+            Text(room.code, fontSize = 56.sp, fontWeight = FontWeight.Black, color = Orange, letterSpacing = 6.sp)
+        }
         OutlinedButton({
-            val text = "Заходь грати в «Бункер»! Код кімнати: ${room.code}" +
+            val title = if (room.name.isNotBlank()) " у кімнату «${room.name}»" else ""
+            val text = "Заходь грати в «Бункер»$title! Код кімнати: ${room.code}" +
                 if (!vm.serverBaked) "\nСервер: ${Repo.normalizeServer(vm.server)}" else ""
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text)
@@ -227,12 +239,16 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         Text("Гравці: ${room.players.size}", fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
             items(room.players, key = { it.id }) { p ->
-                Card(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (p.id == room.host) Icons.Default.Star else Icons.Default.Person, null,
-                            tint = if (p.id == room.host) Orange else Color.Gray)
+                val mine = p.id == vm.myId
+                var editLook by remember { mutableStateOf(false) }
+                if (editLook) LookDialog(vm.look, onPick = vm::updateLook) { editLook = false }
+                Card(Modifier.fillMaxWidth().padding(vertical = 3.dp).then(if (mine) Modifier.clickable { editLook = true } else Modifier)) {
+                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Avatar(if (mine) vm.look else p.look, emptyMap(), emptySet(), 48.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text(p.name + if (p.id == vm.myId) " (ти)" else "")
+                        Text(p.name + if (mine) " (ти)" else "", Modifier.weight(1f))
+                        if (mine) Text("змінити вигляд", color = Color.Gray, fontSize = 12.sp)
+                        if (p.id == room.host) Icon(Icons.Default.Star, null, tint = Orange)
                     }
                 }
             }
@@ -272,7 +288,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Раунд ${g.round}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text("Місць: ${g.seats} · У грі: ${room.alive.size} · Кімната ${room.code}", color = Color.Gray, fontSize = 13.sp)
+                    Text("Місць: ${g.seats} · У грі: ${room.alive.size} · ${room.name.ifBlank { "Кімната" }} ${room.code}", color = Color.Gray, fontSize = 13.sp)
                 }
                 if (vm.offline) Icon(Icons.Default.CloudOff, null, tint = Bad)
                 IconButton({ confirmExit = true }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, null) }
@@ -284,7 +300,14 @@ fun GameScreen(vm: GameViewModel, room: Room) {
 
         if (me != null) {
             item {
-                Text("Мої картки" + if (!me.alive) " (ти поза бункером)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(me.look, me.cards, me.revealed, 64.dp, me.alive)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Мої картки" + if (!me.alive) " (ти поза бункером)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Так тебе бачать інші", color = Color.Gray, fontSize = 12.sp)
+                    }
+                }
             }
             item { MyCards(me, g) { confirmReveal = it } }
         }
@@ -440,7 +463,10 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
         colors = CardDefaults.cardColors(containerColor = if (p.alive) MaterialTheme.colorScheme.surface else Color(0xFF2A1A1A)),
         border = if (p.id == myId) BorderStroke(1.dp, Color.Gray) else null,
     ) {
-        Column(Modifier.padding(12.dp).fillMaxWidth()) {
+        Row(Modifier.padding(12.dp).fillMaxWidth()) {
+        Avatar(p.look, p.cards, p.revealed, 84.dp, p.alive)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     p.name + if (p.id == myId) " (ти)" else "",
@@ -461,6 +487,7 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
                     Text(if (mine) "Твій голос ✓" else "Проти", color = Bad)
                 }
             }
+        }
         }
     }
 }
@@ -505,11 +532,76 @@ fun EndScreen(vm: GameViewModel, room: Room) {
 @Composable
 fun FullPlayer(p: Player, myId: String) {
     Card {
-        Column(Modifier.padding(12.dp).fillMaxWidth()) {
+        Row(Modifier.padding(12.dp).fillMaxWidth()) {
+        Avatar(p.look, p.cards, p.cards.keys, 84.dp, true)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Text(p.name + if (p.id == myId) " (ти)" else "", fontWeight = FontWeight.Bold)
             CATEGORIES.forEach { (k, label) ->
                 p.cards[k]?.let { Text("$label: $it", fontSize = 14.sp, color = if (k in p.revealed) Color.White else Color.Gray) }
             }
+        }
+        }
+    }
+}
+
+// ---------------- Аватар: вибір зовнішності ----------------
+
+@Composable
+fun MyLookRow(vm: GameViewModel) {
+    var edit by remember { mutableStateOf(false) }
+    if (edit) LookDialog(vm.look, onPick = vm::updateLook) { edit = false }
+    Row(Modifier.fillMaxWidth().clickable { edit = true }, verticalAlignment = Alignment.CenterVertically) {
+        AvatarPreview(vm.look, 64.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Твій персонаж", fontWeight = FontWeight.Bold)
+            Text("Відкриті картки домальовують його під час гри", color = Color.Gray, fontSize = 12.sp)
+        }
+        TextButton({ edit = true }) { Text("Змінити") }
+    }
+}
+
+@Composable
+fun LookDialog(start: Look, onPick: (Look) -> Unit, onDismiss: () -> Unit) {
+    var l by remember { mutableStateOf(start) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Твій персонаж") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                AvatarPreview(l, 120.dp)
+                Spacer(Modifier.height(8.dp))
+                Swatches("Шкіра", Look.SKINS, l.skin) { l = l.copy(skin = it) }
+                Swatches("Волосся", Look.HAIRS, l.hair) { l = l.copy(hair = it) }
+                Swatches("Одяг", Look.SHIRTS, l.shirt) { l = l.copy(shirt = it) }
+                Text("Обличчя", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Look.FACES.indices.forEach { i ->
+                        Box(Modifier.clickable { l = l.copy(face = i) }) {
+                            AvatarPreview(l.copy(face = i), 44.dp)
+                            if (i == l.face) Box(Modifier.size(44.dp).border(2.dp, Orange, CircleShape))
+                        }
+                    }
+                }
+                TextButton({ l = Look.random() }) { Text("🎲 Випадково") }
+            }
+        },
+        confirmButton = { TextButton({ onPick(l); onDismiss() }) { Text("Готово") } },
+        dismissButton = { TextButton(onDismiss) { Text("Скасувати") } },
+    )
+}
+
+@Composable
+private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect: (Int) -> Unit) {
+    Text(title, color = Color.Gray, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        colors.forEachIndexed { i, c ->
+            Box(
+                Modifier.size(26.dp).background(c, CircleShape)
+                    .border(if (i == selected) 3.dp else 1.dp, if (i == selected) Orange else Color.DarkGray, CircleShape)
+                    .clickable { onSelect(i) }
+            )
         }
     }
 }

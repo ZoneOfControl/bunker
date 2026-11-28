@@ -22,6 +22,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
     var name by mutableStateOf(prefs.getString("name", "") ?: "")
         private set
+    var look by mutableStateOf(
+        prefs.getString("look", null)?.let { Look.decode(it) }
+            ?: Look.random().also { prefs.edit().putString("look", it.encode()).apply() }
+    )
+        private set
     var server by mutableStateOf(prefs.getString("server", null) ?: BuildConfig.DEFAULT_SERVER)
         private set
     val serverBaked = BuildConfig.DEFAULT_SERVER.isNotBlank()
@@ -84,6 +89,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun repo() = Repo(server)
 
     fun updateName(v: String) { name = v.take(20); prefs.edit().putString("name", name).apply() }
+    /** Зміна зовнішності: зберігається на телефоні й одразу видна іншим у кімнаті. */
+    fun updateLook(l: Look) {
+        look = l
+        prefs.edit().putString("look", l.encode()).apply()
+        val c = code ?: return
+        launchBusy { repo().patchRoom(c, mapOf("players/$myId/look" to l.encode())) }
+    }
+
     fun updateServer(v: String) { server = v.trim(); prefs.edit().putString("server", server).apply() }
 
     private fun checkInput(): Boolean {
@@ -102,7 +115,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun me(joined: Long = System.currentTimeMillis()) =
-        mapOf("name" to name.trim(), "joined" to joined, "alive" to true)
+        mapOf("name" to name.trim(), "joined" to joined, "alive" to true, "look" to look.encode())
 
     fun create() {
         if (!checkInput()) return
@@ -112,6 +125,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             do { c = Random.nextInt(10000, 100000).toString() } while (r.getRoom(c) != null)
             r.putRoom(c, mapOf(
                 "host" to myId,
+                "name" to RoomNames.random(),
                 "status" to "lobby",
                 "created" to System.currentTimeMillis(),
                 "players" to mapOf(myId to me()),
@@ -129,7 +143,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             val existing = r.getRoom(c) ?: throw Exception("Кімнату $c не знайдено")
             val already = existing.player(myId)
             when {
-                already != null -> r.patchRoom(c, mapOf("players/$myId/name" to name.trim()))
+                already != null -> r.patchRoom(c, mapOf("players/$myId/name" to name.trim(), "players/$myId/look" to look.encode()))
                 existing.status != "lobby" -> throw Exception("Гра в цій кімнаті вже почалась")
                 existing.players.size >= 16 -> throw Exception("Кімната заповнена (макс. 16)")
                 else -> r.patchRoom(c, mapOf("players/$myId" to me()))
