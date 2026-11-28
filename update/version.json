@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.5",
+  "versionCode": 6,
+  "versionName": "1.6",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Особливі умови — усі 31 картка з коробки з автоматичними ефектами. Фобії та особливі умови можна вимкнути при створенні кімнати. Виправлено старт гри удвох-утрьох."
 }
