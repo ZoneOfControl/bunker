@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.4",
+  "versionCode": 5,
+  "versionName": "1.5",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Правила як в інструкції: 5 раундів, голосування за таблицею, картки бункера по одній, вигнанці голосують, ціль Відродження. Удвох-утрьох — по два персонажі."
 }
