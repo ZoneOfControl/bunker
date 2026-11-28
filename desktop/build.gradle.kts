@@ -14,7 +14,7 @@ val defaultServer = (project.findProperty("bunkerServer") as String?) ?: ""
 
 // Спільний код беремо прямо з Android-модуля
 val sharedFiles = listOf(
-    "Model.kt", "Cards.kt", "Specials.kt", "RoomNames.kt", "Avatar.kt",
+    "Avatar.kt",
     "Ui.kt", "GameViewModel.kt", "Repo.kt", "Platform.kt",
 )
 val syncShared by tasks.registering(Sync::class) {
@@ -48,12 +48,13 @@ java {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation(compose.materialIconsExtended)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.json:json:20240303")
+    implementation("org.json:json:20240303") // для перевірки оновлень (Platform.kt)
     testImplementation(kotlin("test"))
     testImplementation(compose.desktop.uiTestJUnit4)
 }

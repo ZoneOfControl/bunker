@@ -20,7 +20,7 @@ class AvatarTest {
         val l = Look(3, 5, 2, 4)
         assertEquals(l, Look.decode(l.encode()))
         assertEquals(Look(), Look.decode(null))
-        assertEquals(Look(Look.SKINS.size - 1, 0, 0, 0), Look.decode("99,x"))
+        assertEquals(Look(Look.SKIN_ARGB.size - 1, 0, 0, 0), Look.decode("99,x"))
     }
 
     @Test fun bioIsParsed() {

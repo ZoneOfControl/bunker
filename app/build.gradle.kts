@@ -46,6 +46,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
     val bom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(bom)
     implementation("androidx.compose.material3:material3")
@@ -55,6 +56,4 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.core:core-ktx:1.13.1")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
 }

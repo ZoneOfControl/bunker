@@ -13,7 +13,7 @@ class FakeDb {
         // як і Firebase: не можна писати шлях і його нащадка в одному запиті
         val keys = p.keys
         for (k in keys) for (o in keys) assertFalse("PATCH з перекриттям: $k і $o", o != k && o.startsWith("$k/"))
-        val body = toJson(p) as JSONObject
+        val body = JSONObject(toJson(p).toString())
         for (k in body.keys()) {
             val parts = k.split("/")
             var o = root
@@ -24,7 +24,7 @@ class FakeDb {
             if (v == JSONObject.NULL) o.remove(parts.last()) else o.put(parts.last(), JSONObject(JSONObject().put("x", v).toString()).get("x"))
         }
     }
-    fun room() = parseRoom("12345", JSONObject(root.toString()))
+    fun room() = parseRoom("12345", parseJsonObject(root.toString()))
 }
 
 class LogicTest {

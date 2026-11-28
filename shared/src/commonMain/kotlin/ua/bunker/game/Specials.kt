@@ -289,7 +289,7 @@ object Specials {
         ed.p["players/${me.id}/specialUsed"] = true
         ed.p["game/lastSpecial"] = c.id
         val via = if (own.id == "same_again") " (повторює «${c.title}»)" else ""
-        ed.p["game/log/e%04d".format(g.log.size)] = "🃏 ${me.name} грає «${own.title}»$via: $what"
+        ed.p[pad4("game/log/e", g.log.size)] = "🃏 ${me.name} грає «${own.title}»$via: $what"
         return SpecialResult(ed.build(), null)
     }
 
@@ -330,7 +330,7 @@ object Specials {
         }
 
         fun mod(type: String, who: String, target: String, round: Int, vote: Int) {
-            p["game/mods/m%04d".format(mods++)] = mapOf("type" to type, "who" to who, "target" to target, "round" to round, "vote" to vote)
+            p[pad4("game/mods/m", mods++)] = mapOf("type" to type, "who" to who, "target" to target, "round" to round, "vote" to vote)
         }
 
         fun build(): Map<String, Any?> {

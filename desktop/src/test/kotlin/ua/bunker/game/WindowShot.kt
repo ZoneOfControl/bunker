@@ -36,7 +36,7 @@ class WindowShot {
     private fun room(): Room {
         val root = JSONObject()
         fun patch(p: Map<String, Any?>) {
-            val body = toJson(p) as JSONObject
+            val body = JSONObject(toJson(p).toString())
             for (k in body.keys()) {
                 val parts = k.split("/"); var o = root
                 for (seg in parts.dropLast(1)) o = o.optJSONObject(seg) ?: JSONObject().also { n -> o.put(seg, n) }
@@ -44,7 +44,7 @@ class WindowShot {
                 if (v == JSONObject.NULL) o.remove(parts.last()) else o.put(parts.last(), JSONObject(JSONObject().put("x", v).toString()).get("x"))
             }
         }
-        fun r() = parseRoom("48213", JSONObject(root.toString()))
+        fun r() = parseRoom("48213", parseJsonObject(root.toString()))
         patch(mapOf("host" to "p0", "status" to "lobby", "name" to "Радіоактивні Вареники"))
         listOf("Олег", "Марта", "Тарас", "Іра", "Богдан").forEachIndexed { i, n ->
             patch(mapOf("players/p$i" to mapOf("name" to n, "joined" to i.toLong(), "alive" to true, "look" to Look.random(Random(i)).encode())))

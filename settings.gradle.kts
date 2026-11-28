@@ -6,5 +6,6 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Bunker"
+include(":shared")
 include(":app")
 include(":desktop")

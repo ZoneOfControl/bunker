@@ -1,7 +1,8 @@
 package ua.bunker.game
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 
 data class Player(
@@ -107,15 +108,15 @@ data class Room(
 
 // ---------- JSON ----------
 
-private fun JSONObject?.keysList(): List<String> = this?.keys()?.asSequence()?.toList() ?: emptyList()
+private fun JsonObject?.keysList(): List<String> = this?.keys?.toList() ?: emptyList()
 
-private fun JSONObject?.trueKeys(): Set<String> =
+private fun JsonObject?.trueKeys(): Set<String> =
     keysList().filter { this!!.optBoolean(it, false) }.toSet()
 
-private fun JSONObject?.strMap(): Map<String, String> =
+private fun JsonObject?.strMap(): Map<String, String> =
     keysList().associateWith { this!!.optString(it) }
 
-fun parseRoom(code: String, o: JSONObject): Room {
+fun parseRoom(code: String, o: JsonObject): Room {
     val pl = o.optJSONObject("players")
     val players = pl.keysList().mapNotNull { id ->
         val p = pl!!.optJSONObject(id) ?: return@mapNotNull null
@@ -138,9 +139,9 @@ fun parseRoom(code: String, o: JSONObject): Room {
     val game = g?.let {
         val logObj = it.optJSONObject("log")
         val tallyObj = it.optJSONObject("tally")
-        fun list(key: String): List<String> = when (val b = it.opt(key)) {
-            is JSONArray -> (0 until b.length()).map { i -> b.optString(i) }
-            is JSONObject -> b.keysList().sorted().map { k -> b.optString(k) }
+        fun list(key: String): List<String> = when (val b = it[key]) {
+            is JsonArray -> b.map { (it as? JsonPrimitive)?.content ?: it.toString() }
+            is JsonObject -> b.keysList().sorted().map { k -> b.optString(k) }
             else -> emptyList()
         }
         Game(
@@ -189,13 +190,6 @@ fun parseRoom(code: String, o: JSONObject): Room {
         o.optString("status", "lobby"), players, game)
 }
 
-/** Перетворює Kotlin-значення (Map/List/примітиви/null) на JSON для Firebase. */
-fun toJson(v: Any?): Any = when (v) {
-    null -> JSONObject.NULL
-    is Map<*, *> -> JSONObject().also { o -> v.forEach { (k, x) -> o.put(k.toString(), toJson(x)) } }
-    is List<*> -> JSONArray().also { a -> v.forEach { a.put(toJson(it)) } }
-    else -> v
-}
 
 // ---------- Логіка автоведучого ----------
 
@@ -374,7 +368,7 @@ object Logic {
         val alive = room.alive
         val p = mutableMapOf<String, Any?>()
         var logN = g.log.size
-        fun log(s: String) { p["game/log/e%04d".format(logN++)] = s }
+        fun log(s: String) { p[pad4("game/log/e", logN++)] = s }
         fun name(id: String) = room.player(id)?.name ?: "?"
         fun startVote() {
             p["game/phase"] = "vote"

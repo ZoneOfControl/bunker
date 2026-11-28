@@ -6,7 +6,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -19,11 +18,11 @@ class Repo(rawBase: String) {
 
     suspend fun getRoom(code: String): Room? = withContext(Dispatchers.IO) {
         val body = call(Request.Builder().url(url("rooms/$code")).get().build())
-        if (body.isBlank() || body.trim() == "null") null else parseRoom(code, JSONObject(body))
+        if (body.isBlank() || body.trim() == "null") null else parseRoom(code, parseJsonObject(body))
     }
 
     suspend fun patchRoom(code: String, patch: Map<String, Any?>) = withContext(Dispatchers.IO) {
-        val b = (toJson(patch) as JSONObject).toString().toRequestBody(json)
+        val b = toJson(patch).toString().toRequestBody(json)
         call(Request.Builder().url(url("rooms/$code")).patch(b).build())
         Unit
     }
