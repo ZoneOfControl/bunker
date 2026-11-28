@@ -11,7 +11,7 @@ android {
     namespace = "ua.bunker.game"
     compileSdk = 35
     defaultConfig {
-        applicationId = "ua.bunker.game"
+        applicationId = "ua.ukryttia.game" // окремо від «Бункера»; namespace коду лишається ua.bunker.game
         minSdk = 26
         targetSdk = 35
         versionCode = 9

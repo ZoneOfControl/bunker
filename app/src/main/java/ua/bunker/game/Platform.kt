@@ -35,6 +35,8 @@ data class UpdateInfo(val versionCode: Int, val versionName: String, val url: St
 
 /** Перевірка оновлень: читає version.json з GitHub. */
 object UpdateCheck {
+    /** «Укриття» оновлюється через Google Play, а version.json належить «Бункеру» — тому вимкнено. */
+    const val ENABLED = false
     const val VERSION_URL = "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/version.json"
 
     val client: OkHttpClient = OkHttpClient.Builder()
@@ -42,7 +44,7 @@ object UpdateCheck {
         .readTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    suspend fun check(pf: Platform): UpdateInfo? = withContext(Dispatchers.IO) {
+    suspend fun check(pf: Platform): UpdateInfo? = if (!ENABLED) null else withContext(Dispatchers.IO) {
         val req = Request.Builder().url("$VERSION_URL?t=${System.currentTimeMillis() / 60000}")
             .header("Cache-Control", "no-cache").build()
         client.newCall(req).execute().use { r ->
