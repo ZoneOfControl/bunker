@@ -2,6 +2,6 @@
   "versionCode": 13,
   "versionName": "1.13",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "30 катастроф і 60 карток укриття (було 12 і 26). На Mac застосунок тепер називається «Укриття №17», стару копію «Bunker» він сам прибере в Кошик.",
+  "notes": "Новий вигляд: картки як у настільній «Битві за Бункер», трафаретний логотип «Укриття №17» і нова іконка.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

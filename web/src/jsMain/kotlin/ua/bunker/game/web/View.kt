@@ -19,6 +19,7 @@ import ua.bunker.game.Specials
 import ua.bunker.game.Texts
 import ua.bunker.game.baseKey
 import ua.bunker.game.bunkerText
+import ua.bunker.game.Style
 import ua.bunker.game.categoryLabel
 import ua.bunker.game.specialBanners
 
@@ -95,7 +96,7 @@ object View {
     // ---------------- Головна ----------------
     private fun home(): String = buildString {
         append("<div class='narrow'>")
-        append("<div class='logo'>☢</div><h1 class='title'>УКРИТТЯ №17</h1><p class='sub'>Онлайн-гра на виживання</p>")
+        append("<div class='logo-plate'><img class='logo-img' src='logo.png' alt='Укриття №17'></div><div class='hazard'></div><p class='sub'>Переконай інших, що саме ти потрібен в укритті</p>")
         append("<label class='field'><span>Твоє ім'я</span><input id='name' maxlength='20' autocomplete='nickname' value='${esc(App.name)}'></label>")
         append("<div class='row look-row' data-a='look'>${AvatarSvg.svg(App.look, emptyMap(), emptySet(), 64)}" +
             "<div class='grow'><b>Твій персонаж</b><div class='hint'>Відкриті картки домальовують його під час гри</div></div><button class='text'>Змінити</button></div>")
@@ -120,11 +121,11 @@ object View {
         val isHost = r.host == App.myId
         append("<div class='narrow center'>")
         if (r.name.isNotBlank()) {
-            append("<p class='hint'>Кімната</p><h2 class='room-name'>${esc(r.name)}</h2><div class='code'>Код: ${r.code}</div>")
-        } else append("<p class='hint'>Код кімнати</p><div class='code big'>${r.code}</div>")
+            append("<p class='hint caps'>Кімната</p><h2 class='room-name'>${esc(r.name)}</h2><div class='code'>${r.code}</div>")
+        } else append("<p class='hint caps'>Код кімнати</p><div class='code big'>${r.code}</div>")
         append("<button class='outline' data-a='invite'>📤 Запросити друзів</button>")
         append("<p class='hint'>Фобії: ${if (r.phobias) "так" else "ні"} · Особливі умови: ${if (r.specials) "так" else "ні"}</p>")
-        append("<h3>Гравці: ${r.players.size}</h3><div class='list'>")
+        append("<h3 class='sec'>Гравці: ${r.players.size}</h3><div class='list'>")
         r.players.forEach { p ->
             val mine = p.id == App.myId
             append("<div class='card row${if (mine) " clickable" else ""}'${if (mine) " data-a='look'" else ""}>")
@@ -151,7 +152,7 @@ object View {
         val owners = r.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }
         return buildString {
             append("<div class='game'>")
-            append("<header class='g-head row'><div class='grow'><h2>Раунд ${g.round} з ${Logic.ROUNDS}</h2>")
+            append("<header class='g-head row'><div class='grow'><h2 class='round'>Раунд ${g.round} / ${Logic.ROUNDS}</h2>")
             append("<div class='hint'>Місць: ${g.seats} · У грі: ${r.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}</div>")
             append("<div class='hint small'>${esc(r.name.ifBlank { "Кімната" })} · ${r.code}</div></div>")
             if (App.offline) append("<span class='bad'>⚠︎</span>")
@@ -160,19 +161,19 @@ object View {
 
             append("<section class='g-phase'>${phase(r, g)}</section>")
             append("<section class='g-info'>")
-            append(details("d-cat", g.round == 1, "☢ ${esc(g.catastrophe)}", "<p>${esc(g.catastropheText)}</p>"))
-            append(details("d-bunker", true, "🏠 Укриття", "<p>${multi(bunkerText(g, owners = owners))}</p>"))
+            append(catastrophe(g))
+            append(bunkerBoard(g, owners, all = false))
             append("</section>")
 
             append("<section class='g-me'>")
             myChars.forEach { c ->
-                append("<div class='row me-head'>${avatar(c, 64)}<div><h3>${if (myChars.size > 1) "Персонаж «${esc(c.name)}»" else "Мої картки"}${if (!c.alive) " (вигнанець)" else ""}</h3>")
+                append("<div class='row me-head'>${avatar(c, 64)}<div><h3 class='sec'>${if (myChars.size > 1) "Персонаж «${esc(c.name)}»" else "Мої картки"}${if (!c.alive) " (вигнанець)" else ""}</h3>")
                 append("<div class='hint'>Так його бачать інші</div></div></div>")
                 append(myCards(c, g))
             }
             append("</section>")
 
-            append("<section class='g-players'><h3>Гравці</h3><div class='players'>")
+            append("<section class='g-players'><h3 class='sec'>Гравці</h3><div class='players'>")
             r.players.forEach { append(playerCard(it, r, g, myChars)) }
             append("</div></section>")
 
@@ -187,7 +188,7 @@ object View {
         val (title, hint, waiting) = Texts.phase(r, g)
         val me = r.player(App.myId)
         val myChars = r.charsOf(App.myId)
-        append("<div class='card phase'><h2 class='orange'>${esc(title)}</h2><p>${esc(hint)}</p>")
+        append("<div class='card phase'><div class='hazard'></div><div class='phase-in'><h2 class='orange caps'>${esc(title)}</h2><p>${esc(hint)}</p>")
         specialBanners(r, g).forEach { append("<p class='purple'>${esc(it)}</p>") }
         append(timer(g))
         if (g.phase == "result" && g.tally.isNotEmpty()) {
@@ -202,7 +203,7 @@ object View {
             append("<button class='primary wide' data-a='ready'${if (done || App.busy) " disabled" else ""}>${if (done) "Ти готовий ✓" else if (g.phase == "result") "Далі" else "Готовий"}</button>")
         }
         if (r.host == App.myId && waiting.isNotEmpty()) append("<button class='text' data-a='skip'>Не чекати (ведучий)</button>")
-        append("</div>")
+        append("</div></div>")
     }
 
     private fun timer(g: Game): String {
@@ -232,23 +233,76 @@ object View {
         if (left <= 0) { last = ""; render() }
     }
 
-    private fun myCards(me: Player, g: Game): String = buildString {
-        val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
-        append("<div class='list'>")
-        me.shownCards().forEach { (key, label, value) ->
-            val open = key in me.revealed
-            append("<div class='card row mycard${if (open) " open" else ""}'><div class='grow'><div class='label ${if (open) "good" else ""}'>${esc(label)} · ${if (open) "відкрито" else "приховано"}</div>")
-            append("<div class='value'>${esc(value)}</div></div>")
-            if (key in allowed) append("<button class='primary' data-a='reveal:${me.id}:$key'>Відкрити</button>")
-            append("</div>")
-        }
-        Specials.card(me.special)?.let { sc ->
-            append("<div class='card special'><div class='label purple'>Особливі умови · ${if (me.specialUsed) "зіграно" else "тільки ти бачиш"}</div>")
-            append("<b>${esc(sc.title)}</b><p>${esc(sc.text)}</p>")
-            if (!me.specialUsed) append("<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>")
+    /** Ігрова картка як у коробці: рамка категорії, жовта шапка, чорне поле з іконкою, жовта плашка зі значенням. */
+    private fun gameCard(cat: String, value: String, title: String = Style.header(cat), tag: String? = null, tagIcon: String? = null, dim: Boolean = false, note: String? = null) =
+        "<div class='gcard${if (dim) " dim" else ""}' style='--frame:${css(Style.frame(cat))}'><div class='gc-in'>" +
+            "<div class='gc-head${if (title.length > 10) " long" else ""}'>${esc(title)}</div>" +
+            "<div class='gc-mid'><div class='gc-ic'>${icon(cat)}</div>" +
+            (if (tag != null) "<div class='gc-tag'>${if (tagIcon != null) icon(tagIcon, "ic-s") else ""} ${esc(tag)}</div>" else "") +
+            (if (note != null) "<div class='gc-note${if (dim) " red" else ""}'>${esc(note)}</div>" else "") +
+            "</div><div class='gc-val' style='--vs:${(Style.valueScale(value) * 100)}'>${esc(value)}</div></div></div>"
+
+    private fun cardBack(caption: String?) =
+        "<div class='gback'><img src='card_back.png' alt=''>${if (caption != null) "<span>${esc(caption)}</span>" else ""}</div>"
+
+    /** Широка картка: катастрофа й особливі умови. */
+    private fun wideCard(cat: String, header: String, title: String, body: String) =
+        "<div class='wcard ${cat}' style='--frame:${css(Style.frame(cat))}'><div class='wc-in'><div class='wc-head'>${icon(cat, "ic-h")}<span>${esc(header)}</span></div>" +
+            "<div class='wc-body'><div class='wc-title'>${esc(title)}</div>$body</div></div></div>"
+
+    private fun catastrophe(g: Game): String {
+        val open = openState["d-cat"] ?: (g.round == 1)
+        return "<div class='clickable' data-a='toggle:d-cat'>" + wideCard("catastrophe", "Катастрофа", g.catastrophe,
+            if (open) "<p>${esc(g.catastropheText)}</p>" else "<p class='hint small'>Натисни, щоб прочитати</p>") + "</div>"
+    }
+
+    private fun bunkerBoard(g: Game, owners: Map<String, String>, all: Boolean) = buildString {
+        append("<div class='card bunker'><h3 class='orange caps'>${icon("bunker", "ic-h")} Укриття</h3>")
+        g.bunker.forEach { append("<div class='small'>• ${esc(it)}</div>") }
+        if (g.bunkerCards.isNotEmpty()) {
+            val open = if (all) g.bunkerCards.size else g.round.coerceAtMost(g.bunkerCards.size)
+            append("<div class='cards mini'>")
+            g.bunkerCards.forEachIndexed { i, c ->
+                if (i >= open) append(cardBack("${i + 1}-й раунд")) else append(bunkerCard("c$i", c, g, owners))
+            }
+            g.bunkerExtra.entries.sortedBy { it.key }.forEach { (k, c) -> append(bunkerCard(k, c, g, owners)) }
             append("</div>")
         }
         append("</div>")
+    }
+
+    private fun bunkerCard(key: String, c: String, g: Game, owners: Map<String, String>): String {
+        val removed = key in g.bunkerRemoved
+        val note = when {
+            removed -> "вилучено"
+            g.bunkerOwner[key] != null -> owners[g.bunkerOwner[key]] ?: "?"
+            else -> null
+        }
+        return gameCard("bunker", c, title = "Укриття", dim = removed, note = note)
+    }
+
+    /** Відкрита картка гравця в компактному вигляді. */
+    private fun chip(cat: String, label: String, value: String, dim: Boolean = false) =
+        "<div class='chip${if (dim) " dim" else ""}' style='--frame:${css(Style.frame(cat))}'><b>${esc(label)}</b><span>${esc(value)}</span></div>"
+
+    private fun css(c: Long) = "#" + (c and 0xFFFFFF).toString(16).padStart(6, '0')
+
+    private fun myCards(me: Player, g: Game): String = buildString {
+        val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
+        append("<div class='cards'>")
+        me.shownCards().forEach { (key, _, value) ->
+            val open = key in me.revealed
+            append("<div class='cardcell'>")
+            append(gameCard(baseKey(key), value, tag = if (open) "відкрито" else "тільки ти", tagIcon = if (open) "eye" else "lock"))
+            if (key in allowed) append("<button class='primary' data-a='reveal:${me.id}:$key'>Відкрити</button>")
+            append("</div>")
+        }
+        append("</div>")
+        Specials.card(me.special)?.let { sc ->
+            val body = "<p>${esc(sc.text)}</p>" + if (!me.specialUsed)
+                "<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>" else ""
+            append(wideCard("special", "Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти", sc.title, body))
+        }
     }
 
     private fun playerCard(p: Player, r: Room, g: Game, myChars: List<Player>): String = buildString {
@@ -262,10 +316,10 @@ object View {
         }
         val canVote = g.phase == "vote" && p.id in g.candidates && p.alive && myChars.any { it.id != p.id }
         append("<div class='card row player${if (!p.alive) " out" else ""}${if (p.owner == App.myId) " mine" else ""}'>${avatar(p, 84)}<div class='grow'>")
-        append("<div class='row'><b class='grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b><span class='hint small'>$status</span></div>")
+        append("<div class='row'><b class='pname grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b><span class='hint small'>$status</span></div>")
         val shown = p.shownCards().filter { it.first in p.revealed }
         if (shown.isEmpty()) append("<div class='hint small'>Ще нічого не відкрив</div>")
-        shown.forEach { (_, label, value) -> append("<div class='small'>${esc(label)}: ${esc(value)}</div>") }
+        shown.forEach { (key, label, value) -> append(chip(baseKey(key), label, value)) }
         if (p.specialUsed) Specials.card(p.special)?.let { append("<div class='small purple'>🃏 Зіграв «${esc(it.title)}»</div>") }
         if (canVote) {
             val mine = g.votes.any { (v, t) -> t == p.id && r.player(v)?.owner == App.myId }
@@ -278,18 +332,18 @@ object View {
     private fun end(r: Room): String = buildString {
         val g = r.game
         val isHost = r.host == App.myId
-        append("<div class='narrow'><h1 class='orange'>Гра завершена</h1>")
+        append("<div class='narrow'><h1 class='orange caps'>Гра завершена</h1>")
         if (g != null) {
             append("<p class='hint'>${esc(g.catastrophe)} · ${g.seats} ${Logic.placesWord(g.seats)}</p>")
             val (win, text) = Texts.goal(g, r.alive)
-            append("<div class='card ${if (win) "win" else "lose"}'><b>Ціль: ${Logic.goalTitle(g.goal)}</b><p>${multi(text)}</p></div>")
+            append("<div class='card ${if (win) "win" else "lose"}'><div class='hazard'></div><div class='phase-in'><b class='caps'>Ціль: ${Logic.goalTitle(g.goal)}</b><p>${multi(text)}</p></div></div>")
         }
-        append("<h3 class='good'>Потрапили в укриття</h3>")
+        append("<h3 class='sec good'>Потрапили в укриття</h3>")
         r.alive.forEach { append(fullPlayer(it)) }
         append("<p class='hint small'>Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.</p>")
         val out = r.players.filter { !it.alive }
-        if (out.isNotEmpty()) { append("<h3 class='bad'>Залишились на поверхні</h3>"); out.forEach { append(fullPlayer(it)) } }
-        if (g != null) append(details("d-end-bunker", false, "🏠 Укриття", "<p>${multi(bunkerText(g, all = true, owners = r.players.associate { it.id to it.name }))}</p>"))
+        if (out.isNotEmpty()) { append("<h3 class='sec bad'>Залишились на поверхні</h3>"); out.forEach { append(fullPlayer(it)) } }
+        if (g != null) append(bunkerBoard(g, r.players.associate { it.id to it.name }, all = true))
         if (isHost) append("<button class='primary big' data-a='newgame'>Нова гра в цій кімнаті</button>")
         append("<button class='outline big' data-a='leave'>Вийти</button>")
         if (isHost) append("<button class='text bad' data-a='close-room'>Закрити кімнату</button>")
@@ -297,8 +351,8 @@ object View {
     }
 
     private fun fullPlayer(p: Player) = buildString {
-        append("<div class='card row'>${avatar(p, 84, all = true)}<div class='grow'><b>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b>")
-        p.shownCards().forEach { (k, label, v) -> append("<div class='small${if (k in p.revealed) "" else " hint"}'>${esc(label)}: ${esc(v)}</div>") }
+        append("<div class='card row'>${avatar(p, 84, all = true)}<div class='grow'><b class='pname'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b>")
+        p.shownCards().forEach { (k, label, v) -> append(chip(baseKey(k), label, v, dim = k !in p.revealed)) }
         Specials.card(p.special)?.let { append("<div class='small purple'>Особливі умови: ${esc(it.title)}${if (p.specialUsed) " (зіграно)" else " (не зіграно)"}</div>") }
         append("</div></div>")
     }
@@ -478,6 +532,7 @@ object View {
             "timer" -> App.startTimer(parts[1].toInt(), parts[2])
             "timer-stop" -> App.stopTimer()
             "newgame" -> App.newGameSameRoom()
+            "toggle" -> openState[parts[1]] = !(openState[parts[1]] ?: (App.room?.game?.round == 1))
         }
         render()
     }
