@@ -101,7 +101,10 @@ jobs:
 
       - name: Підписати локально й запакувати в .dmg
         run: |
-          app=desktop/build/compose/binaries/main/app/Bunker.app
+          # У Finder застосунок має називатися «Укриття №17», а Gradle збирає Bunker.app
+          dir=desktop/build/compose/binaries/main/app
+          rm -rf "$dir/Укриття №17.app" && mv "$dir/Bunker.app" "$dir/Укриття №17.app"
+          app="$dir/Укриття №17.app"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep "$app"
           plutil -p "$app/Contents/Info.plist" | grep -E "LSApplicationCategoryType|LSSupportsGameMode"

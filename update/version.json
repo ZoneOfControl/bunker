@@ -2,6 +2,6 @@
   "versionCode": 12,
   "versionName": "1.12",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Тепер гра називається «Укриття №17». Картки не повторюються між іграми в кімнаті, 100 професій і 19 нових особливих умов.",
+  "notes": "30 катастроф і 60 карток укриття (було 12 і 26). На Mac застосунок тепер називається «Укриття №17», стару копію «Bunker» він сам прибере в Кошик.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

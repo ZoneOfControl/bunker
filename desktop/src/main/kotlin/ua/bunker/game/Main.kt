@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
+import java.io.File
 import java.net.URI
 import java.util.prefs.Preferences
 
@@ -92,7 +93,28 @@ object Synth {
 @Composable
 fun PlatformBack(onBack: () -> Unit) = Unit
 
-fun main() = application {
+/**
+ * До версії 1.13 застосунок лежав у «Програмах» як Bunker.app, тепер — «Укриття №17.app».
+ * Після оновлення в «Програмах» лишаються обидві копії, тож стару (той самий bundleID) кладемо в Кошик.
+ * Налаштування не губляться: вони в Preferences, а не в самому .app.
+ */
+fun removeOldCopy() = runCatching {
+    val launcher = System.getProperty("jpackage.app-path") ?: return@runCatching // …/X.app/Contents/MacOS/Bunker
+    val me = File(launcher).parentFile?.parentFile?.parentFile ?: return@runCatching
+    if (!me.name.endsWith(".app") || me.name == "Bunker.app") return@runCatching
+    val old = File(me.parentFile, "Bunker.app")
+    val plist = File(old, "Contents/Info.plist")
+    if (!plist.isFile || "<string>ua.bunker.game</string>" !in plist.readText()) return@runCatching
+    val d = Desktop.getDesktop()
+    if (d.isSupported(Desktop.Action.MOVE_TO_TRASH)) d.moveToTrash(old)
+}
+
+fun main() {
+    Thread { removeOldCopy() }.apply { isDaemon = true }.start()
+    app()
+}
+
+private fun app() = application {
     val pf = remember { DesktopPlatform() }
     val vm = remember { GameViewModel(pf, CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     // Одразу на весь екран (вибір запам'ятовується)
