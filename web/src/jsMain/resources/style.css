@@ -48,7 +48,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .hazard { height: 9px; background: repeating-linear-gradient(-45deg, var(--orange) 0 10px, var(--ink) 10px 20px); }
 
 /* Логотип: червоний трафарет на штукатурці */
-.logo-plate { background: var(--plaster); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); padding: 14px 18px; margin-top: 12px; }
+.logo-plate { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); margin-top: 12px; }
 .logo-img { display: block; width: 100%; height: auto; }
 .logo-plate + .hazard { margin: 10px -4px 0; }
 .sub { text-align: center; color: var(--band); margin: 12px 0 24px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
