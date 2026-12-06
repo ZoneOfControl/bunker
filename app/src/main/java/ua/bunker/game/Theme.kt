@@ -138,10 +138,8 @@ fun HazardStripes(modifier: Modifier = Modifier.fillMaxWidth().height(8.dp), dar
 /** Логотип: червоний трафарет «УКРИТТЯ №17 →» на штукатурці. */
 @Composable
 fun ShelterLogo(modifier: Modifier = Modifier, plate: Boolean = true) {
-    Box(
-        modifier.then(if (plate) Modifier.background(Pal.Plaster, chamfer(10.dp)).padding(horizontal = 16.dp, vertical = 12.dp) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
+    // табличка вже намальована в logo.png (штукатурка з плямами)
+    Box(modifier.then(if (plate) Modifier.clip(chamfer(10.dp)) else Modifier), contentAlignment = Alignment.Center) {
         Image(brandImage("logo"), "Укриття №17", Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
     }
 }
