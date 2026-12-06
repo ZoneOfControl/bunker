@@ -15,7 +15,7 @@ val defaultServer = (project.findProperty("bunkerServer") as String?) ?: ""
 // Спільний код беремо прямо з Android-модуля
 val sharedFiles = listOf(
     "Avatar.kt",
-    "Ui.kt", "Theme.kt", "GameViewModel.kt", "Repo.kt", "Platform.kt",
+    "Ui.kt", "Hand.kt", "Theme.kt", "GameViewModel.kt", "Repo.kt", "Platform.kt",
 )
 val syncShared by tasks.registering(Sync::class) {
     from(rootProject.file("app/src/main/java")) { sharedFiles.forEach { include("**/$it") } }

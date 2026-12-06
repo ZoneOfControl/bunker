@@ -1,0 +1,427 @@
+package ua.bunker.game
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
+
+// ---------------- Мої картки: смужка, стопка, карусель ----------------
+
+/** Статус гравця одним рядком (для плиток і досьє). */
+fun playerStatus(p: Player, g: Game): String = when {
+    !p.alive -> "вигнанець"
+    g.phase == "vote" && p.id in g.votes -> "✓ проголосував"
+    g.phase == "reveal" && Logic.mustReveal(p, g) -> "відкриває…"
+    g.phase == "reveal" -> "✓ відкрив"
+    (g.phase == "discuss" || g.phase == "result") && p.id in g.ready -> "✓ готовий"
+    else -> ""
+}
+
+/**
+ * Компактний рядок «Мої картки»: відкриті — маленькими картками, закриті — стилізованою стопкою.
+ * Натиск на стопку розгортає карусель.
+ */
+@Composable
+fun MyStrip(c: Player, g: Game, title: String, onOpenHand: () -> Unit) {
+    val opened = c.shownCards().filter { it.first in c.revealed }
+    val closedCount = c.shownCards().count { it.first !in c.revealed } +
+        if (Specials.card(c.special) != null && !c.specialUsed) 1 else 0
+    val urgent = g.phase == "reveal" && Logic.mustReveal(c, g)
+    Panel(border = if (urgent) Orange else Pal.Line) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(c.look, c.cards, c.revealed, 40.dp, c.alive)
+                Spacer(Modifier.width(10.dp))
+                SectionTitle(title + if (!c.alive) " (вигнанець)" else "", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Row(
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (opened.isEmpty()) Text(
+                        "Ще нічого не відкрито", color = Pal.Muted, fontSize = 13.sp,
+                        modifier = Modifier.padding(vertical = 24.dp),
+                    )
+                    opened.forEach { (key, _, value) -> GameCard(baseKey(key), value, 62.dp) }
+                }
+                if (closedCount > 0) {
+                    Spacer(Modifier.width(10.dp))
+                    CardStack(closedCount, urgent, onOpenHand)
+                }
+            }
+            if (c.specialUsed) Specials.card(c.special)?.let {
+                Text("🃏 Зіграно «${it.title}»", fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+    }
+}
+
+/** Стопка закритих карток: три сорочки віялом і лічильник. Пульсує, коли час відкривати. */
+@Composable
+fun CardStack(count: Int, urgent: Boolean, onClick: () -> Unit) {
+    val pulse = if (urgent) {
+        val t = rememberInfiniteTransition(label = "stack")
+        t.animateFloat(1f, 1.07f, infiniteRepeatable(tween(650), RepeatMode.Reverse), label = "s").value
+    } else 1f
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
+        Box(Modifier.size(width = 78.dp, height = 92.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }, contentAlignment = Alignment.Center) {
+            val layers = count.coerceAtMost(3)
+            for (i in layers - 1 downTo 0) {
+                CardBack(56.dp, Modifier.offset(x = (i * 5).dp, y = (-i * 3).dp).rotate(i * 6f - 4f))
+            }
+            Text(
+                "$count", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(if (urgent) Orange else Pal.PanelHi)
+                    .padding(horizontal = 7.dp, vertical = 1.dp),
+                color = if (urgent) Pal.Ink else Pal.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(if (urgent) "Відкрити!" else "Закриті", fontSize = 11.sp, color = if (urgent) Orange else Pal.Muted)
+    }
+}
+
+/** Жовтий трикутничок «згорнути». */
+@Composable
+fun CollapseTriangle(onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(width = 22.dp, height = 16.dp)) {
+            drawPath(Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2, size.height); close() }, Pal.Yellow)
+        }
+    }
+}
+
+/**
+ * Рука: карусель моїх закритих карток. Свайп центральної картки вгору — відкрити її
+ * (або зіграти особливу умову). Над каруселлю — відкриті картки дрібно.
+ */
+@Composable
+fun MyHand(
+    c: Player,
+    g: Game,
+    title: String,
+    onReveal: (String) -> Unit,
+    onPlay: () -> Unit,
+    onCollapse: (() -> Unit)?,
+    switcher: (@Composable () -> Unit)? = null,
+) {
+    val allowed = if (g.phase == "reveal" && c.alive) Logic.allowedToReveal(c, g) else emptyList()
+    val cards = c.shownCards()
+    val opened = cards.filter { it.first in c.revealed }
+    val special = Specials.card(c.special)?.takeIf { !c.specialUsed }
+    val pages: List<Pair<String, String>> = cards.filter { it.first !in c.revealed }.map { it.first to it.third } +
+        (if (special != null) listOf(SPECIAL to special.title) else emptyList())
+
+    Panel(border = Orange.copy(alpha = 0.8f), stripes = true) {
+        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(title + if (!c.alive) " (вигнанець)" else "", Modifier.weight(1f))
+                if (onCollapse != null) CollapseTriangle(onCollapse)
+            }
+            switcher?.invoke()
+            if (opened.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    opened.forEach { (key, _, value) -> GameCard(baseKey(key), value, 58.dp) }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (pages.isEmpty()) {
+                Text("Усі картки вже відкриті", color = Pal.Muted, modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+                return@Column
+            }
+            val pager = rememberPagerState(pageCount = { pages.size })
+            // Коли час відкривати — одразу показати першу дозволену картку
+            val firstAllowed = pages.indexOfFirst { it.first in allowed }
+            LaunchedEffect(allowed.joinToString()) {
+                if (firstAllowed >= 0 && (pages.getOrNull(pager.currentPage)?.first ?: "") !in allowed) pager.animateScrollToPage(firstAllowed)
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 8.dp)) {
+                val cw = min(maxWidth * 0.6f, 230.dp)
+                HorizontalPager(
+                    pager, Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = (maxWidth - cw) / 2),
+                    pageSpacing = 10.dp,
+                    key = { pages[it].first },
+                ) { i ->
+                    val (key, value) = pages[i]
+                    val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                    val isSpecial = key == SPECIAL
+                    val canSwipe = i == pager.currentPage && (isSpecial || key in allowed)
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 30.dp).graphicsLayer {
+                            val s = 1f - 0.18f * off
+                            scaleX = s; scaleY = s; alpha = 1f - 0.45f * off
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        SwipeUp(canSwipe, onSwiped = { if (isSpecial) onPlay() else onReveal(key) }) {
+                            if (isSpecial && special != null) SpecialHandCard(special, cw)
+                            else GameCard(
+                                baseKey(key), value, cw,
+                                tag = if (key in allowed) "можна відкрити" else "тільки ти",
+                                tagIcon = if (key in allowed) Icons.Default.LockOpen else Icons.Default.Lock,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            val cur = pages.getOrNull(pager.currentPage)?.first ?: ""
+            val hint = when {
+                cur == SPECIAL -> "↑ Свайпни вгору, щоб зіграти. Можна будь-коли, навіть після вигнання"
+                cur in allowed -> "↑ Свайпни картку вгору, щоб відкрити"
+                allowed.isNotEmpty() -> "Зараз можна відкрити: " + allowed.joinToString { categoryLabel(baseKey(it)).lowercase() }
+                else -> "Гортай, щоб переглянути"
+            }
+            Text(hint, color = if (cur == SPECIAL || cur in allowed) Orange else Pal.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(end = 8.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp), horizontalArrangement = Arrangement.Center) {
+                pages.forEachIndexed { i, (k, _) ->
+                    Box(
+                        Modifier.padding(horizontal = 3.dp).size(if (i == pager.currentPage) 9.dp else 6.dp).clip(CircleShape)
+                            .background(if (k == SPECIAL) Pal.Red else if (i == pager.currentPage) Orange else Pal.Line),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Обгортка: картку можна потягнути вгору; далеко — спрацьовує [onSwiped], інакше повертається. */
+@Composable
+fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val swiped by rememberUpdatedState(onSwiped)
+    val dy = remember { Animatable(0f) }
+    val threshold = with(LocalDensity.current) { 80.dp.toPx() }
+    val hint = if (enabled) {
+        val t = rememberInfiniteTransition(label = "hint")
+        t.animateFloat(0f, -8f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "h").value
+    } else 0f
+    Box(
+        Modifier
+            .offset { IntOffset(0, (dy.value + if (dy.value == 0f) hint * density else 0f).roundToInt()) }
+            .graphicsLayer { alpha = 1f - (-dy.value / (threshold * 4)).coerceIn(0f, 0.7f) }
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        scope.launch {
+                            if (dy.value < -threshold) {
+                                dy.animateTo(-threshold * 5, tween(200))
+                                swiped()
+                                dy.snapTo(0f)
+                            } else dy.animateTo(0f, spring(dampingRatio = 0.6f))
+                        }
+                    },
+                    onDragCancel = { scope.launch { dy.animateTo(0f) } },
+                ) { change, amount ->
+                    change.consume()
+                    scope.launch { dy.snapTo((dy.value + amount).coerceIn(-threshold * 3, 0f)) }
+                }
+            },
+    ) { content() }
+}
+
+/**
+ * Особлива умова в каруселі — різко інша: червона трафаретна рамка, «засекречений» штамп,
+ * текст замість іконки і червоне пульсуюче світіння.
+ */
+@Composable
+fun SpecialHandCard(sc: SpecialCard, width: Dp) {
+    val f = LocalFonts.current
+    val w = width.value
+    val glow = rememberInfiniteTransition(label = "glow").animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "g").value
+    Box(
+        Modifier.width(width).height(width * 1.36f)
+            .border(BorderStroke(3.dp, Pal.Red.copy(alpha = glow)), CardShape)
+            .padding(3.dp)
+            .clip(CardShape)
+            .drawWithCache {
+                val step = 18f
+                onDrawBehind {
+                    drawRect(Color(0xFF1A0B0A))
+                    var x = -size.height
+                    while (x < size.width) {
+                        drawPath(Path().apply { moveTo(x, size.height); lineTo(x + size.height, 0f); lineTo(x + size.height + step, 0f); lineTo(x + step, size.height); close() }, Pal.Red.copy(alpha = 0.10f))
+                        x += step * 2
+                    }
+                }
+            },
+    ) {
+        Column(Modifier.fillMaxSize().padding((w * 0.06f).dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Bolt, null, tint = Pal.Red, modifier = Modifier.size((w * 0.11f).dp))
+                Text(" ОСОБЛИВА УМОВА", fontFamily = f.glitch, color = Pal.Red, fontSize = (w * 0.056f).sp, maxLines = 1)
+            }
+            Spacer(Modifier.height((w * 0.04f).dp))
+            Text(
+                sc.title.uppercase(), fontFamily = f.display, fontWeight = FontWeight.Bold, color = Pal.Plaster,
+                fontSize = (w * 0.095f).sp, lineHeight = (w * 0.11f).sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height((w * 0.03f).dp))
+            Text(sc.text, color = Pal.Text, fontSize = (w * 0.058f).sp, lineHeight = (w * 0.075f).sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        Text(
+            "ЗАСЕКРЕЧЕНО", Modifier.align(Alignment.BottomEnd).padding((w * 0.05f).dp).rotate(-12f)
+                .border(2.dp, Pal.Red, RoundedCornerShapeSmall).padding(horizontal = 6.dp, vertical = 2.dp),
+            fontFamily = f.display, fontWeight = FontWeight.Bold, color = Pal.Red, fontSize = (w * 0.06f).sp, letterSpacing = 1.sp,
+        )
+    }
+}
+
+private val RoundedCornerShapeSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+
+// ---------------- Суперники: плитки й досьє ----------------
+
+/** Маленька плитка гравця: аватар, ім'я, статус. Натиск — досьє; у голосуванні — кнопка «Проти». */
+@Composable
+fun PlayerTile(
+    p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean,
+    onOpen: () -> Unit, onVote: () -> Unit,
+) {
+    val mine = p.owner == myId
+    Panel(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        color = if (p.alive) Pal.Panel else Color(0xFF2A1714),
+        border = when { voted -> Bad; !p.alive -> Pal.Red.copy(alpha = 0.6f); mine -> Orange.copy(alpha = 0.7f); else -> Pal.Line },
+    ) {
+        Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.alpha(if (p.alive) 1f else 0.6f)) { Avatar(p.look, p.cards, p.revealed, 56.dp, p.alive) }
+            Text(
+                p.name + if (mine) " (ти)" else "", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold,
+                fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (p.alive) Pal.Text else Bad,
+            )
+            val st = playerStatus(p, g)
+            Text(st.ifEmpty { "${p.revealed.size} відкр." }, fontSize = 11.sp, color = Pal.Muted, maxLines = 1)
+            if (canVote) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (voted) "Твій голос ✓" else "ПРОТИ",
+                    Modifier.fillMaxWidth().clip(chamfer(6.dp)).background(if (voted) Bad else Color.Transparent)
+                        .border(1.dp, Bad, chamfer(6.dp)).clickable(onClick = onVote).padding(vertical = 4.dp),
+                    color = if (voted) Pal.Ink else Bad, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/** Досьє гравця: велика аватарка, відкриті картки, зіграна умова, голосування. */
+@Composable
+fun PlayerDossier(
+    p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean,
+    onVote: () -> Unit, onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Panel(Modifier.widthIn(max = 420.dp).fillMaxWidth(), border = if (p.alive) Orange else Pal.Red, stripes = true) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("ДОСЬЄ", fontFamily = LocalFonts.current.glitch, color = Orange, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                    IconButton(onDismiss) { Icon(Icons.Default.Close, "Закрити") }
+                }
+                Avatar(p.look, p.cards, p.revealed, 150.dp, p.alive)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    p.name + if (p.owner == myId) " (ти)" else "", fontFamily = LocalFonts.current.display,
+                    fontWeight = FontWeight.Bold, fontSize = 24.sp, color = if (p.alive) Pal.Text else Bad,
+                )
+                playerStatus(p, g).takeIf { it.isNotEmpty() }?.let { Text(it, color = Pal.Muted, fontSize = 13.sp) }
+                Spacer(Modifier.height(10.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    val cards = p.shownCards()
+                    val shown = cards.filter { it.first in p.revealed }
+                    if (shown.isEmpty()) Text("Ще нічого не відкрив", color = Pal.Muted, fontSize = 14.sp)
+                    shown.forEach { (key, label, value) -> CardChip(baseKey(key), label, value) }
+                    val hidden = cards.size - shown.size
+                    if (hidden > 0) Text("Закрито ще: $hidden", color = Pal.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    if (p.specialUsed) Specials.card(p.special)?.let {
+                        Text("🃏 Зіграв «${it.title}»", fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                if (canVote) {
+                    Spacer(Modifier.height(12.dp))
+                    GOutlinedButton({ onVote() }, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Bad)) {
+                        Text(if (voted) "Твій голос ✓" else "Голосувати проти", color = Bad)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Катастрофа й укриття: компактний рядок ----------------
+
+/** Дві невеликі плашки «Катастрофа» і «Укриття»; тап — повний текст у вікні. */
+@Composable
+fun CompactWorldRow(g: Game, bunker: @Composable () -> Unit) {
+    var show by remember { mutableStateOf<String?>(null) }
+    val openCards = g.round.coerceAtMost(g.bunkerCards.size) + g.bunkerExtra.size
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WorldChip("catastrophe", Icons.Default.Warning, "Катастрофа", g.catastrophe, Modifier.weight(1f)) { show = "c" }
+        WorldChip("bunker", Icons.Default.Shield, "Укриття", "Картки: $openCards з ${g.bunkerCards.size + g.bunkerExtra.size}", Modifier.weight(1f)) { show = "b" }
+    }
+    show?.let { which ->
+        Dialog(onDismissRequest = { show = null }) {
+            Box(Modifier.widthIn(max = 480.dp).heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
+                if (which == "c") WideCard("catastrophe", g.catastrophe, Modifier.clickable { show = null }) {
+                    Spacer(Modifier.height(4.dp)); Text(g.catastropheText, fontSize = 14.sp, color = Pal.Text)
+                } else Box(Modifier.clickable { show = null }) { bunker() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorldChip(cat: String, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.fillMaxHeight().clip(chamfer(8.dp)).background(Pal.Panel).border(1.5.dp, Pal.frame(cat), chamfer(8.dp))
+            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = Pal.frame(cat), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label.uppercase(), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Pal.Muted, letterSpacing = 0.5.sp)
+            Text(value, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Text("▾", color = Orange, fontSize = 14.sp)
+    }
+}

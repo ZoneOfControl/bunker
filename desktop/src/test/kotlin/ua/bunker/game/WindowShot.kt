@@ -11,6 +11,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 /** Знімки вікна Mac-версії (без екрана). Файли — у desktop/build/shots. */
+private fun Int.androidx_dp() = androidx.compose.ui.unit.Dp(this.toFloat())
+
 class WindowShot {
     private class FakePlatform : Platform {
         val m = mutableMapOf("name" to "Олег", "id" to "p0")
@@ -62,6 +64,14 @@ class WindowShot {
         shot("home") { BunkerApp(vm) }
         val r = room()
         shot("game", 460, 2200) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
+        run {
+            // Телефон: рука сама розгортається, бо час відкривати картку
+            val sc = ImageComposeScene(460 * 2, 900 * 2, Density(2f)) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
+            sc.render(0); sc.render(500_000_000L)
+            File("build/shots/game_hand.png").writeBytes(sc.render(1_500_000_000L).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            sc.close()
+        }
+        shot("special", 300, 360) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { SpecialHandCard(Specials.deck[1], 230.androidx_dp()) } } }
         shot("wide", 1440, 900) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
         shot("end", 460, 1400) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { EndScreen(vm, r) } } }
         vm.exiled = r.player("p3")

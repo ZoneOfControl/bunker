@@ -304,9 +304,10 @@ fun GOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     border: BorderStroke? = null,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) = OutlinedButton(
-    onClick, modifier, enabled, shape = chamfer(10.dp),
+    onClick, modifier, enabled, shape = chamfer(10.dp), contentPadding = contentPadding,
     border = border ?: BorderStroke(1.5.dp, if (enabled) Pal.Yellow else Pal.Line),
     colors = ButtonDefaults.outlinedButtonColors(contentColor = Pal.Yellow),
     content = content,
