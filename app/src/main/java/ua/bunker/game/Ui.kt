@@ -28,25 +28,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.sp
 
-val Orange = Color(0xFFFF9800)
-val Bad = Color(0xFFE57373)
-val Good = Color(0xFF81C784)
+val Orange = Color(Style.YELLOW)
+val Bad = Color(Style.BAD)
+val Good = Color(Style.GOOD)
 
 /** Увесь інтерфейс гри. Однаковий на Android і Mac. */
 @Composable
 fun BunkerApp(vm: GameViewModel) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Orange, onPrimary = Color.Black,
-            secondary = Color(0xFFFFCC80),
-            background = Color(0xFF121212), surface = Color(0xFF1E1E1E),
-            surfaceVariant = Color(0xFF2A2A2A),
-        )
-    ) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    ShelterTheme {
+        Surface(Modifier.fillMaxSize().concrete(), color = Color.Transparent, contentColor = Pal.Text) {
             Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 val room = vm.room
                 // На широкому екрані меню й лобі — акуратною колонкою по центру
@@ -90,12 +86,12 @@ fun UpdateDialog(vm: GameViewModel, info: UpdateInfo) {
                 if (p != null && p < 1f) {
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                    Text("Завантаження… ${(p * 100).toInt()}%", fontSize = 12.sp, color = Color.Gray)
+                    Text("Завантаження… ${(p * 100).toInt()}%", fontSize = 12.sp, color = Pal.Muted)
                 }
             }
         },
         confirmButton = {
-            Button({ vm.installUpdate() }, enabled = p == null || p >= 1f) {
+            GButton({ vm.installUpdate() }, enabled = p == null || p >= 1f) {
                 Text(if (p != null && p >= 1f) "Встановити" else vm.pf.updateLabel)
             }
         },
@@ -135,11 +131,16 @@ fun HomeScreen(vm: GameViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(24.dp))
-        Icon(Icons.Default.Warning, null, tint = Orange, modifier = Modifier.size(64.dp))
-        Text("УКРИТТЯ №17", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Orange)
-        Text("Онлайн-гра на виживання", color = Color.Gray)
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+        ShelterLogo(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        HazardStripes(Modifier.fillMaxWidth().height(10.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "ПЕРЕКОНАЙ ІНШИХ, ЩО САМЕ ТИ ПОТРІБЕН В УКРИТТІ", color = Pal.Band, fontFamily = LocalFonts.current.display,
+            fontWeight = FontWeight.SemiBold, fontSize = 15.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(28.dp))
 
         OutlinedTextField(
             value = vm.name, onValueChange = vm::updateName,
@@ -150,7 +151,7 @@ fun HomeScreen(vm: GameViewModel) {
         Spacer(Modifier.height(16.dp))
         var newRoom by remember { mutableStateOf(false) }
         if (newRoom) CreateRoomDialog(onDismiss = { newRoom = false }) { ph, sp -> newRoom = false; vm.create(ph, sp) }
-        Button({ newRoom = true }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
+        GButton({ newRoom = true }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
             Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Створити кімнату", fontSize = 16.sp)
         }
         Spacer(Modifier.height(24.dp))
@@ -162,7 +163,7 @@ fun HomeScreen(vm: GameViewModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         Spacer(Modifier.height(12.dp))
-        OutlinedButton({ vm.join(joinCode) }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
+        GOutlinedButton({ vm.join(joinCode) }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
             Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text("Увійти", fontSize = 16.sp)
         }
         if (vm.busy) { Spacer(Modifier.height(16.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -180,7 +181,7 @@ fun HomeScreen(vm: GameViewModel) {
             )
             Text(
                 "Усі гравці мають вказати однакову адресу. Як її отримати — дивись інструкцію до додатка.",
-                color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+                color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -191,9 +192,9 @@ fun HomeScreen(vm: GameViewModel) {
 @Composable
 fun RulesCard() {
     var open by remember { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth().clickable { open = !open }) {
+    Panel(Modifier.fillMaxWidth().clickable { open = !open }) {
         Column(Modifier.padding(16.dp)) {
-            Text("Як грати ${if (open) "▲" else "▼"}", fontWeight = FontWeight.Bold)
+            Text("ЯК ГРАТИ ${if (open) "▲" else "▼"}", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Pal.Yellow)
             if (open) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -207,6 +208,14 @@ fun RulesCard() {
 
 // ---------------- Лобі ----------------
 
+/** Код кімнати на «штукатурці» червоним трафаретом. */
+@Composable
+fun CodePlate(code: String, size: androidx.compose.ui.unit.TextUnit) {
+    Box(Modifier.padding(top = 6.dp).background(Pal.Plaster, chamfer(8.dp)).padding(horizontal = 18.dp, vertical = 2.dp)) {
+        Text(code, fontSize = size, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, color = Pal.Red, letterSpacing = 6.sp)
+    }
+}
+
 @Composable
 fun LobbyScreen(vm: GameViewModel, room: Room) {
     val isHost = room.host == vm.myId
@@ -215,14 +224,15 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
     PlatformBack { vm.leave() }
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (room.name.isNotBlank()) {
-            Text("Кімната", color = Color.Gray)
-            Text(room.name, fontSize = 30.sp, fontWeight = FontWeight.Black, color = Orange, textAlign = TextAlign.Center)
-            Text("Код: ${room.code}", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
+            Text("КІМНАТА", color = Pal.Muted, fontFamily = LocalFonts.current.display, letterSpacing = 2.sp)
+            Text(room.name.uppercase(), fontSize = 30.sp, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, color = Orange, textAlign = TextAlign.Center)
+            CodePlate(room.code, 30.sp)
         } else {
-            Text("Код кімнати", color = Color.Gray)
-            Text(room.code, fontSize = 56.sp, fontWeight = FontWeight.Black, color = Orange, letterSpacing = 6.sp)
+            Text("КОД КІМНАТИ", color = Pal.Muted, fontFamily = LocalFonts.current.display, letterSpacing = 2.sp)
+            CodePlate(room.code, 52.sp)
         }
-        OutlinedButton({
+        Spacer(Modifier.height(10.dp))
+        GOutlinedButton({
             val title = if (room.name.isNotBlank()) " у кімнату «${room.name}»" else ""
             val text = "Заходь грати в «Укриття №17»$title! Код кімнати: ${room.code}" +
                 if (!vm.serverBaked) "\nСервер: ${Repo.normalizeServer(vm.server)}" else ""
@@ -231,43 +241,43 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         Spacer(Modifier.height(16.dp))
         Text(
             "Фобії: " + (if (room.phobias) "так" else "ні") + " · Особливі умови: " + (if (room.specials) "так" else "ні"),
-            color = Color.Gray, fontSize = 12.sp,
+            color = Pal.Muted, fontSize = 12.sp,
         )
-        Text("Гравці: ${room.players.size}", fontWeight = FontWeight.Bold)
+        SectionTitle("Гравці: ${room.players.size}", Modifier.fillMaxWidth().padding(top = 8.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
             items(room.players, key = { it.id }) { p ->
                 val mine = p.id == vm.myId
                 var editLook by remember { mutableStateOf(false) }
                 if (editLook) LookDialog(vm.look, onPick = vm::updateLook) { editLook = false }
-                Card(Modifier.fillMaxWidth().padding(vertical = 3.dp).then(if (mine) Modifier.clickable { editLook = true } else Modifier)) {
+                Panel(Modifier.fillMaxWidth().padding(vertical = 3.dp).then(if (mine) Modifier.clickable { editLook = true } else Modifier), border = if (mine) Pal.Yellow.copy(alpha = 0.6f) else Pal.Line) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Avatar(if (mine) vm.look else p.look, emptyMap(), emptySet(), 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(p.name + if (mine) " (ти)" else "", Modifier.weight(1f))
-                        if (mine) Text("змінити вигляд", color = Color.Gray, fontSize = 12.sp)
+                        if (mine) Text("змінити вигляд", color = Pal.Muted, fontSize = 12.sp)
                         if (p.id == room.host) Icon(Icons.Default.Star, null, tint = Orange)
                     }
                 }
             }
         }
         if (isHost) {
-            Button({ vm.startGame() }, Modifier.fillMaxWidth().height(52.dp),
+            GButton({ vm.startGame() }, Modifier.fillMaxWidth().height(52.dp),
                 enabled = !vm.busy && room.players.size >= Logic.MIN_PLAYERS) {
                 Text("Почати гру", fontSize = 16.sp)
             }
             Text(
                 if (Logic.twoCharacters(room.players.size)) "Вас ${room.players.size} — кожен гратиме двома персонажами"
                 else "4–16 гравців. Удвох чи втрьох кожен грає двома персонажами",
-                color = Color.Gray, fontSize = 12.sp, textAlign = TextAlign.Center,
+                color = Pal.Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
             )
         } else {
-            Text("Чекаємо, поки творець кімнати почне гру…", color = Color.Gray, textAlign = TextAlign.Center)
+            Text("Чекаємо, поки творець кімнати почне гру…", color = Pal.Muted, textAlign = TextAlign.Center)
         }
         Row {
             TextButton({ vm.leave() }) { Text("Вийти з кімнати") }
             if (isHost) TextButton({ confirmClose = true }) { Text("Закрити кімнату", color = Bad) }
         }
-        Text("Версія ${vm.pf.versionName}", color = Color.Gray, fontSize = 11.sp)
+        Text("Версія ${vm.pf.versionName}", color = Pal.Muted, fontSize = 11.sp)
     }
 }
 
@@ -291,9 +301,9 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     val header: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Раунд ${g.round} з ${Logic.ROUNDS}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("Місць: ${g.seats} · У грі: ${room.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}", color = Color.Gray, fontSize = 13.sp)
-                Text("${room.name.ifBlank { "Кімната" }} · ${room.code}", color = Color.Gray, fontSize = 12.sp)
+                Text("РАУНД ${g.round} / ${Logic.ROUNDS}", fontSize = 26.sp, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, color = Orange, letterSpacing = 1.sp)
+                Text("Місць: ${g.seats} · У грі: ${room.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}", color = Pal.Muted, fontSize = 13.sp)
+                Text("${room.name.ifBlank { "Кімната" }} · ${room.code}", color = Pal.Muted, fontSize = 12.sp)
             }
             if (vm.offline) Icon(Icons.Default.CloudOff, null, tint = Bad)
             IconButton({ vm.toggleSound() }) {
@@ -302,9 +312,9 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             IconButton({ confirmExit = true }) { Icon(Icons.AutoMirrored.Filled.ExitToApp, null) }
         }
     }
-    val catastrophe: @Composable () -> Unit = { InfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) }
+    val catastrophe: @Composable () -> Unit = { CatastropheCard(g) }
     val bunker: @Composable () -> Unit = {
-        InfoCard("🏠 Укриття", bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }), startOpen = true)
+        BunkerBoard(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" })
     }
     val myHeader: @Composable (Player) -> Unit = { c ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,8 +322,8 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             Spacer(Modifier.width(12.dp))
             Column {
                 val who = if (myChars.size > 1) "Персонаж «${c.name}»" else "Мої картки"
-                Text(who + if (!c.alive) " (вигнанець)" else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text("Так його бачать інші", color = Color.Gray, fontSize = 12.sp)
+                SectionTitle(who + if (!c.alive) " (вигнанець)" else "")
+                Text("Так його бачать інші", color = Pal.Muted, fontSize = 12.sp)
             }
         }
     }
@@ -335,7 +345,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                         GridCells.Adaptive(320.dp), Modifier.weight(1.5f).fillMaxHeight(),
                         verticalArrangement = gap, horizontalArrangement = gap,
                     ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { Text("Гравці", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Гравці") }
                         gridItems(room.players, key = { it.id }) { playerCard(it) }
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
@@ -362,7 +372,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                     item(key = "my-" + c.id) { myHeader(c) }
                     item(key = "cards-" + c.id) { myCards(c) }
                 }
-                item { Text("Гравці", fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                item { SectionTitle("Гравці") }
                 items(room.players, key = { it.id }) { playerCard(it) }
                 item { LogCard(g.log) }
             }
@@ -374,7 +384,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             onDismissRequest = { confirmReveal = null },
             title = { Text("Відкрити «${categoryLabel(baseKey(key))}»?") },
             text = { Text((if (myChars.size > 1) "${c.name}: " else "") + (c.cards[key] ?: "")) },
-            confirmButton = { Button({ vm.reveal(c.id, key); confirmReveal = null }) { Text("Відкрити") } },
+            confirmButton = { GButton({ vm.reveal(c.id, key); confirmReveal = null }) { Text("Відкрити") } },
             dismissButton = { TextButton({ confirmReveal = null }) { Text("Скасувати") } },
         )
     }
@@ -383,7 +393,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             onDismissRequest = { confirmVote = null },
             title = { Text("Голосувати проти ${p.name}?") },
             text = { Text((if (myChars.size > 1) "Проголосують обидва твої персонажі (крім самого ${p.name}). " else "") + "Голос можна змінити, поки не проголосували всі.") },
-            confirmButton = { Button({ vm.vote(p.id); confirmVote = null }) { Text("Голосувати") } },
+            confirmButton = { GButton({ vm.vote(p.id); confirmVote = null }) { Text("Голосувати") } },
             dismissButton = { TextButton({ confirmVote = null }) { Text("Скасувати") } },
         )
     }
@@ -407,12 +417,12 @@ fun GameScreen(vm: GameViewModel, room: Room) {
 fun PhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boolean) {
     val myChars = room.charsOf(vm.myId)
     val (title, hint, waitingFor) = Texts.phase(room, g)
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2A10)), border = BorderStroke(1.dp, Orange)) {
+    Panel(border = Orange, stripes = true) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Orange)
+            Text(title.uppercase(), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Orange, letterSpacing = 0.5.sp)
             Spacer(Modifier.height(4.dp))
             Text(hint)
-            specialBanners(room, g).forEach { Text(it, color = Color(0xFFB39DDB), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
+            specialBanners(room, g).forEach { Text(it, color = Pal.Band, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
             TimerRow(vm, g)
             if (g.phase == "result" && g.tally.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
@@ -427,12 +437,12 @@ fun PhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boole
             }
             if (waitingFor.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Чекаємо: ${waitingFor.joinToString { it.name }}", color = Color.Gray, fontSize = 13.sp)
+                Text("Чекаємо: ${waitingFor.joinToString { it.name }}", color = Pal.Muted, fontSize = 13.sp)
             }
             if ((g.phase == "discuss" || g.phase == "result") && me != null) {
                 Spacer(Modifier.height(10.dp))
                 val done = me.id in g.ready
-                Button({ vm.ready() }, enabled = !done && !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                GButton({ vm.ready() }, enabled = !done && !vm.busy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (done) "Ти готовий ✓" else if (g.phase == "result") "Далі" else "Готовий")
                 }
             }
@@ -446,9 +456,12 @@ fun PhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boole
 @Composable
 fun InfoCard(title: String, text: String, startOpen: Boolean) {
     var open by remember { mutableStateOf(startOpen) }
-    Card(Modifier.fillMaxWidth().clickable { open = !open }) {
+    Panel(Modifier.fillMaxWidth().clickable { open = !open }) {
         Column(Modifier.padding(14.dp)) {
-            Row { Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(if (open) "▲" else "▼") }
+            Row {
+                Text(title.uppercase(), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text(if (open) "▲" else "▼", color = Orange)
+            }
             if (open) { Spacer(Modifier.height(6.dp)); Text(text, fontSize = 14.sp) }
         }
     }
@@ -457,37 +470,109 @@ fun InfoCard(title: String, text: String, startOpen: Boolean) {
 @Composable
 fun MyCards(me: Player, g: Game, onPlay: () -> Unit, onReveal: (String) -> Unit) {
     val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        me.shownCards().forEach { (key, label, value) ->
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CardGrid(me.shownCards(), minWidth = 150.dp) { (key, _, value), w ->
             val open = key in me.revealed
-            Card(
-                colors = CardDefaults.cardColors(containerColor = if (open) Color(0xFF263238) else MaterialTheme.colorScheme.surfaceVariant),
-            ) {
-                Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(label + if (open) " · відкрито" else " · приховано", color = if (open) Good else Color.Gray, fontSize = 12.sp)
-                        Text(value, fontSize = 16.sp)
-                    }
-                    if (key in allowed) {
-                        Button({ onReveal(key) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Відкрити") }
-                    }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                GameCard(
+                    baseKey(key), value, w,
+                    tag = if (open) "відкрито" else "тільки ти",
+                    tagIcon = if (open) Icons.Default.Visibility else Icons.Default.Lock,
+                )
+                if (key in allowed) {
+                    Spacer(Modifier.height(6.dp))
+                    GButton({ onReveal(key) }, Modifier.width(w), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("Відкрити") }
                 }
             }
         }
         Specials.card(me.special)?.let { sc ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2140)), border = BorderStroke(1.dp, Color(0xFF9575CD))) {
-                Column(Modifier.padding(12.dp).fillMaxWidth()) {
-                    Text("Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти бачиш", color = Color(0xFFB39DDB), fontSize = 12.sp)
-                    Text(sc.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(sc.text, fontSize = 14.sp)
-                    if (!me.specialUsed) {
-                        Spacer(Modifier.height(6.dp))
-                        Button(onPlay) { Text("Зіграти") }
-                        Text("Можна будь-коли, навіть після вигнання", color = Color.Gray, fontSize = 12.sp)
+            WideCard("special", sc.title, header = "Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти") {
+                Spacer(Modifier.height(4.dp))
+                Text(sc.text, fontSize = 14.sp, color = Pal.Text)
+                if (!me.specialUsed) {
+                    Spacer(Modifier.height(8.dp))
+                    GButton(onPlay) { Text("Зіграти") }
+                    Text("Можна будь-коли, навіть після вигнання", color = Pal.Muted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+/** Розкладає картки рядами: стільки в рядку, скільки влізе (не менше двох). */
+@Composable
+fun <T> CardGrid(items: List<T>, minWidth: Dp, gap: Dp = 10.dp, item: @Composable (T, Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cols = ((maxWidth + gap) / (minWidth + gap)).toInt().coerceAtLeast(2)
+        val w = (maxWidth - gap * (cols - 1)) / cols
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            items.chunked(cols).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top) {
+                    row.forEach { item(it, w) }
+                }
+            }
+        }
+    }
+}
+
+/** Катастрофа — широка червона картка. */
+@Composable
+fun CatastropheCard(g: Game) {
+    var open by remember { mutableStateOf(g.round == 1) }
+    WideCard("catastrophe", g.catastrophe, Modifier.clickable { open = !open }) {
+        if (open) { Spacer(Modifier.height(4.dp)); Text(g.catastropheText, fontSize = 14.sp, color = Pal.Text) }
+        else Text("Натисни, щоб прочитати", fontSize = 12.sp, color = Pal.Muted)
+    }
+}
+
+/** Укриття: умови й картки укриття (закриті — сорочкою догори). */
+@Composable
+fun BunkerBoard(g: Game, owners: Map<String, String>, all: Boolean = false) {
+    Panel(border = Pal.frame("bunker")) {
+        Column(Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Shield, null, tint = Orange, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("УКРИТТЯ", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Orange)
+            }
+            Spacer(Modifier.height(6.dp))
+            g.bunker.forEach { Text("• $it", fontSize = 14.sp) }
+            if (g.bunkerCards.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                val open = if (all) g.bunkerCards.size else g.round.coerceAtMost(g.bunkerCards.size)
+                val keyed = g.bunkerCards.mapIndexed { i, c -> Triple("c$i", c, i < open) } +
+                    g.bunkerExtra.entries.sortedBy { it.key }.map { Triple(it.key, it.value, true) }
+                CardGrid(keyed, minWidth = 92.dp, gap = 8.dp) { (key, c, shown), w ->
+                    val i = key.removePrefix("c").toIntOrNull()
+                    if (!shown) CardBack(w, caption = "${(i ?: 0) + 1}-й раунд")
+                    else Box {
+                        GameCard("bunker", c, w, title = "Укриття", dim = key in g.bunkerRemoved)
+                        val note = when {
+                            key in g.bunkerRemoved -> "вилучено"
+                            g.bunkerOwner[key] != null -> owners[g.bunkerOwner[key]] ?: "?"
+                            else -> null
+                        }
+                        if (note != null) Text(
+                            note, Modifier.align(Alignment.Center).background(if (key in g.bunkerRemoved) Pal.Red else Pal.Ink, chamfer(4.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            color = Pal.Text, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+/** Відкрита картка іншого гравця в компактному вигляді: кольорова мітка категорії + значення. */
+@Composable
+fun CardChip(cat: String, label: String, value: String, dim: Boolean = false) {
+    Row(Modifier.padding(vertical = 2.dp).alpha(if (dim) 0.45f else 1f).clip(chamfer(6.dp)).background(Pal.Ink).border(1.dp, Pal.frame(cat), chamfer(6.dp)), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label.uppercase(), Modifier.background(Pal.frame(cat)).padding(horizontal = 6.dp, vertical = 3.dp),
+            color = Color.White, fontSize = 11.sp, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.SemiBold,
+        )
+        Text(value, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fontSize = 14.sp, color = Pal.Text)
     }
 }
 
@@ -502,9 +587,9 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
         g.phase == "vote" && p.id in g.votes -> "✓ проголосував"
         else -> ""
     }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = if (p.alive) MaterialTheme.colorScheme.surface else Color(0xFF2A1A1A)),
-        border = if (p.owner == myId) BorderStroke(1.dp, Color.Gray) else null,
+    Panel(
+        color = if (p.alive) Pal.Panel else Color(0xFF2A1714),
+        border = when { !p.alive -> Pal.Red.copy(alpha = 0.6f); p.owner == myId -> Orange.copy(alpha = 0.7f); else -> Pal.Line },
     ) {
         Row(Modifier.padding(12.dp).fillMaxWidth()) {
         Avatar(p.look, p.cards, p.revealed, 84.dp, p.alive)
@@ -513,21 +598,21 @@ fun PlayerCard(p: Player, room: Room, g: Game, myId: String, canVote: Boolean, o
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     p.name + if (p.owner == myId) " (ти)" else "",
-                    fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                    color = if (p.alive) Color.White else Bad, modifier = Modifier.weight(1f),
+                    fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                    color = if (p.alive) Pal.Text else Bad, modifier = Modifier.weight(1f),
                 )
-                Text(status, color = if (p.alive) Color.Gray else Bad, fontSize = 12.sp)
+                Text(status, color = if (p.alive) Pal.Muted else Bad, fontSize = 12.sp)
             }
             val shown = p.shownCards().filter { it.first in p.revealed }
-            if (shown.isEmpty()) Text("Ще нічого не відкрив", color = Color.Gray, fontSize = 13.sp)
-            shown.forEach { (_, label, value) -> Text("$label: $value", fontSize = 14.sp) }
+            if (shown.isEmpty()) Text("Ще нічого не відкрив", color = Pal.Muted, fontSize = 13.sp)
+            shown.forEach { (key, label, value) -> CardChip(baseKey(key), label, value) }
             if (p.specialUsed) Specials.card(p.special)?.let {
-                Text("🃏 Зіграв «${it.title}»", fontSize = 13.sp, color = Color(0xFFB39DDB))
+                Text("🃏 Зіграв «${it.title}»", fontSize = 13.sp, color = Pal.Band)
             }
             if (canVote) {
                 Spacer(Modifier.height(6.dp))
                 val mine = g.votes.any { (v, t) -> t == p.id && room.player(v)?.owner == myId }
-                OutlinedButton(onVote, border = BorderStroke(1.dp, Bad)) {
+                GOutlinedButton(onVote, border = BorderStroke(1.dp, Bad)) {
                     Text(if (mine) "Твій голос ✓" else "Проти", color = Bad)
                 }
             }
@@ -552,24 +637,24 @@ fun EndScreen(vm: GameViewModel, room: Room) {
     PlatformBack { vm.leave() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Гра завершена", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Orange)
-            g?.let { Text("${it.catastrophe} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Color.Gray) }
+            Text("ГРА ЗАВЕРШЕНА", fontSize = 32.sp, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, color = Orange)
+            g?.let { Text("${it.catastrophe} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Pal.Muted) }
         }
         g?.let { game -> item { GoalCard(game, room.alive) } }
-        item { Text("Потрапили в укриття", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
+        item { SectionTitle("Потрапили в укриття", color = Good) }
         items(room.alive, key = { "a" + it.id }) { FullPlayer(it, vm.myId) }
-        item { Text("Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
+        item { Text("Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", color = Pal.Muted, fontSize = 13.sp) }
         val out = room.players.filter { !it.alive }
         if (out.isNotEmpty()) {
-            item { Text("Залишились на поверхні", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Bad) }
+            item { SectionTitle("Залишились на поверхні", color = Bad) }
             items(out, key = { "o" + it.id }) { FullPlayer(it, vm.myId) }
         }
         item {
-            g?.let { InfoCard("🏠 Укриття", bunkerText(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }), startOpen = false) }
+            g?.let { BunkerBoard(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }) }
         }
         item {
-            if (room.host == vm.myId) Button({ vm.newGameSameRoom() }, Modifier.fillMaxWidth()) { Text("Нова гра в цій кімнаті") }
-            OutlinedButton({ vm.leave() }, Modifier.fillMaxWidth()) { Text("Вийти") }
+            if (room.host == vm.myId) GButton({ vm.newGameSameRoom() }, Modifier.fillMaxWidth()) { Text("Нова гра в цій кімнаті") }
+            GOutlinedButton({ vm.leave() }, Modifier.fillMaxWidth()) { Text("Вийти") }
             if (room.host == vm.myId) TextButton({ confirmClose = true }, Modifier.fillMaxWidth()) { Text("Закрити кімнату", color = Bad) }
         }
     }
@@ -577,17 +662,15 @@ fun EndScreen(vm: GameViewModel, room: Room) {
 
 @Composable
 fun FullPlayer(p: Player, myId: String) {
-    Card {
+    Panel {
         Row(Modifier.padding(12.dp).fillMaxWidth()) {
         Avatar(p.look, p.cards, p.cards.keys, 84.dp, true)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name + if (p.owner == myId) " (ти)" else "", fontWeight = FontWeight.Bold)
-            p.shownCards().forEach { (k, label, v) ->
-                Text("$label: $v", fontSize = 14.sp, color = if (k in p.revealed) Color.White else Color.Gray)
-            }
+            Text(p.name + if (p.owner == myId) " (ти)" else "", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            p.shownCards().forEach { (k, label, v) -> CardChip(baseKey(k), label, v, dim = k !in p.revealed) }
             Specials.card(p.special)?.let {
-                Text("Особливі умови: ${it.title}" + if (p.specialUsed) " (зіграно)" else " (не зіграно)", fontSize = 13.sp, color = Color(0xFFB39DDB))
+                Text("Особливі умови: ${it.title}" + if (p.specialUsed) " (зіграно)" else " (не зіграно)", fontSize = 13.sp, color = Pal.Band)
             }
         }
         }
@@ -605,7 +688,7 @@ fun MyLookRow(vm: GameViewModel) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text("Твій персонаж", fontWeight = FontWeight.Bold)
-            Text("Відкриті картки домальовують його під час гри", color = Color.Gray, fontSize = 12.sp)
+            Text("Відкриті картки домальовують його під час гри", color = Pal.Muted, fontSize = 12.sp)
         }
         TextButton({ edit = true }) { Text("Змінити") }
     }
@@ -624,7 +707,7 @@ fun LookDialog(start: Look, onPick: (Look) -> Unit, onDismiss: () -> Unit) {
                 Swatches("Шкіра", Look.SKINS, l.skin) { l = l.copy(skin = it) }
                 Swatches("Волосся", Look.HAIRS, l.hair) { l = l.copy(hair = it) }
                 Swatches("Одяг", Look.SHIRTS, l.shirt) { l = l.copy(shirt = it) }
-                Text("Обличчя", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                Text("Обличчя", color = Pal.Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Look.FACES.indices.forEach { i ->
                         Box(Modifier.clickable { l = l.copy(face = i) }) {
@@ -643,7 +726,7 @@ fun LookDialog(start: Look, onPick: (Look) -> Unit, onDismiss: () -> Unit) {
 
 @Composable
 private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect: (Int) -> Unit) {
-    Text(title, color = Color.Gray, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    Text(title, color = Pal.Muted, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         colors.forEachIndexed { i, c ->
             Box(
@@ -661,9 +744,9 @@ private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect
 @Composable
 fun GoalCard(g: Game, survivors: List<Player>) {
     val (win, text) = Texts.goal(g, survivors)
-    Card(colors = CardDefaults.cardColors(containerColor = if (win) Color(0xFF1B3A20) else Color(0xFF3A1B1B))) {
+    Panel(color = if (win) Color(0xFF1A2A17) else Color(0xFF2A1714), border = if (win) Good else Bad, stripes = true) {
         Column(Modifier.padding(14.dp).fillMaxWidth()) {
-            Text("Ціль: ${Logic.goalTitle(g.goal)}", fontWeight = FontWeight.Bold, color = if (win) Good else Bad)
+            Text("ЦІЛЬ: ${Logic.goalTitle(g.goal).uppercase()}", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (win) Good else Bad)
             Text(
                 text,
                 fontSize = 14.sp,
@@ -708,7 +791,7 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(own.text, fontSize = 14.sp)
                 if (c == null) { Text("Ще ніхто не зіграв картку — нема що повторювати.", color = Bad); return@Column }
-                if (own.id == "same_again") Text("Повториться: «${c.title}» — ${c.text}", fontSize = 13.sp, color = Color(0xFFB39DDB))
+                if (own.id == "same_again") Text("Повториться: «${c.title}» — ${c.text}", fontSize = 13.sp, color = Pal.Band)
                 Spacer(Modifier.height(8.dp))
                 when (c.need) {
                     Need.TARGET, Need.TARGET_KEEP, Need.TARGET_PART -> {
@@ -718,7 +801,7 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
                             drawn.forEachIndexed { i, f -> Pick(f, keep == i) { keep = i } }
                             Text("Кому віддати іншу?", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                         } else Text("Обери гравця:", fontWeight = FontWeight.Bold)
-                        if (ts.isEmpty()) Text("Зараз немає кого обрати.", color = Color.Gray)
+                        if (ts.isEmpty()) Text("Зараз немає кого обрати.", color = Pal.Muted)
                         ts.forEach { t ->
                             val extra = when (c.id) {
                                 "elixir", "mistake", "swap_bio" -> t.openKeys("bio").firstOrNull()?.let { " — ${t.cards[it]}" }
@@ -743,7 +826,7 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
                     Need.BUNKER -> {
                         Text("Обери відкриту картку укриття:", fontWeight = FontWeight.Bold)
                         val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                        if (list.isEmpty()) Text("Немає відкритих карток укриття.", color = Color.Gray)
+                        if (list.isEmpty()) Text("Немає відкритих карток укриття.", color = Pal.Muted)
                         list.forEach { (k, t) -> Pick(t, bunker == k) { bunker = k } }
                     }
                     Need.NONE -> Text("Зіграти зараз?", fontWeight = FontWeight.Bold)
@@ -751,7 +834,7 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
             }
         },
         confirmButton = {
-            Button({
+            GButton({
                 vm.playSpecial(me.id, SpecialArgs(target, cat, bunker, keep, part, drawn)); onDismiss()
             }, enabled = ready && !vm.busy) { Text("Зіграти") }
         },
@@ -766,7 +849,7 @@ fun CreateRoomDialog(onDismiss: () -> Unit, onCreate: (phobias: Boolean, special
     @Composable
     fun Opt(title: String, hint: String, on: Boolean, set: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold); Text(hint, color = Color.Gray, fontSize = 12.sp) }
+            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold); Text(hint, color = Pal.Muted, fontSize = 12.sp) }
             Switch(on, set)
         }
     }
@@ -779,7 +862,7 @@ fun CreateRoomDialog(onDismiss: () -> Unit, onCreate: (phobias: Boolean, special
                 Opt("Особливі умови", "Кожен отримує таємну картку з особливим ефектом", specials) { specials = it }
             }
         },
-        confirmButton = { Button({ onCreate(phobias, specials) }) { Text("Створити") } },
+        confirmButton = { GButton({ onCreate(phobias, specials) }) { Text("Створити") } },
         dismissButton = { TextButton(onDismiss) { Text("Скасувати") } },
     )
 }
@@ -819,7 +902,7 @@ fun TimerRow(vm: GameViewModel, g: Game) {
             g.phase == "discuss" -> 60 to "Обговорення"
             else -> return
         }
-        OutlinedButton({ vm.startTimer(secs, label) }, enabled = !vm.busy) {
+        GOutlinedButton({ vm.startTimer(secs, label) }, enabled = !vm.busy) {
             Text("⏱ $label ${if (secs < 60) "$secs с" else "${secs / 60} хв"}")
         }
     }
@@ -876,7 +959,7 @@ fun ExileBanner(vm: GameViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Text(shown.name, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 Text("ВИГНАНЕЦЬ", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Bad, letterSpacing = 6.sp)
-                Text("залишається на поверхні", color = Color.Gray)
+                Text("залишається на поверхні", color = Pal.Muted)
             }
         }
     }

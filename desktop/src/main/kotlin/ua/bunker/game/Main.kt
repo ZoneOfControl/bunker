@@ -23,6 +23,9 @@ import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.io.File
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import java.net.URI
 import java.util.prefs.Preferences
 
@@ -92,6 +95,21 @@ object Synth {
 /** На Mac немає системної кнопки «Назад». */
 @Composable
 fun PlatformBack(onBack: () -> Unit) = Unit
+
+/** Шрифти й картинки на Mac (на Android — у AndroidRes.kt). */
+@Composable
+fun appFonts(): AppFonts = remember {
+    fun f(n: String, w: FontWeight = FontWeight.Normal) = androidx.compose.ui.text.platform.Font("fonts/$n.ttf", w)
+    AppFonts(
+        display = FontFamily(f("oswald_semibold", FontWeight.SemiBold), f("oswald_bold", FontWeight.Bold)),
+        body = FontFamily(f("rubik_regular"), f("rubik_medium", FontWeight.Medium), f("rubik_bold", FontWeight.Bold)),
+        glitch = FontFamily(f("rubik_glitch")),
+    )
+}
+
+@Suppress("DEPRECATION")
+@Composable
+fun brandImage(name: String): Painter = painterResource("$name.png")
 
 /**
  * До версії 1.13 застосунок лежав у «Програмах» як Bunker.app, тепер — «Укриття №17.app».

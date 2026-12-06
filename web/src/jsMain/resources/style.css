@@ -1,17 +1,34 @@
+/* «Укриття №17»: картки як у коробці «Битви за Бункер», трафарет «УКРИТТЯ →» на стіні.
+   Кольори — ті самі, що в Style.kt (спільний код). */
+@font-face { font-family: "Oswald"; src: url(fonts/oswald_semibold.ttf); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Oswald"; src: url(fonts/oswald_bold.ttf); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(fonts/rubik_regular.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(fonts/rubik_medium.ttf); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Rubik"; src: url(fonts/rubik_bold.ttf); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Rubik Glitch"; src: url(fonts/rubik_glitch.ttf); font-display: swap; }
 :root {
-  --bg: #121212; --surface: #1E1E1E; --variant: #2A2A2A; --orange: #FF9800;
-  --bad: #E57373; --good: #81C784; --purple: #B39DDB; --gray: #9E9E9E; --text: #EDEDED;
+  --bg: #181715; --surface: #22201D; --variant: #2B2925; --line: #3D3A34; --ink: #121110;
+  --orange: #F2C230; --band: #F1DC9A; --red: #D22B20; --plaster: #E8E2D8;
+  --bad: #E5533F; --good: #8BC34A; --purple: #F1DC9A; --gray: #9C968B; --text: #ECE7DD;
+  --display: "Oswald", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
+html { background: var(--bg); }
 body {
-  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  margin: 0; color: var(--text); min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 30%, transparent 40%, rgba(0,0,0,.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--bg);
+  background-attachment: fixed;
+  font: 16px/1.4 "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   -webkit-text-size-adjust: 100%;
 }
-h1, h2, h3 { margin: .3em 0; }
+h1, h2, h3 { margin: .3em 0; font-family: var(--display); font-weight: 700; letter-spacing: .5px; }
+.caps { text-transform: uppercase; }
 p { margin: .4em 0; }
-hr { border: 0; border-top: 1px solid #333; margin: 20px 0; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .narrow { max-width: 600px; margin: 0 auto; padding: 16px; }
 .center { text-align: center; }
 .center-screen { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
@@ -22,107 +39,162 @@ hr { border: 0; border-top: 1px solid #333; margin: 20px 0; }
 .hint { color: var(--gray); font-size: 14px; }
 .small { font-size: 14px; }
 .version { color: var(--gray); font-size: 11px; text-align: center; margin-top: 16px; }
-.orange { color: var(--orange); } .bad { color: var(--bad); } .good { color: var(--good); } .purple { color: var(--purple); }
+.orange { color: var(--orange); } .bad { color: var(--bad); } .good { color: var(--good); } .purple { color: var(--band); }
 .star { color: var(--orange); font-size: 20px; }
+.sec { text-transform: uppercase; border-left: 4px solid var(--orange); padding-left: 8px; font-size: 19px; }
+.sec.good { border-color: var(--good); } .sec.bad { border-color: var(--bad); }
 
-.logo { text-align: center; font-size: 56px; color: var(--orange); margin-top: 12px; }
-.title { text-align: center; font-size: 34px; font-weight: 900; color: var(--orange); margin: 0; letter-spacing: 2px; }
-.sub { text-align: center; color: var(--gray); margin-bottom: 24px; }
-.room-name { color: var(--orange); font-size: 30px; font-weight: 900; }
-.code { font-size: 26px; font-weight: 700; letter-spacing: 4px; margin-bottom: 10px; }
-.code.big { font-size: 56px; color: var(--orange); font-weight: 900; letter-spacing: 6px; }
+/* Чорно-жовті смуги «обережно» */
+.hazard { height: 9px; background: repeating-linear-gradient(-45deg, var(--orange) 0 10px, var(--ink) 10px 20px); }
+
+/* Логотип: червоний трафарет на штукатурці */
+.logo-plate { background: var(--plaster); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); padding: 14px 18px; margin-top: 12px; }
+.logo-img { display: block; width: 100%; height: auto; }
+.logo-plate + .hazard { margin: 10px -4px 0; }
+.sub { text-align: center; color: var(--band); margin: 12px 0 24px; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.room-name { color: var(--orange); font-size: 30px; text-transform: uppercase; }
+.code { display: inline-block; background: var(--plaster); color: var(--red); font: 700 30px var(--display); letter-spacing: 6px; padding: 0 16px; margin-bottom: 10px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.code.big { font-size: 52px; }
 
 .field { display: block; margin: 12px 0; }
 .field span { display: block; font-size: 13px; color: var(--gray); margin-bottom: 4px; }
 input {
-  width: 100%; padding: 14px; font-size: 17px; color: var(--text); background: transparent;
-  border: 1px solid #555; border-radius: 6px; outline: none; -webkit-appearance: none;
+  width: 100%; padding: 14px; font: 17px "Rubik", sans-serif; color: var(--text); background: rgba(0,0,0,.25);
+  border: 1px solid var(--line); border-radius: 0; outline: none; -webkit-appearance: none;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
 input:focus { border-color: var(--orange); }
 
+/* Кнопки: прямокутні, скошений кут, трафаретний шрифт */
 button {
-  font: inherit; border: 0; cursor: pointer; border-radius: 26px; padding: 10px 18px;
+  font: 600 16px var(--display); letter-spacing: .5px; border: 0; cursor: pointer; border-radius: 0; padding: 10px 18px;
   transition: opacity .15s, transform .05s; touch-action: manipulation;
 }
 button:active { transform: scale(.98); }
 button[disabled] { opacity: .45; cursor: default; }
-button.primary { background: var(--orange); color: #000; font-weight: 600; }
-button.outline { background: transparent; color: var(--orange); border: 1px solid #666; }
-button.outline.bad-border { color: var(--bad); border-color: var(--bad); margin-top: 6px; }
+button.primary, button.outline { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+button.primary { background: var(--orange); color: var(--ink); }
+button.outline { background: transparent; color: var(--orange); box-shadow: inset 0 0 0 1.5px var(--orange); }
+button.outline.bad-border { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); margin-top: 6px; }
 button.text { background: transparent; color: var(--orange); padding: 8px 10px; }
 button.text.bad { color: var(--bad); }
 button.icon { background: transparent; color: var(--text); font-size: 22px; padding: 6px 8px; }
-button.big { width: 100%; height: 52px; font-size: 17px; margin: 8px 0; }
+button.big { width: 100%; height: 52px; font-size: 18px; margin: 8px 0; }
 button.wide { width: 100%; margin-top: 10px; }
 
-.card { background: var(--surface); border-radius: 12px; padding: 12px 14px; text-align: left; }
+/* Панелі */
+.card { background: var(--surface); border: 1px solid var(--line); padding: 12px 14px; text-align: left;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
 .clickable { cursor: pointer; }
 .look-row { margin: 8px 0 16px; cursor: pointer; }
 .tip { margin-top: 16px; font-size: 14px; }
-details.card summary { font-weight: 700; cursor: pointer; list-style: none; }
+details.card summary { font: 700 17px var(--display); text-transform: uppercase; color: var(--orange); cursor: pointer; list-style: none; }
 details.card summary::-webkit-details-marker { display: none; }
 details.card summary::after { content: " ▼"; float: right; }
 details.card[open] summary::after { content: " ▲"; }
 
 /* Гра */
-.game { display: grid; gap: 10px; padding: 12px; max-width: 1600px; margin: 0 auto;
-  grid-template-columns: 1fr; grid-template-areas: "head" "phase" "info" "me" "players" "log"; }
-.g-head { grid-area: head; } .g-phase { grid-area: phase; } .g-info { grid-area: info; display: flex; flex-direction: column; gap: 10px; }
+.game { display: grid; gap: 12px; padding: 12px; max-width: 1600px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "phase" "info" "me" "players" "log"; }
+.g-head { grid-area: head; } .g-phase { grid-area: phase; } .g-info { grid-area: info; display: flex; flex-direction: column; gap: 12px; }
 .g-me { grid-area: me; } .g-players { grid-area: players; } .g-log { grid-area: log; }
-.players { display: grid; gap: 8px; grid-template-columns: 1fr; }
+.round { color: var(--orange); font-size: 28px; text-transform: uppercase; margin: 0; }
+.players { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1000px) {
   .game { grid-template-columns: 1.5fr 1fr 1fr; align-items: start;
     grid-template-areas: "head head head" "players phase me" "players info me" "players log me"; }
   .players { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 }
-.phase { background: #3A2A10; border: 1px solid var(--orange); }
-.phase h2 { margin-top: 0; }
+.phase { padding: 0; border-color: var(--orange); }
+.phase-in { padding: 12px 16px 14px; }
+.phase h2 { margin-top: 0; font-size: 24px; }
 .me-head { margin: 6px 0; }
-.mycard { background: var(--variant); }
-.mycard.open { background: #263238; }
-.mycard .label { font-size: 12px; color: var(--gray); }
-.mycard .label.good { color: var(--good); }
-.mycard .value { font-size: 16px; }
-.special { background: #2A2140; border: 1px solid #9575CD; }
-.special .label { font-size: 12px; }
 .player { align-items: flex-start; }
-.player.out { background: #2A1A1A; }
-.player.mine { outline: 1px solid #777; }
+.player.out { background: #2A1714; border-color: rgba(210,43,32,.6); }
+.player.mine { border-color: rgba(242,194,48,.7); }
+.pname { font: 700 19px var(--display); }
 .avatar { flex-shrink: 0; overflow: visible; }
 
+/* Ігрові картки */
+.ic, .ic-s, .ic-h { fill: currentColor; display: block; }
+.ic-s { width: 1.1em; height: 1.1em; display: inline-block; vertical-align: -0.2em; }
+.ic-h { width: 22px; height: 22px; display: inline-block; vertical-align: -4px; }
+.cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cards.mini { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.cardcell { display: flex; flex-direction: column; gap: 6px; }
+.gcard { container-type: inline-size; aspect-ratio: 1 / 1.36; background: var(--frame); border-radius: 10px; padding: 3.5%; }
+.gcard.dim .gc-ic { opacity: .5; }
+.gc-in { height: 100%; display: flex; flex-direction: column; background: var(--ink); overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 9cqw) 0, 100% 9cqw, 100% 100%, 0 100%); }
+.gc-head { flex: 19; display: flex; align-items: center; justify-content: center; background: var(--band); color: var(--ink);
+  font: 11.5cqw "Rubik Glitch", var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.gc-head.long { font-size: 8.5cqw; }
+.gc-mid { flex: 41; position: relative; display: flex; align-items: center; justify-content: center; color: var(--band); min-height: 0; }
+.gc-ic { height: 62%; aspect-ratio: 1; border: 2px solid var(--band); border-radius: 7cqw; display: flex; align-items: center; justify-content: center; margin-bottom: 6cqw; }
+.gc-mid:not(:has(.gc-tag)) .gc-ic { margin-bottom: 0; }
+.gc-ic .ic { width: 62%; height: 62%; }
+.gc-tag { position: absolute; bottom: 2cqw; left: 0; right: 0; text-align: center; color: var(--gray); font-size: 5.8cqw; }
+.gc-note { position: absolute; background: var(--ink); color: var(--text); font-size: 11px; padding: 2px 6px; max-width: 92%; text-align: center; }
+.gc-note.red { background: var(--red); }
+.gc-val { flex: 40; display: flex; align-items: center; justify-content: center; text-align: center; background: var(--band); color: var(--ink);
+  font: 700 calc(var(--vs) * 1cqw)/1.12 var(--display); text-transform: uppercase; padding: 3cqw 5cqw; overflow: hidden; }
+.gback { position: relative; aspect-ratio: 1 / 1.36; border-radius: 10px; overflow: hidden; }
+.gback img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gback span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(18,17,16,.85); color: var(--band); font-size: 11px; text-align: center; padding: 3px; }
+
+/* Широкі картки: катастрофа й особливі умови */
+.wcard { background: var(--frame); border-radius: 10px; padding: 6px; margin-top: 10px; }
+.g-info .wcard, .clickable .wcard { margin-top: 0; }
+.wcard.special { background: repeating-linear-gradient(-45deg, var(--orange) 0 13px, var(--ink) 13px 26px); }
+.wc-in { background: var(--ink); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
+.wc-head { display: flex; align-items: center; gap: 8px; background: var(--band); color: var(--ink); padding: 6px 12px; font: 18px "Rubik Glitch", var(--display); text-transform: uppercase; }
+.wc-body { padding: 10px 14px 12px; }
+.wc-title { font: 700 22px/1.2 var(--display); color: var(--band); text-transform: uppercase; }
+.bunker { border-color: #6E7B81; }
+.bunker h3 { margin-top: 0; }
+
+/* Відкриті картки інших гравців */
+.chip { display: inline-flex; align-items: stretch; margin: 2px 0; background: var(--ink); border: 1px solid var(--frame); max-width: 100%;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+.chip b { background: var(--frame); color: #fff; font: 600 11px var(--display); text-transform: uppercase; padding: 4px 6px; display: flex; align-items: center; }
+.chip span { padding: 3px 8px; font-size: 14px; }
+.chip.dim { opacity: .45; }
+
 .timer { margin-top: 8px; }
-.timer-left { font-size: 28px; font-weight: 900; color: var(--orange); font-variant-numeric: tabular-nums; }
+.timer-left { font: 700 32px var(--display); color: var(--orange); font-variant-numeric: tabular-nums; }
 .timer-left.bad { color: var(--bad); }
-.bar { height: 4px; background: #555; border-radius: 2px; overflow: hidden; }
+.bar { height: 4px; background: var(--line); overflow: hidden; }
 .bar-fill { height: 100%; background: var(--orange); width: 100%; transition: width .25s linear; }
 
 /* Вікна */
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-.modal { background: #2B2930; border-radius: 24px; padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; display: flex; flex-direction: column; }
-.modal h3 { margin-top: 0; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.modal { background: var(--surface); border: 1px solid var(--line); padding: 20px; width: 100%; max-width: 420px; max-height: 85vh; display: flex; flex-direction: column;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); box-shadow: inset 0 9px 0 -4px var(--orange); }
+.modal h3 { margin-top: 0; text-transform: uppercase; color: var(--orange); }
 .modal-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .modal-buttons { display: flex; justify-content: flex-end; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
 .pick { display: flex; align-items: center; gap: 10px; padding: 8px 2px; cursor: pointer; font-size: 15px; }
 .pick .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #999; flex-shrink: 0; }
-.pick.on .radio { border-color: var(--orange); box-shadow: inset 0 0 0 4px #2B2930; background: var(--orange); }
+.pick.on .radio { border-color: var(--orange); box-shadow: inset 0 0 0 4px var(--surface); background: var(--orange); }
 .swatches { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
 .sw { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #444; cursor: pointer; }
 .sw.on, .face.on { outline: 3px solid var(--orange); outline-offset: 1px; }
 .face { border-radius: 50%; cursor: pointer; display: inline-flex; }
 .label { color: var(--gray); font-size: 13px; margin-top: 8px; }
 .toggle-row { padding: 8px 0; }
-.switch { width: 46px; height: 28px; border-radius: 14px; background: #555; position: relative; flex-shrink: 0; transition: background .2s; }
+.switch { width: 46px; height: 28px; border-radius: 14px; background: var(--line); position: relative; flex-shrink: 0; transition: background .2s; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: #ccc; transition: left .2s; }
 .switch.on { background: var(--orange); } .switch.on::after { left: 22px; background: #000; }
-.win { background: #1B3A20; } .win b { color: var(--good); }
-.lose { background: #3A1B1B; } .lose b { color: var(--bad); }
+.win { padding: 0; background: #1A2A17; border-color: var(--good); } .win b { color: var(--good); font: 700 20px var(--display); }
+.lose { padding: 0; background: #2A1714; border-color: var(--bad); } .lose b { color: var(--bad); font: 700 20px var(--display); }
 
 /* Банер вигнання */
 .exile { position: fixed; inset: 0; background: rgba(18,0,0,.97); z-index: 20; display: flex; align-items: center; justify-content: center;
   animation: exile-in .5s ease-out; cursor: pointer; }
 .exile-icon { font-size: 64px; color: var(--bad); }
-.exile-title { font-size: 44px; font-weight: 900; color: var(--bad); letter-spacing: 6px; }
+.exile-title { font: 700 48px var(--display); color: var(--bad); letter-spacing: 6px; }
 @keyframes exile-in { from { opacity: 0; transform: scale(1.4); } to { opacity: 1; transform: none; } }
 
-.spinner { width: 40px; height: 40px; border: 4px solid #444; border-top-color: var(--orange); border-radius: 50%; animation: spin 1s linear infinite; }
+.spinner { width: 40px; height: 40px; border: 4px solid var(--line); border-top-color: var(--orange); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

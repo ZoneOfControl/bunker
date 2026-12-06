@@ -61,10 +61,9 @@ class WindowShot {
         val vm = GameViewModel(FakePlatform(), CoroutineScope(Dispatchers.Unconfined))
         shot("home") { BunkerApp(vm) }
         val r = room()
-        shot("game") { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
-            androidx.compose.material3.Surface { GameScreen(vm, r) } } }
-        shot("wide", 1440, 900) { androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = Orange)) {
-            androidx.compose.material3.Surface { GameScreen(vm, r) } } }
+        shot("game", 460, 2200) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
+        shot("wide", 1440, 900) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
+        shot("end", 460, 1400) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { EndScreen(vm, r) } } }
         vm.exiled = r.player("p3")
         val scene = ImageComposeScene(1440, 900, Density(1f)) { BunkerApp(vm) }
         scene.render(0); scene.render(2_000_000_000L)
