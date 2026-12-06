@@ -2,6 +2,6 @@
   "versionCode": 11,
   "versionName": "1.11",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Утричі більше карток: 120 багажу, 120 фактів, 117 хобі й 75 фобій — повтори між іграми трапляються набагато рідше.",
+  "notes": "Тепер гра називається «Укриття №17». Картки не повторюються між іграми в кімнаті, 100 професій і 19 нових особливих умов.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

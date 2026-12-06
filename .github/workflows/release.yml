@@ -106,7 +106,7 @@ jobs:
           codesign --verify --deep "$app"
           plutil -p "$app/Contents/Info.plist" | grep -E "LSApplicationCategoryType|LSSupportsGameMode"
           mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Бункер" -srcfolder dmg -ov -format UDZO Bunker.dmg
+          hdiutil create -volname "Укриття №17" -srcfolder dmg -ov -format UDZO Bunker.dmg
           ls -lh Bunker.dmg
 
       - name: Опублікувати в Releases
@@ -116,7 +116,7 @@ jobs:
           name=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
           tag="v$name"
           gh release view "$tag" >/dev/null 2>&1 || \
-            gh release create "$tag" --title "Бункер $name" --notes "Android: update/Bunker.apk у репозиторії. Mac (Apple Silicon): Bunker.dmg нижче."
+            gh release create "$tag" --title "Укриття №17 $name" --notes "Android: update/Bunker.apk у репозиторії. Mac (Apple Silicon): Bunker.dmg нижче."
           gh release upload "$tag" Bunker.dmg --clobber
 
   # Веб-версія (iPhone і будь-який браузер) на GitHub Pages

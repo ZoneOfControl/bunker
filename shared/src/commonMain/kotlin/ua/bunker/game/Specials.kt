@@ -19,7 +19,7 @@ data class SpecialArgs(
 
 class SpecialResult(val patch: Map<String, Any?>?, val error: String?)
 
-/** Картки «Особливі умови» з коробки гри та їхні ефекти. */
+/** Картки «Особливі умови» та їхні ефекти. */
 object Specials {
     val deck = listOf(
         SpecialCard("sex_last", "Секс наостанок", "Якщо ти став вигнанцем, віддай свою картку здоров'я будь-кому, хто проти тебе голосував. Картка одразу відкривається.", Need.TARGET),
@@ -42,20 +42,43 @@ object Specials {
         SpecialCard("elixir", "Еліксир молодості", "Твій вік тепер буде дорівнювати віку будь-якого обраного тобою гравця.", Need.TARGET),
         SpecialCard("mistake", "Помилка", "У документах виявлено помилку. Обери собі будь-який вік або гендер із тих, що вже є у відкритих картках серед інших гравців.", Need.TARGET_PART),
         SpecialCard("expired_pills", "Прострочені пігулки", "Вилучи з гри відкриту картку здоров'я у будь-якого гравця. Цей гравець отримує та відразу відкриває випадкову картку фактів.", Need.TARGET),
-        SpecialCard("first_found", "Першим знайшов", "Привласни собі будь-яку відкриту картку бункера. Якщо став вигнанцем, забери цю картку із собою.", Need.BUNKER),
+        SpecialCard("first_found", "Першим знайшов", "Привласни собі будь-яку відкриту картку укриття. Якщо став вигнанцем, забери цю картку із собою.", Need.BUNKER),
         SpecialCard("kompromat", "Компромат", "Голоси проти обраного тобою гравця множаться на два. Але твій голос в цьому раунді не враховується.", Need.TARGET),
         SpecialCard("precise", "Влучний запит", "Обери один тип карток. До кінця раунду в свій хід всі гравці мають відкривати картку цього типу, якщо вона ще не відкрита. Якщо ж відкрита, то можна відкривати будь-яку картку.", Need.CATEGORY),
         SpecialCard("fake_diploma", "Фейковий диплом", "Вилучи з гри відкриту картку професії будь-якого гравця та заміни на випадкову з колоди.", Need.TARGET),
         SpecialCard("friends", "Потоваришуємо?", "Обраний гравець до кінця раунду не голосує проти тебе.", Need.TARGET),
         SpecialCard("black_mark", "Чорна мітка", "Усі, хто зараз голосував проти тебе, отримають +1 голос проти себе у наступному голосуванні."),
-        SpecialCard("explored", "Дослідили місцевість", "Вилучи з гри будь-яку відкриту картку бункера та відкрий дві випадкові з колоди.", Need.BUNKER),
+        SpecialCard("explored", "Дослідили місцевість", "Вилучи з гри будь-яку відкриту картку укриття та відкрий дві випадкові з колоди.", Need.BUNKER),
         SpecialCard("silence", "Мовчання", "Ніхто не говорить уголос в цьому раунді до голосування. Можна використовувати тільки жести та пантоміму."),
         SpecialCard("discrimination", "Дискримінація", "Голос обраного тобою гравця не враховується в цьому голосуванні.", Need.TARGET),
         SpecialCard("loud", "Гучний голос", "Твій голос рахується як два у цьому голосуванні."),
         SpecialCard("immaculate", "Непорочне зачаття", "Обраний гравець будь-якої статі виявився вагітним. Це вирішує завдання із продовженням роду.", Need.TARGET),
+        // ---- нові картки «Укриття №17» ----
+        SpecialCard("swap_prof", "Обмін карток", "Обміняйся відкритими картками професій з будь-яким гравцем.", Need.TARGET),
+        SpecialCard("therapy", "Сеанс терапії", "Вилучи з гри відкриту картку фобії будь-якого гравця (можна свою).", Need.TARGET),
+        SpecialCard("spread_panic", "Паніка заразна", "Позбудься своєї відкритої фобії: передай її будь-якому гравцю. Картка одразу відкривається.", Need.TARGET),
+        SpecialCard("hidden_stash", "Схованка", "Отримай та одразу відкрий 2 випадкові картки багажу з колоди."),
+        SpecialCard("second_hobby", "Нове захоплення", "Отримай та одразу відкрий ще одну картку хобі."),
+        SpecialCard("medical_check", "Медогляд", "Обраний гравець одразу відкриває свою картку здоров'я.", Need.TARGET),
+        SpecialCard("interrogation", "Допит", "Обраний гравець одразу відкриває свою картку фактів.", Need.TARGET),
+        SpecialCard("confession", "Нічна сповідь", "Усі гравці, що не у вигнанні, одразу відкривають свої картки фактів."),
+        SpecialCard("amnesia", "Амнезія", "Вилучи з гри відкриту картку фактів будь-якого гравця.", Need.TARGET),
+        SpecialCard("immunity", "Недоторканність", "Голоси проти тебе в цьому голосуванні не враховуються."),
+        SpecialCard("slander", "Наклеп", "Обраний гравець отримає +1 голос проти себе в наступному голосуванні.", Need.TARGET),
+        SpecialCard("redirect", "Перевести стрілки", "Усі голоси проти тебе в цьому голосуванні переходять на обраного гравця.", Need.TARGET),
+        SpecialCard("rejuvenation", "Омолодження", "Ти молодшаєш на 20 років (але не молодше 18)."),
+        SpecialCard("old_age", "Прискорене старіння", "Обраний гравець старішає на 30 років (але не більше 99).", Need.TARGET),
+        SpecialCard("fertility", "Диво-ліки", "Обраний гравець більше не безплідний.", Need.TARGET),
+        SpecialCard("heal", "Чудесне одужання", "Твоя картка здоров'я стає «Ідеально здоровий» і одразу відкривається."),
+        SpecialCard("contagion", "Зараза", "Картка здоров'я обраного гравця замінюється копією твоєї відкритої картки здоров'я й одразу відкривається.", Need.TARGET),
+        SpecialCard("scouting", "Розвідка", "Відкрий ще одну випадкову картку укриття з колоди."),
+        SpecialCard("sabotage", "Диверсія", "Вилучи з гри будь-яку відкриту картку укриття.", Need.BUNKER),
     )
 
     fun card(id: String?) = deck.firstOrNull { it.id == id }
+
+    /** Картки, що працюють лише з фобіями (не роздаються, якщо фобії вимкнені). */
+    val phobiaCards = setOf("therapy", "spread_panic")
 
     /** Картка, ефект якої реально виконається (для «Хочу так само» — остання зіграна). */
     fun effective(cardId: String?, g: Game?): SpecialCard? =
@@ -66,8 +89,9 @@ object Specials {
         "pills", "expired_pills", "swap_health" -> "health"
         "need_more", "swap_bag_all" -> "bag"
         "swap_bio", "elixir", "mistake" -> "bio"
-        "swap_fact" -> "fact"
-        "fake_diploma" -> "prof"
+        "swap_fact", "amnesia" -> "fact"
+        "fake_diploma", "swap_prof" -> "prof"
+        "old_age" -> "bio"
         else -> null
     }
 
@@ -80,14 +104,22 @@ object Specials {
             "sex_last" -> others.filter { it.id in me.exiledBy }
             "immaculate" -> room.players.filter { it.alive }
             "kompromat", "friends" -> others.filter { it.alive || cardId == "friends" }
-            "swap_bio", "swap_fact", "swap_health" -> if (me.openKeys(cat!!).isEmpty()) emptyList() else others.filter { it.openKeys(cat).isNotEmpty() }
+            "therapy" -> room.players.filter { it.openKeys("phobia").isNotEmpty() }
+            "spread_panic" -> if (me.openKeys("phobia").isEmpty()) emptyList() else others
+            "contagion" -> if (me.openKeys("health").isEmpty()) emptyList() else others
+            "medical_check" -> others.filter { it.closedKeys("health").isNotEmpty() }
+            "interrogation" -> others.filter { it.closedKeys("fact").isNotEmpty() }
+            "slander" -> others.filter { it.alive }
+            "redirect" -> others.filter { it.alive && it.id in g.candidates }
+            "fertility" -> room.players.filter { p -> p.openKeys("bio").any { "безплідн" in p.cards[it]!! } }
+            "swap_bio", "swap_fact", "swap_health", "swap_prof" -> if (me.openKeys(cat!!).isEmpty()) emptyList() else others.filter { it.openKeys(cat).isNotEmpty() }
             "swap_bag_all" -> others.filter { it.openKeys("bag").isNotEmpty() || me.openKeys("bag").isNotEmpty() }
             "more_details", "discrimination" -> others
             else -> if (cat != null) others.filter { it.openKeys(cat).isNotEmpty() } else others
         }
     }
 
-    /** Відкриті картки бункера, які можна обрати. */
+    /** Відкриті картки укриття, які можна обрати. */
     fun openBunker(g: Game): List<Pair<String, String>> {
         val main = g.bunkerCards.mapIndexedNotNull { i, c -> if (i < g.round) "c$i" to c else null }
         val extra = g.bunkerExtra.entries.sortedBy { it.key }.map { it.key to it.value }
@@ -97,7 +129,10 @@ object Specials {
     /** Ще не роздані значення з колоди категорії. */
     fun unused(room: Room, cat: String): List<String> {
         val used = room.players.flatMap { p -> p.cards.filterKeys { baseKey(it) == cat }.values }.toSet()
-        val all = when (cat) { "prof" -> Cards.professions; "fact" -> Cards.facts; else -> emptyList() }
+        val all = when (cat) {
+            "prof" -> Cards.professions; "fact" -> Cards.facts; "bag" -> Cards.baggage; "hobby" -> Cards.hobbies
+            else -> emptyList()
+        }
         return all.filter { it !in used }.ifEmpty { all }
     }
 
@@ -171,7 +206,7 @@ object Specials {
                 voters.mapNotNull { room.player(it) }.forEach { v -> v.openKeys("bag").forEach { k -> ed.give(v.id, k, me.id); n++ } }
                 what = "забирає $n ${plural(n, "картку", "картки", "карток")} багажу в тих, хто голосував проти: ${voters.joinToString { name(it) }}"
             }
-            "swap_bio", "swap_fact", "swap_health" -> {
+            "swap_bio", "swap_fact", "swap_health", "swap_prof" -> {
                 val cat = targetCat(c.id)!!
                 ed.swap(me.id, me.openKeys(cat).first(), target!!.id, target.openKeys(cat).first())
                 what = "обмінюється картками «${categoryLabel(cat)}» з ${target.name}"
@@ -212,15 +247,15 @@ object Specials {
                 what = "замінює професію ${target.name} на «$pr»"
             }
             "first_found" -> {
-                val key = args.bunker ?: return fail("Обери картку бункера")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка бункера закрита або вилучена")
+                val key = args.bunker ?: return fail("Обери картку укриття")
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
                 if (g.bunkerOwner.containsKey(key)) return fail("Цю картку вже хтось привласнив")
                 ed.p["game/bunkerOwner/$key"] = me.id
-                what = "привласнює картку бункера «$text»"
+                what = "привласнює картку укриття «$text»"
             }
             "explored" -> {
-                val key = args.bunker ?: return fail("Обери картку бункера")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка бункера закрита або вилучена")
+                val key = args.bunker ?: return fail("Обери картку укриття")
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
                 val used = g.bunkerCards.toSet() + g.bunkerExtra.values
                 val fresh = Cards.bunkerFeatures.filter { it !in used }.shuffled(rnd).take(2)
                 ed.p["game/bunkerRemoved/$key"] = true
@@ -255,6 +290,87 @@ object Specials {
                     if ("вагітн" !in b) ed.set(target.id, k, b + if (b.startsWith("Чоловік")) ", вагітний" else ", вагітна")
                 }
                 what = "${target.name} виявляється вагітним — завдання з продовженням роду вирішено"
+            }
+            "therapy" -> { ed.remove(target!!.id, target.openKeys("phobia").first()); what = "вилучає фобію в ${target.name}" }
+            "spread_panic" -> {
+                val k = me.openKeys("phobia").first()
+                val v = me.cards[k]!!
+                ed.give(me.id, k, target!!.id)
+                what = "передає свою фобію «$v» гравцю ${target.name}"
+            }
+            "hidden_stash" -> {
+                val b = unused(room, "bag").shuffled(rnd).take(2)
+                b.forEach { ed.add(me.id, "bag", it) }
+                what = "знаходить схованку: ${b.joinToString()}"
+            }
+            "second_hobby" -> {
+                val h = unused(room, "hobby").random(rnd)
+                ed.add(me.id, "hobby", h); what = "отримує ще одне хобі: $h"
+            }
+            "medical_check", "interrogation" -> {
+                val cat = if (c.id == "medical_check") "health" else "fact"
+                target!!.closedKeys(cat).forEach { ed.reveal(target.id, it) }
+                what = "змушує ${target.name} відкрити «${categoryLabel(cat)}»"
+            }
+            "confession" -> {
+                val slots = room.alive.flatMap { p -> p.closedKeys("fact").map { p.id to it } }
+                if (slots.isEmpty()) return fail("Усі факти вже відкриті")
+                slots.forEach { (pid, k) -> ed.reveal(pid, k) }
+                what = "усі відкривають свої факти"
+            }
+            "amnesia" -> { ed.remove(target!!.id, target.openKeys("fact").first()); what = "вилучає факт у ${target.name}" }
+            "immunity" -> { ed.mod("immune", me.id, me.id, g.round, g.voteNo); what = "голоси проти нього в цьому голосуванні не враховуються" }
+            "slander" -> {
+                ed.p["game/extra/${target!!.id}"] = (g.extra[target.id] ?: 0) + 1
+                what = "${target.name} отримує +1 голос проти себе в наступному голосуванні"
+            }
+            "redirect" -> {
+                ed.mod("redirect", me.id, target!!.id, g.round, g.voteNo)
+                what = "у цьому голосуванні всі голоси проти нього переходять на ${target.name}"
+            }
+            "rejuvenation", "old_age" -> {
+                val who = if (c.id == "rejuvenation") me else target!!
+                var newAge = 0
+                who.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
+                    val age = Bio.parse(who.cards[k])?.age ?: return fail("Не вдалося прочитати вік")
+                    newAge = if (c.id == "rejuvenation") maxOf(18, age - 20) else minOf(99, age + 30)
+                    ed.set(who.id, k, setAge(who.cards[k]!!, newAge))
+                }
+                what = if (who == me) "молодшає: тепер йому $newAge ${Cards.years(newAge)}" else "${who.name} старішає: тепер $newAge ${Cards.years(newAge)}"
+            }
+            "fertility" -> {
+                target!!.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
+                    ed.set(target.id, k, target.cards[k]!!.replace(Regex(",\\s*безплідн(ий|а)"), ""))
+                }
+                what = "${target.name} більше не безплідний"
+            }
+            "heal" -> {
+                val keys = me.cards.keys.filter { baseKey(it) == "health" }.sorted()
+                if (keys.isEmpty()) ed.add(me.id, "health", "Ідеально здоровий")
+                else {
+                    ed.set(me.id, keys.first(), "Ідеально здоровий"); ed.reveal(me.id, keys.first())
+                    keys.drop(1).forEach { ed.remove(me.id, it) }
+                }
+                what = "одужує: тепер ідеально здоровий"
+            }
+            "contagion" -> {
+                val v = me.cards[me.openKeys("health").first()]!!
+                val keys = target!!.cards.keys.filter { baseKey(it) == "health" }.sorted()
+                if (keys.isEmpty()) ed.add(target.id, "health", v)
+                else { ed.set(target.id, keys.first(), v); ed.reveal(target.id, keys.first()) }
+                what = "заражає ${target.name}: «$v»"
+            }
+            "scouting" -> {
+                val used = g.bunkerCards.toSet() + g.bunkerExtra.values
+                val fresh = Cards.bunkerFeatures.filter { it !in used }.randomOrNull(rnd) ?: return fail("У колоді не лишилось карток укриття")
+                ed.p["game/bunkerExtra/x${g.bunkerExtra.size}"] = fresh
+                what = "відкриває картку укриття: $fresh"
+            }
+            "sabotage" -> {
+                val key = args.bunker ?: return fail("Обери картку укриття")
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
+                ed.p["game/bunkerRemoved/$key"] = true
+                what = "вилучає картку укриття «$text»"
             }
             "plan_b" -> {
                 when {
@@ -307,6 +423,7 @@ object Specials {
 
         fun set(pid: String, key: String, value: String) { cards[pid]!![key] = value }
         fun remove(pid: String, key: String) { cards[pid]!!.remove(key); revealed[pid]!!.remove(key) }
+        fun reveal(pid: String, key: String) { revealed[pid]!!.add(key) }
 
         /** Додати відкриту картку категорії [cat]: на основне місце, якщо воно вільне, інакше як «cat_N». */
         fun add(pid: String, cat: String, value: String) {

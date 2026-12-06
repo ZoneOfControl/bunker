@@ -40,7 +40,7 @@ class SpecialsTest {
         val sp = db.room().players.map { it.special }
         assertEquals(16, sp.toSet().size)
         assertTrue(sp.all { Specials.card(it) != null })
-        assertEquals(31, Specials.deck.size)
+        assertEquals(50, Specials.deck.size)
     }
 
     @Test fun cannotPlayTwice() {

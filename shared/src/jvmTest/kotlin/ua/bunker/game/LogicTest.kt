@@ -87,7 +87,7 @@ class LogicTest {
             val r = db.room()
             assertEquals("end", r.status)
             assertEquals("раунд у кінці для $n", 5, r.game!!.round)
-            assertEquals("у бункері для $n", Logic.seatsFor(total), r.alive.size)
+            assertEquals("в укритті для $n", Logic.seatsFor(total), r.alive.size)
             for (round in 1..5) assertEquals("вигнано в раунді $round для $n", Logic.votesInRound(round, total), perRound[round])
             // у фіналі всі картки відкриті
             assertTrue(r.players.all { it.revealed.size == it.cards.size - 1 && SPECIAL !in it.revealed })

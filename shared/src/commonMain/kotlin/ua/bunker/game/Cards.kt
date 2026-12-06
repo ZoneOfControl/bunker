@@ -54,6 +54,13 @@ object Cards {
         "Священник", "Юрист", "Бухгалтер", "Блогер", "Актор", "Музикант", "Художник", "Перукар",
         "Таксист", "Пілот", "Моряк", "Геолог", "Політик", "Бариста", "Стриптизер", "Офіціант",
         "Двірник", "Тату-майстер", "Акушерка", "Соціолог", "Космонавт", "Кондитер",
+        "Анестезіолог", "Педіатр", "Офтальмолог", "Кардіолог", "Невролог", "Фельдшер швидкої", "Лаборант",
+        "Масажист", "Дієтолог", "Тренер з фітнесу", "Електрик", "Покрівельник", "Тесля", "Слюсар", "Шахтар",
+        "Нафтовик", "Інженер-енергетик", "Монтажник-висотник", "Тракторист", "Пастух", "Лісник", "Садівник",
+        "Пасічник", "Виноградар", "М'ясник", "Сомельє", "Снайпер", "Сапер", "Десантник", "Рятувальник ДСНС",
+        "Охоронець", "Детектив", "Митник", "Капітан далекого плавання", "Водолаз", "Машиніст потяга", "Далекобійник",
+        "Математик", "Астроном", "Генетик", "Метеоролог", "Археолог", "Історик", "Журналіст", "Перекладач",
+        "Фотограф", "Дизайнер одягу", "Швачка", "Ювелір", "Інженер-радіотехнік",
     )
 
     val health = listOf(
@@ -147,7 +154,7 @@ object Cards {
         "Таємно закоханий в іншого гравця", "Боїться залишатися сам", "Знає, як зібрати радіоприймач",
         "Був на війні", "Має 3 дітей, які лишилися на поверхні", "Колишній член секти",
         "Вміє гіпнотизувати", "Не їсть м'яса", "Клептоман", "Вміє шити рани", "Брехун",
-        "Знає розташування іншого бункера", "Отримав спадщину у 10 млн", "Виріс у селі",
+        "Знає розташування іншого укриття", "Отримав спадщину у 10 млн", "Виріс у селі",
         "Вміє доїти корову", "Майстер спорту з плавання", "Агресивний, коли голодний",
         "Розмовляє з рослинами", "Колишній депутат", "Знає азбуку Морзе", "Ніколи не хворів",
         "Не вміє читати", "Пише вірші", "Вміє полювати з луком", "Колишній шеф-кухар ресторану",
@@ -199,26 +206,62 @@ object Cards {
     fun healthCard(base: String, rnd: Random): String =
         if (base in noSeverity) base else "$base (${severities.random(rnd)})"
 
-    /** Роздає кожному гравцю набір карток; професії/хобі/багаж/факти не повторюються. */
-    fun deal(playerIds: List<String>, rnd: Random): Map<String, Map<String, String>> {
-        val prof = professions.shuffled(rnd)
-        val hob = hobbies.shuffled(rnd)
-        val bag = baggage.shuffled(rnd)
-        val fct = facts.shuffled(rnd)
-        val hl = health.shuffled(rnd)
-        val ph = phobias.shuffled(rnd)
-        val sp = Specials.deck.shuffled(rnd)
-        return playerIds.mapIndexed { i, id ->
+    /**
+     * Бере [n] різних карток із колоди [size], пропускаючи ті, що вже були в цій кімнаті ([used] — індекси через кому).
+     * Коли свіжі картки закінчуються, колода тасується заново (крім уже взятих зараз).
+     * Повертає індекси взятих карток і новий рядок зіграних.
+     */
+    fun drawFresh(size: Int, used: String?, n: Int, rnd: Random, allowed: (Int) -> Boolean = { true }): Pair<List<Int>, String> {
+        val pool = (0 until size).filter(allowed)
+        if (pool.isEmpty()) return emptyList<Int>() to used.orEmpty()
+        var seen = used.orEmpty().split(",").mapNotNull { it.trim().toIntOrNull() }.filter { it in 0 until size }.toMutableSet()
+        val pick = mutableListOf<Int>()
+        var avail = pool.filter { it !in seen }.shuffled(rnd).toMutableList()
+        while (pick.size < n) {
+            if (avail.isEmpty()) {
+                seen = seen.filter { it !in pool }.toMutableSet().apply { addAll(pick) }
+                avail = pool.filter { it !in seen }.shuffled(rnd).toMutableList()
+                if (avail.isEmpty()) avail = pool.shuffled(rnd).toMutableList()
+            }
+            val k = avail.removeAt(0)
+            pick += k; seen += k
+        }
+        return pick to seen.sorted().joinToString(",")
+    }
+
+    class Dealt(val cards: Map<String, Map<String, String>>, val used: Map<String, String>)
+
+    /**
+     * Роздає кожному гравцю набір карток. У межах гри картки не повторюються,
+     * а між іграми в кімнаті роздаються спершу ті, яких ще не було ([used]).
+     */
+    fun deal(playerIds: List<String>, rnd: Random, used: Map<String, String> = emptyMap(), withPhobias: Boolean = true): Dealt {
+        val n = playerIds.size
+        val newUsed = mutableMapOf<String, String>()
+        fun <T> take(key: String, list: List<T>, allowed: (Int) -> Boolean = { true }): List<T> {
+            val (idx, u) = drawFresh(list.size, used[key], n, rnd, allowed)
+            newUsed[key] = u
+            return idx.map { list[it] }
+        }
+        val prof = take("prof", professions)
+        val hob = take("hobby", hobbies)
+        val bag = take("bag", baggage)
+        val fct = take("fact", facts)
+        val hl = take("health", health)
+        val ph = take("phobia", phobias)
+        val sp = take(SPECIAL, Specials.deck, allowed = { i: Int -> withPhobias || Specials.deck[i].id !in Specials.phobiaCards })
+        val cards = playerIds.mapIndexed { i, id ->
             id to mapOf(
-                "prof" to prof[i % prof.size],
+                "prof" to prof[i],
                 "bio" to bio(rnd),
-                "health" to healthCard(hl[i % hl.size], rnd),
-                "hobby" to hob[i % hob.size],
-                "phobia" to ph[i % ph.size],
-                "bag" to bag[i % bag.size],
-                "fact" to fct[i % fct.size],
-                SPECIAL to sp[i % sp.size].id,
+                "health" to healthCard(hl[i], rnd),
+                "hobby" to hob[i],
+                "phobia" to ph[i],
+                "bag" to bag[i],
+                "fact" to fct[i],
+                SPECIAL to sp[i].id,
             )
         }.toMap()
+        return Dealt(cards, newUsed)
     }
 }

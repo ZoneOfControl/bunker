@@ -66,12 +66,12 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg)
             packageName = "Bunker"
             packageVersion = appVersionName.split(".").let { (it + listOf("0", "0")).take(3) }.joinToString(".")
-            description = "Онлайн-гра «Бункер»"
+            description = "Онлайн-гра «Укриття №17»"
             vendor = "ZoneOfControl"
             modules("java.instrument", "java.prefs", "jdk.unsupported", "java.naming", "jdk.crypto.ec")
             macOS {
                 bundleID = "ua.bunker.game"
-                dockName = "Бункер"
+                dockName = "Укриття №17"
                 iconFile.set(project.file("icon.icns"))
                 // Мітка «гра»: macOS вмикає Ігровий режим і показує застосунок в «Іграх»
                 appCategory = "public.app-category.board-games"

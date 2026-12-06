@@ -137,7 +137,7 @@ fun HomeScreen(vm: GameViewModel) {
     ) {
         Spacer(Modifier.height(24.dp))
         Icon(Icons.Default.Warning, null, tint = Orange, modifier = Modifier.size(64.dp))
-        Text("БУНКЕР", fontSize = 44.sp, fontWeight = FontWeight.Black, color = Orange)
+        Text("УКРИТТЯ №17", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Orange)
         Text("Онлайн-гра на виживання", color = Color.Gray)
         Spacer(Modifier.height(32.dp))
 
@@ -224,7 +224,7 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         }
         OutlinedButton({
             val title = if (room.name.isNotBlank()) " у кімнату «${room.name}»" else ""
-            val text = "Заходь грати в «Бункер»$title! Код кімнати: ${room.code}" +
+            val text = "Заходь грати в «Укриття №17»$title! Код кімнати: ${room.code}" +
                 if (!vm.serverBaked) "\nСервер: ${Repo.normalizeServer(vm.server)}" else ""
             vm.pf.share(text)?.let { vm.error = it }
         }) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text("Запросити друзів") }
@@ -304,7 +304,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     }
     val catastrophe: @Composable () -> Unit = { InfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) }
     val bunker: @Composable () -> Unit = {
-        InfoCard("🏠 Бункер", bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }), startOpen = true)
+        InfoCard("🏠 Укриття", bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }), startOpen = true)
     }
     val myHeader: @Composable (Player) -> Unit = { c ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -556,16 +556,16 @@ fun EndScreen(vm: GameViewModel, room: Room) {
             g?.let { Text("${it.catastrophe} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Color.Gray) }
         }
         g?.let { game -> item { GoalCard(game, room.alive) } }
-        item { Text("Потрапили в бункер", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
+        item { Text("Потрапили в укриття", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Good) }
         items(room.alive, key = { "a" + it.id }) { FullPlayer(it, vm.myId) }
-        item { Text("Ті, хто в бункері, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
+        item { Text("Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", color = Color.Gray, fontSize = 13.sp) }
         val out = room.players.filter { !it.alive }
         if (out.isNotEmpty()) {
             item { Text("Залишились на поверхні", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Bad) }
             items(out, key = { "o" + it.id }) { FullPlayer(it, vm.myId) }
         }
         item {
-            g?.let { InfoCard("🏠 Бункер", bunkerText(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }), startOpen = false) }
+            g?.let { InfoCard("🏠 Укриття", bunkerText(it, all = true, owners = room.players.associate { p -> p.id to p.name + if (p.alive) "" else ", забрав у вигнання" }), startOpen = false) }
         }
         item {
             if (room.host == vm.myId) Button({ vm.newGameSameRoom() }, Modifier.fillMaxWidth()) { Text("Нова гра в цій кімнаті") }
@@ -741,9 +741,9 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
                         CATEGORIES.filter { (k, _) -> room.players.any { k in it.cards } }.forEach { (k, l) -> Pick(l, cat == k) { cat = k } }
                     }
                     Need.BUNKER -> {
-                        Text("Обери відкриту картку бункера:", fontWeight = FontWeight.Bold)
+                        Text("Обери відкриту картку укриття:", fontWeight = FontWeight.Bold)
                         val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                        if (list.isEmpty()) Text("Немає відкритих карток бункера.", color = Color.Gray)
+                        if (list.isEmpty()) Text("Немає відкритих карток укриття.", color = Color.Gray)
                         list.forEach { (k, t) -> Pick(t, bunker == k) { bunker = k } }
                     }
                     Need.NONE -> Text("Зіграти зараз?", fontWeight = FontWeight.Bold)

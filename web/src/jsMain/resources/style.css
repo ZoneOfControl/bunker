@@ -26,7 +26,7 @@ hr { border: 0; border-top: 1px solid #333; margin: 20px 0; }
 .star { color: var(--orange); font-size: 20px; }
 
 .logo { text-align: center; font-size: 56px; color: var(--orange); margin-top: 12px; }
-.title { text-align: center; font-size: 44px; font-weight: 900; color: var(--orange); margin: 0; letter-spacing: 2px; }
+.title { text-align: center; font-size: 34px; font-weight: 900; color: var(--orange); margin: 0; letter-spacing: 2px; }
 .sub { text-align: center; color: var(--gray); margin-bottom: 24px; }
 .room-name { color: var(--orange); font-size: 30px; font-weight: 900; }
 .code { font-size: 26px; font-weight: 700; letter-spacing: 4px; margin-bottom: 10px; }
