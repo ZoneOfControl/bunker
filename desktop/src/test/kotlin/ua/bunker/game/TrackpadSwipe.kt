@@ -34,7 +34,7 @@ class TrackpadSwipe {
 
     @Test fun longSwipeOpens() {
         setUp()
-        scrollSeries(10, 1.5f) // ~150dp угору
+        scrollSeries(20, 1.5f) // ~300dp угору (поріг 160dp)
         settle()
         assertEquals(1, count)
     }
@@ -42,6 +42,14 @@ class TrackpadSwipe {
     @Test fun shortSwipeReturns() {
         setUp()
         scrollSeries(3, 1f) // ~30dp — замало
+        settle()
+        assertEquals(0, count)
+    }
+
+    @Test fun halfwayThenBackReturns() {
+        setUp()
+        scrollSeries(10, 1.5f) // ~150dp — раніше вже відкрилося б
+        scrollSeries(10, -1.5f) // передумав — опускаємо
         settle()
         assertEquals(0, count)
     }
@@ -55,8 +63,8 @@ class TrackpadSwipe {
 
     @Test fun inertiaTailDoesNotOpenTwice() {
         setUp()
-        scrollSeries(10, 1.5f)
-        rule.mainClock.advanceTimeBy(130) // свайп спрацював
+        scrollSeries(20, 1.5f)
+        rule.mainClock.advanceTimeBy(160) // свайп спрацював
         scrollSeries(40, 1.5f)            // хвіст інерції без пауз
         settle()
         assertEquals(1, count)

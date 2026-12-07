@@ -368,17 +368,38 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                 header()
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                        item { tiles() }
-                        item { LogCard(g.log) }
+                    // Колонка руки не гортається: картка зменшується, щоб усе влазило по висоті,
+                    // і свайп двома пальцями не плутається з прокруткою
+                    val handColumn: @Composable (Player, (@Composable () -> Unit)?) -> Unit = { c, sw ->
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                            val opened = c.revealed.isNotEmpty()
+                            val chrome = ((if (opened) 290 else 210) + (if (sw != null) 50 else 0)).dp // заголовок, відкриті, підказка, крапки, відступи
+                            val card = ((maxHeight - chrome) / 1.36f).coerceIn(90.dp, 230.dp)
+                            key(c.id) { MyHand(c, g, titleOf(c), onReveal = { vm.reveal(c.id, it) }, onPlay = { playing = c }, onCollapse = null, switcher = sw, maxCard = card) }
+                        }
                     }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                        item { PhaseCard(vm, room, g, me, isHost) }
-                        item { catastrophe() }
-                        item { bunker() }
-                    }
-                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                        myChars.forEach { c -> item(key = "hand-" + c.id) { hand(c, null, null) } }
+                    if (myChars.size == 2) {
+                        // Двоє персонажів: руки по краях, усе інше посередині (гортається лише центр)
+                        handColumn(myChars[0], null)
+                        LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = gap) {
+                            item { tiles() }
+                            item { PhaseCard(vm, room, g, me, isHost) }
+                            item { catastrophe() }
+                            item { bunker() }
+                            item { LogCard(g.log) }
+                        }
+                        handColumn(myChars[1], null)
+                    } else {
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                            item { tiles() }
+                            item { LogCard(g.log) }
+                        }
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                            item { PhaseCard(vm, room, g, me, isHost) }
+                            item { catastrophe() }
+                            item { bunker() }
+                        }
+                        handFor?.let { handColumn(it, switcher) } // 3+ персонажів — перемикач
                     }
                 }
             }

@@ -74,6 +74,10 @@ class WindowShot {
         shot("special", 300, 360) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { SpecialHandCard(Specials.deck[1], 230.androidx_dp()) } } }
         shot("wide", 1440, 900) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r) } } }
         shot("end", 460, 1400) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { EndScreen(vm, r) } } }
+        // Двоє персонажів на Mac: руки по краях, нічого не гортається (вікно MacBook Air і маленьке)
+        val r2 = r.copy(players = r.players.map { if (it.id == "p1") it.copy(owner = "p0", name = "Олег · 2") else it })
+        shot("wide_two", 1190, 760) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r2) } } }
+        shot("wide_two_small", 1100, 620) { ShelterTheme { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.concrete()) { GameScreen(vm, r2) } } }
         vm.exiled = r.player("p3")
         val scene = ImageComposeScene(1440, 900, Density(1f)) { BunkerApp(vm) }
         scene.render(0); scene.render(2_000_000_000L)

@@ -145,6 +145,7 @@ fun MyHand(
     onPlay: () -> Unit,
     onCollapse: (() -> Unit)?,
     switcher: (@Composable () -> Unit)? = null,
+    maxCard: Dp = 230.dp, // ширина картки в каруселі; менше — щоб рука влазила по висоті
 ) {
     val allowed = if (g.phase == "reveal" && c.alive) Logic.allowedToReveal(c, g) else emptyList()
     val cards = c.shownCards()
@@ -178,7 +179,7 @@ fun MyHand(
                 if (firstAllowed >= 0 && (pages.getOrNull(pager.currentPage)?.first ?: "") !in allowed) pager.animateScrollToPage(firstAllowed)
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 8.dp)) {
-                val cw = min(maxWidth * 0.6f, 230.dp)
+                val cw = min(maxWidth * 0.6f, maxCard)
                 HorizontalPager(
                     pager, Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = (maxWidth - cw) / 2),
@@ -239,10 +240,10 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
         val t = rememberInfiniteTransition(label = "hint")
         t.animateFloat(0f, -8f, infiniteRepeatable(tween(700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "h").value
     } else 0f
+    // Зовнішня рамка стоїть на місці й ловить жести, рухається лише картка всередині:
+    // інакше піднята картка виїжджає з-під курсора і решта свайпу її не досягає
     Box(
         Modifier
-            .offset { IntOffset(0, (dy.value + if (dy.value == 0f) hint * density else 0f).roundToInt()) }
-            .graphicsLayer { alpha = 1f - (-dy.value / (threshold * 4)).coerceIn(0f, 0.7f) }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectVerticalDragGestures(
@@ -266,6 +267,7 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 val step = 10.dp.toPx()
+                val far = threshold * 2 // на тачпаді вдвічі довше: можна передумати й опустити картку
                 var settle: Job? = null
                 var cooldown = false // після відкриття: чекаємо, поки стихне інерція
                 var last = 0L
@@ -275,6 +277,7 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
                         if (e.type != PointerEventType.Scroll) continue
                         val d = e.changes.fold(Offset.Zero) { s, c -> s + c.scrollDelta }
                         if (d.y.absoluteValue <= d.x.absoluteValue) continue // горизонталь — каруселі
+                        if (d.y < 0 && dy.value == 0f) continue // прокрутка вгору — списку, не картці
                         e.changes.forEach { it.consume() }
                         val now = e.changes.first().uptimeMillis
                         val gap = now - last
@@ -283,8 +286,8 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
                         settle?.cancel()
                         scope.launch { dy.snapTo((dy.value - d.y * step).coerceIn(-threshold * 3, 0f)) }
                         settle = scope.launch {
-                            delay(120)
-                            if (dy.value < -threshold) {
+                            delay(150)
+                            if (dy.value < -far) {
                                 cooldown = true
                                 dy.animateTo(-threshold * 5, tween(200))
                                 swiped()
@@ -294,7 +297,13 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
                     }
                 }
             },
-    ) { content() }
+    ) {
+        Box(
+            Modifier
+                .offset { IntOffset(0, (dy.value + if (dy.value == 0f) hint * density else 0f).roundToInt()) }
+                .graphicsLayer { alpha = 1f - (-dy.value / (threshold * 4)).coerceIn(0f, 0.7f) },
+        ) { content() }
+    }
 }
 
 /**
