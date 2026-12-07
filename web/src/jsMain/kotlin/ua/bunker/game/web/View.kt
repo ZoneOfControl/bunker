@@ -149,7 +149,17 @@ object View {
 
     // ---------------- Гра ----------------
     /** Широкий екран: три колонки, рука завжди розгорнута. */
-    private fun wide() = window.innerWidth >= 1000
+    private fun landPhone() = window.innerWidth > window.innerHeight && window.innerHeight < 500
+    private fun wide() = window.innerWidth >= 1000 && !landPhone()
+    /** Середній екран (планшет вертикально, розкладений Fold): дві колонки, рука завжди розгорнута. */
+    private fun mid() = window.innerWidth >= 700 && !landPhone()
+    /** Замалий екран (обкладинка Flip). */
+    private fun tiny() = window.innerWidth < 320 || window.innerHeight < 320
+
+    private fun tinyNotice() = "<div class='center-screen tiny'><div style='font-size:36px'>📱</div>" +
+        "<h2 class='round' style='white-space:normal;text-align:center'>${tr("Open the phone to play", "Розкрий телефон, щоб грати", "Раскрой телефон, чтобы играть", "Klapp das Handy auf, um zu spielen", "Abre el teléfono para jugar", "Apri il telefono per giocare", "Abra o telefone para jogar")}</h2>" +
+        "<p class='meta' style='text-align:center'>${tr("This screen is too small for the game.", "На цьому екрані гра не вміщається.", "На этом экране игра не помещается.", "Auf diesem Bildschirm hat das Spiel keinen Platz.", "El juego no cabe en esta pantalla.", "Il gioco non entra in questo schermo.", "O jogo não cabe nesta tela.")}</p>" +
+        "<button class='text' data-a='exit'>${tr("Leave the game", "Вийти з гри", "Выйти из игры", "Spiel verlassen", "Salir de la partida", "Esci dalla partita", "Sair do jogo")}</button></div>"
 
     // Рука (карусель моїх закритих карток): сама розгортається, коли час відкривати, і згортається після відкриття
     private var handOpen = false
@@ -163,6 +173,7 @@ object View {
 
     private fun game(r: Room): String {
         val g = r.game ?: return ""
+        if (tiny()) return tinyNotice()
         if (App.classicLayout) return classicGame(r, g)
         val myChars = r.charsOf(App.myId)
         val need = if (g.phase == "reveal") myChars.filter { Logic.mustReveal(it, g) } else emptyList()
@@ -187,6 +198,14 @@ object View {
                 append("<div class='g-col'>")
                 myChars.forEach { append(hand(it, g, titleOf(it), collapsible = false, switcher = "")) }
                 append("</div></div>")
+            } else if (mid()) {
+                val tall = window.innerHeight >= 1000 // високий планшет: катастрофа й укриття — повністю
+                append("<div class='game mid'>$head")
+                append("<div class='g-col'>${phase(r, g)}${tiles(r, g, myChars)}")
+                append(if (tall) catastrophe(g) + bunkerBoard(g, owners(r), all = false) else worldRow(g))
+                append("$log</div><div class='g-col'>")
+                myChars.forEach { append(hand(it, g, titleOf(it), collapsible = false, switcher = "")) }
+                append("</div></div>")
             } else {
                 append("<div class='game'>$head${phase(r, g)}${tiles(r, g, myChars)}")
                 myChars.forEach { append(strip(it, g, titleOf(it))) }
@@ -198,7 +217,7 @@ object View {
                     val sw = if (myChars.size > 1) "<div class='fchips'>" + myChars.joinToString("") {
                         "<button class='fchip${if (it.id == hc.id) " on" else ""}' data-a='hand-char:${it.id}'>${esc(it.name)}</button>"
                     } + "</div>" else ""
-                    append("<div class='hand-dim' data-a='hand-close'></div><div class='hand-sheet'>${hand(hc, g, titleOf(hc), collapsible = true, switcher = sw)}</div>")
+                    append("<div class='hand-dim' data-a='hand-close'></div><div class='hand-sheet${if (landPhone()) " side" else ""}'>${hand(hc, g, titleOf(hc), collapsible = true, switcher = sw)}</div>")
                 }
             }
         }
@@ -219,7 +238,7 @@ object View {
 
         append("<section class='g-phase'>${phase(r, g)}</section>")
         append("<section class='g-info'>")
-        append(details("d-cat", g.round == 1, "☢ ${esc(g.catastrophe)}", "<p>${esc(g.catastropheText)}</p>"))
+        append(details("d-cat", g.round == 1, "☢ ${esc(g.catastropheTitle)}", "<p>${esc(g.catastropheDescription)}</p>"))
         append(details("d-bunker", true, "${tr("🏠 Shelter", "🏠 Укриття", "🏠 Укрытие", "🏠 Unterschlupf", "🏠 Refugio", "🏠 Rifugio", "🏠 Abrigo")}", "<p>${multi(bunkerText(g, owners = owners(r)))}</p>"))
         append("</section>")
 

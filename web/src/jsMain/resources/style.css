@@ -101,6 +101,9 @@ details.card[open] summary::after { content: " ▲"; }
 .game.wide { display: grid; max-width: 1600px; padding: 12px 16px; gap: 10px 16px; align-items: start;
   grid-template-columns: 1fr 1fr 1fr; }
 .game.wide .g-head { grid-column: 1 / -1; }
+.game.mid { display: grid; max-width: 1000px; padding: 12px; gap: 10px 12px; align-items: start; grid-template-columns: 1fr 1fr; }
+.game.mid .g-head { grid-column: 1 / -1; }
+.game.mid .g-col:last-child { position: sticky; top: 8px; }
 .g-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .g-head { gap: 8px; }
 .round { color: var(--orange); font-size: calc(21px * var(--fs, 1)); text-transform: uppercase; margin: 0; letter-spacing: 1px; white-space: nowrap; }
@@ -183,6 +186,11 @@ details.card[open] summary::after { content: " ▲"; }
 .hand-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom));
   max-width: 640px; margin: 0 auto; animation: slide-up .25s ease-out; }
 .hand-sheet .hand { max-height: calc(100vh - 24px); overflow-y: auto; }
+/* Телефон горизонтально: рука справа на пів екрана */
+.hand-sheet.side { left: auto; top: 0; width: 50%; max-width: none; margin: 0; display: flex; align-items: center;
+  padding: 6px calc(6px + env(safe-area-inset-right)) 6px 6px; animation: slide-left .25s ease-out; }
+.hand-sheet.side .hand { width: 100%; max-height: calc(100vh - 12px); }
+@keyframes slide-left { from { transform: translateX(100%); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes slide-up { from { transform: translateY(100%); } }
 button.tri { width: 40px; height: 40px; padding: 0; background: transparent; position: relative; }

@@ -488,7 +488,8 @@ fun GameScreen(vm: GameViewModel, room: Room) {
         if (needKey != null && !classic) { handOpen = true; handAuto = true; handChar = needReveal.first().id }
         else if (handAuto) { handOpen = false; handAuto = false }
     }
-    PlatformBack { if (handOpen && !classic) handOpen = false else confirmExit = true }
+    var handInline by remember { mutableStateOf(false) } // рука завжди на екрані (планшет, Mac) — «Назад» її не ховає
+    PlatformBack { if (handOpen && !classic && !handInline) handOpen = false else confirmExit = true }
     val handFor = myChars.firstOrNull { it.id == handChar } ?: myChars.firstOrNull()
     val switcherUi: @Composable () -> Unit = {
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -504,10 +505,14 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     }
     val gap = Arrangement.spacedBy(10.dp)
 
-    if (classic) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    if (maxWidth < 320.dp || maxHeight < 320.dp) {
+        // Зовнішній екран розкладачки (Flip) — гра не влазить
+        TinyScreenNotice { confirmExit = true }
+    } else if (classic) {
         ClassicGameBody(
             vm, room, g, me, isHost, header,
-            catastrophe = { ClassicInfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) },
+            catastrophe = { ClassicInfoCard("☢ ${g.catastropheTitle}", g.catastropheDescription, startOpen = g.round == 1) },
             bunker = {
                 ClassicInfoCard(tr("🏠 Shelter", "🏠 Укриття", "🏠 Укрытие", "🏠 Unterschlupf", "🏠 Refugio", "🏠 Rifugio", "🏠 Abrigo"), bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else tr(", took it into exile", ", забрав у вигнання", ", забрал в изгнание", ", mit in die Verbannung genommen", ", se la llevó al destierro", ", l'ha portata in esilio", ", levou para o exílio") }), startOpen = true)
             },
@@ -516,7 +521,9 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p)) { askVote(p) } },
         )
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth >= 1000.dp) {
+        val landPhone = maxWidth > maxHeight && maxHeight < 500.dp
+        if (maxWidth >= 1000.dp && !landPhone) {
+            SideEffect { handInline = true }
             // Широкий екран (Mac на весь екран): гравці | хід гри | мої картки
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 header()
@@ -557,7 +564,32 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                     }
                 }
             }
+        } else if (maxWidth >= 700.dp && !landPhone) {
+            // Середній екран (планшет вертикально, розкладений Fold): усе інше | рука завжди відкрита
+            SideEffect { handInline = true }
+            val tall = maxHeight >= 1000.dp // високий планшет: місця вистачає, катастрофа й укриття — повністю
+            Column(Modifier.fillMaxSize().padding(12.dp)) {
+                header()
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
+                        item { PhaseCard(vm, room, g, me, isHost) }
+                        item { tiles() }
+                        if (tall) { item { catastrophe() }; item { bunker() } } else item { CompactWorldRow(g) { bunker() } }
+                        item { LogCard(room.logLines()) }
+                    }
+                    handFor?.let { c ->
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+                            val chrome = ((if (c.revealed.isNotEmpty()) 290 else 210) + (if (switcher != null) 50 else 0)).dp
+                            val card = ((maxHeight - chrome) / 1.36f).coerceIn(90.dp, 230.dp)
+                            key(c.id) { MyHand(c, g, titleOf(c), onReveal = { reveal(c, it) }, onPlay = { playing = c }, onCollapse = null, switcher = switcher, maxCard = card) }
+                        }
+                    }
+                }
+            }
         } else {
+            val handH = maxHeight
+            SideEffect { handInline = false }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = gap) {
                 item { header() }
                 item { PhaseCard(vm, room, g, me, isHost) }
@@ -577,13 +609,28 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                     interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
                 ) { handOpen = false })
             }
-            androidx.compose.animation.AnimatedVisibility(
+            if (landPhone) {
+                // Телефон горизонтально: рука виїжджає справа на пів екрана, ліворуч видно гру
+                androidx.compose.animation.AnimatedVisibility(
+                    handOpen && handFor != null, Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f),
+                    enter = androidx.compose.animation.slideInHorizontally { it }, exit = androidx.compose.animation.slideOutHorizontally { it },
+                ) {
+                    Box(Modifier.fillMaxSize().padding(6.dp), contentAlignment = Alignment.Center) {
+                        handFor?.let { c ->
+                            val chrome = ((if (c.revealed.isNotEmpty()) 270 else 200) + (if (switcher != null) 50 else 0)).dp
+                            val card = ((handH - chrome) / 1.36f).coerceIn(70.dp, 230.dp)
+                            key(c.id) { MyHand(c, g, titleOf(c), onReveal = { reveal(c, it) }, onPlay = { playing = c }, onCollapse = { handOpen = false; handAuto = false }, switcher = switcher, maxCard = card) }
+                        }
+                    }
+                }
+            } else androidx.compose.animation.AnimatedVisibility(
                 handOpen && handFor != null, Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 enter = androidx.compose.animation.slideInVertically { it }, exit = androidx.compose.animation.slideOutVertically { it },
             ) {
                 Box(Modifier.padding(8.dp)) { handFor?.let { hand(it, { handOpen = false; handAuto = false }, switcher) } }
             }
         }
+    }
     }
 
     confirmReveal?.let { (c, key) ->
@@ -1111,7 +1158,7 @@ fun ClassicGameBody(
     val gap = Arrangement.spacedBy(10.dp)
     val playersTitle: @Composable () -> Unit = { Text(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
     val log: @Composable () -> Unit = {
-        if (g.log.isNotEmpty()) ClassicInfoCard(tr("📜 Game log", "📜 Хід гри", "📜 Ход игры", "📜 Spielverlauf", "📜 Desarrollo de la partida", "📜 Andamento della partita", "📜 Andamento do jogo"), g.log.reversed().joinToString("\n"), startOpen = false)
+        if (g.log.isNotEmpty()) ClassicInfoCard(tr("📜 Game log", "📜 Хід гри", "📜 Ход игры", "📜 Spielverlauf", "📜 Desarrollo de la partida", "📜 Andamento della partita", "📜 Andamento do jogo"), room.logLines().reversed().joinToString("\n"), startOpen = false)
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 1000.dp) {
@@ -1299,5 +1346,23 @@ fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted:
                 }
             }
         }
+    }
+}
+
+/** Замалий екран (обкладинка Flip): просимо розкрити телефон. */
+@Composable
+fun TinyScreenNotice(onExit: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("📱", fontSize = 36.sp)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            tr("Open the phone to play", "Розкрий телефон, щоб грати", "Раскрой телефон, чтобы играть", "Klapp das Handy auf, um zu spielen", "Abre el teléfono para jugar", "Apri il telefono per giocare", "Abra o telefone para jogar"),
+            color = Orange, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center,
+        )
+        Text(
+            tr("This screen is too small for the game.", "На цьому екрані гра не вміщається.", "На этом экране игра не помещается.", "Auf diesem Bildschirm hat das Spiel keinen Platz.", "El juego no cabe en esta pantalla.", "Il gioco non entra in questo schermo.", "O jogo não cabe nesta tela."),
+            color = Pal.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
+        )
+        TextButton(onExit, Modifier.padding(top = 8.dp)) { Text(tr("Leave the game", "Вийти з гри", "Выйти из игры", "Spiel verlassen", "Salir de la partida", "Esci dalla partita", "Sair do jogo")) }
     }
 }
