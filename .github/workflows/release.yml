@@ -39,7 +39,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Відновити ключ підпису
         env:
@@ -55,7 +55,18 @@ jobs:
           BUNKER_KEY_PASSWORD: ${{ secrets.BUNKER_KEY_PASSWORD }}
           BUNKER_KEY_ALIAS: bunker
           BUNKER_SERVER: ${{ secrets.BUNKER_SERVER }}
-        run: gradle :app:assembleRelease -PbunkerServer="$BUNKER_SERVER" --no-daemon
+        run: |
+          gradle :app:assembleRelease -PbunkerServer="$BUNKER_SERVER" --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-release.apk"
+          # Окремо — файл .aab для Google Play (без оновлення через APK)
+          gradle :app:bundleRelease -PbunkerServer="$BUNKER_SERVER" -Pplay=true --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/Ukryttia-17.aab"
+
+      - name: Файл для Google Play (.aab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: google-play-aab
+          path: ${{ runner.temp }}/Ukryttia-17.aab
 
       - name: Оновити update/
         env:
@@ -63,7 +74,7 @@ jobs:
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
           name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk update/Bunker.apk
+          cp "$RUNNER_TEMP/app-release.apk" update/Bunker.apk
           jq --argjson c "$code" --arg n "$name" --arg notes "$NOTES" \
              '.versionCode=$c | .versionName=$n | (if $notes != "" then .notes=$notes else . end)' \
              update/version.json > "$RUNNER_TEMP/v.json" && mv "$RUNNER_TEMP/v.json" update/version.json
@@ -92,7 +103,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Зібрати застосунок
         env:
@@ -142,7 +153,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Зібрати сайт
         env:

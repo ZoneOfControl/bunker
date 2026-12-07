@@ -43,7 +43,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     private var updateDismissed = false
 
     fun checkUpdate() {
-        if (update != null || updateDismissed) return
+        if (!pf.selfUpdate || update != null || updateDismissed) return
         viewModelScope.launch { try { update = UpdateCheck.check(pf) } catch (_: Exception) { } }
     }
 

@@ -7,16 +7,21 @@ plugins {
 // Адресу Firebase можна "вшити" в APK: ./gradlew assembleRelease -PbunkerServer=https://...
 val defaultServer = (project.findProperty("bunkerServer") as String?) ?: ""
 
+// Збірка для Google Play: ./gradlew bundleRelease -Pplay=true
+// У ній немає оновлення через APK — Play оновлює гру сам (правило Google Play).
+val playBuild = (project.findProperty("play") as String?) == "true"
+
 android {
     namespace = "ua.bunker.game"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "ua.bunker.game"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 19
-        versionName = "1.19"
+        targetSdk = 36
+        versionCode = 20
+        versionName = "1.20"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
+        buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
     }
     signingConfigs {
         // Паролі не зберігаються в коді: беруться зі змінних середовища

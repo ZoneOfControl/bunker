@@ -33,6 +33,9 @@ interface Platform {
     /** Коротка вібрація події. */
     fun vibrate(s: Sound) {}
 
+    /** Чи шукати оновлення самостійно (у версії з Google Play — ні, оновлює Play). */
+    val selfUpdate: Boolean get() = true
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }
