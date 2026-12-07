@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.15",
+  "versionCode": 16,
+  "versionName": "1.16",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Виправлено виліт при свайпі картки вгору, коли граєш двома персонажами. Новий компактний екран гри: карусель карток, плитки гравців і досьє.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
