@@ -5,7 +5,11 @@ import kotlin.random.Random
 /** Що треба обрати, щоб зіграти картку. */
 enum class Need { NONE, TARGET, TARGET_KEEP, TARGET_PART, CATEGORY, BUNKER }
 
-data class SpecialCard(val id: String, val title: String, val text: String, val need: Need = Need.NONE)
+/** Картка «Особливі умови». [ukTitle]/[ukText] — українською; [title]/[text] — поточною мовою. */
+data class SpecialCard(val id: String, val ukTitle: String, val ukText: String, val need: Need = Need.NONE) {
+    val title: String get() = DeckText.current.specials[id]?.first ?: ukTitle
+    val text: String get() = DeckText.current.specials[id]?.second ?: ukText
+}
 
 /** Вибір гравця при розіграші. [drawn] — картки, витягнуті з колоди заздалегідь (для «Більше подробиць»). */
 data class SpecialArgs(
@@ -111,7 +115,7 @@ object Specials {
             "interrogation" -> others.filter { it.closedKeys("fact").isNotEmpty() }
             "slander" -> others.filter { it.alive }
             "redirect" -> others.filter { it.alive && it.id in g.candidates }
-            "fertility" -> room.players.filter { p -> p.openKeys("bio").any { "безплідн" in p.cards[it]!! } }
+            "fertility" -> room.players.filter { p -> p.openKeys("bio").any { Bio.parse(p.cards[it])?.sterile == true } }
             "swap_bio", "swap_fact", "swap_health", "swap_prof" -> if (me.openKeys(cat!!).isEmpty()) emptyList() else others.filter { it.openKeys(cat).isNotEmpty() }
             "swap_bag_all" -> others.filter { it.openKeys("bag").isNotEmpty() || me.openKeys("bag").isNotEmpty() }
             "more_details", "discrimination" -> others
@@ -126,14 +130,21 @@ object Specials {
         return (main + extra).filter { it.first !in g.bunkerRemoved }
     }
 
-    /** Ще не роздані значення з колоди категорії. */
+    /** Ще не роздані картки категорії (коди). */
     fun unused(room: Room, cat: String): List<String> {
         val used = room.players.flatMap { p -> p.cards.filterKeys { baseKey(it) == cat }.values }.toSet()
-        val all = when (cat) {
-            "prof" -> Cards.professions; "fact" -> Cards.facts; "bag" -> Cards.baggage; "hobby" -> Cards.hobbies
-            else -> emptyList()
+        val size = when (cat) {
+            "prof" -> Cards.professions.size; "fact" -> Cards.facts.size; "bag" -> Cards.baggage.size; "hobby" -> Cards.hobbies.size
+            else -> 0
         }
+        val all = (0 until size).map { Code.card(cat, it) }
         return all.filter { it !in used }.ifEmpty { all }
+    }
+
+    /** Картки укриття, яких ще немає в грі (коди). */
+    fun unusedBunker(g: Game): List<String> {
+        val used = g.bunkerCards.toSet() + g.bunkerExtra.values
+        return Cards.bunkerFeatures.indices.map { Code.card("bf", it) }.filter { it !in used }
     }
 
     fun drawFacts(room: Room, rnd: Random = Random.Default) = unused(room, "fact").shuffled(rnd).take(2)
@@ -142,74 +153,75 @@ object Specials {
     fun votersAgainst(me: Player, g: Game): List<String> =
         (if (g.phase == "vote") g.votes else g.lastVotes).filterValues { it == me.id }.keys.toList()
 
-    fun setAge(bio: String, age: Int) = bio.replace(Regex("\\d+ (рік|роки|років)"), "$age ${Cards.years(age)}")
+    /** Змінити біологію (код або старий текст) і повернути як код. */
+    fun editBio(bio: String, f: (Bio) -> Bio): String = Bio.parse(bio)?.let { Code.bio(f(it)) } ?: bio
 
-    fun setGender(bio: String, male: Boolean): String {
-        var b = bio.replaceFirst(Regex("^(Чоловік|Жінка)"), if (male) "Чоловік" else "Жінка")
-        b = if (male) b.replace("безплідна", "безплідний").replace("вагітна", "вагітний")
-        else b.replace("безплідний", "безплідна").replace("вагітний", "вагітна")
-        return b
-    }
+    fun setAge(bio: String, age: Int) = editBio(bio) { it.copy(age = age) }
+    fun setGender(bio: String, male: Boolean) = editBio(bio) { it.copy(male = male) }
 
     /**
-     * Розіграти картку персонажа [charId]. Повертає PATCH для Firebase або текст помилки.
+     * Розіграти картку персонажа [charId]. Повертає PATCH для Firebase або текст помилки (мовою гравця).
      */
     fun play(room: Room, charId: String, args: SpecialArgs, rnd: Random = Random.Default): SpecialResult {
         fun fail(msg: String) = SpecialResult(null, msg)
-        if (room.status != "game") return fail("Картку можна зіграти лише під час гри")
-        val g = room.game ?: return fail("Гра ще не почалась")
-        val me = room.player(charId) ?: return fail("Персонажа не знайдено")
-        if (me.specialUsed) return fail("Ти вже зіграв свою картку")
-        val own = card(me.special) ?: return fail("У тебе немає картки особливих умов")
-        val c = effective(own.id, g) ?: return fail("Ще ніхто не зіграв картку — нема що повторювати")
+        val chooseBunker = { tr("Choose a shelter card", "Обери картку укриття", "Выбери карту убежища", "Wähle eine Bunkerkarte", "Elige una carta de refugio", "Scegli una carta rifugio", "Escolha uma carta de abrigo") }
+        val bunkerClosed = { tr("That shelter card is hidden or removed", "Ця картка укриття закрита або вилучена", "Эта карта убежища закрыта или убрана", "Diese Bunkerkarte ist verdeckt oder entfernt", "Esa carta de refugio está oculta o eliminada", "Questa carta rifugio è coperta o eliminata", "Essa carta de abrigo está oculta ou foi tirada") }
+        val noVoters = { tr("Nobody voted against you right now", "Зараз ніхто не голосував проти тебе", "Сейчас никто не голосовал против тебя", "Gerade hat niemand gegen dich gestimmt", "Ahora mismo nadie ha votado contra ti", "In questo momento nessuno ha votato contro di te", "Agora ninguém votou contra você") }
+        val badAge = { tr("Couldn't read the age", "Не вдалося прочитати вік", "Не удалось прочитать возраст", "Alter konnte nicht gelesen werden", "No se pudo leer la edad", "Impossibile leggere l'età", "Não foi possível ler a idade") }
+        if (room.status != "game") return fail(tr("You can only play a card during the game", "Картку можна зіграти лише під час гри", "Карту можно сыграть только во время игры", "Karten kann man nur während des Spiels spielen", "Solo puedes jugar una carta durante la partida", "Puoi giocare una carta solo durante la partita", "Só dá para jogar uma carta durante o jogo"))
+        val g = room.game ?: return fail(tr("The game hasn't started yet", "Гра ще не почалась", "Игра ещё не началась", "Das Spiel hat noch nicht begonnen", "La partida aún no ha empezado", "La partita non è ancora iniziata", "O jogo ainda não começou"))
+        val me = room.player(charId) ?: return fail(tr("Character not found", "Персонажа не знайдено", "Персонаж не найден", "Figur nicht gefunden", "Personaje no encontrado", "Personaggio non trovato", "Personagem não encontrado"))
+        if (me.specialUsed) return fail(tr("You've already played your card", "Ти вже зіграв свою картку", "Ты уже сыграл свою карту", "Du hast deine Karte schon gespielt", "Ya has jugado tu carta", "Hai già giocato la tua carta", "Você já jogou sua carta"))
+        val own = card(me.special) ?: return fail(tr("You don't have a special conditions card", "У тебе немає картки особливих умов", "У тебя нет карты особых условий", "Du hast keine Sonderbedingungskarte", "No tienes carta de condiciones especiales", "Non hai una carta condizioni speciali", "Você não tem carta de condições especiais"))
+        val c = effective(own.id, g) ?: return fail(tr("Nobody has played a card yet — nothing to repeat", "Ще ніхто не зіграв картку — нема що повторювати", "Ещё никто не сыграл карту — нечего повторять", "Noch hat niemand eine Karte gespielt — nichts zu wiederholen", "Nadie ha jugado aún una carta: no hay nada que repetir", "Nessuno ha ancora giocato una carta: niente da ripetere", "Ninguém jogou uma carta ainda — não há o que repetir"))
         val target = args.target?.let { room.player(it) }
         if (c.need in setOf(Need.TARGET, Need.TARGET_KEEP, Need.TARGET_PART)) {
-            if (target == null) return fail("Обери гравця")
-            if (target.id !in targets(c.id, me, room).map { it.id }) return fail("Цього гравця не можна обрати для цієї картки")
+            if (target == null) return fail(tr("Choose a player", "Обери гравця", "Выбери игрока", "Wähle einen Spieler", "Elige a un jugador", "Scegli un giocatore", "Escolha um jogador"))
+            if (target.id !in targets(c.id, me, room).map { it.id }) return fail(tr("You can't choose this player for this card", "Цього гравця не можна обрати для цієї картки", "Этого игрока нельзя выбрать для этой карты", "Diesen Spieler kannst du für diese Karte nicht wählen", "No puedes elegir a este jugador para esta carta", "Non puoi scegliere questo giocatore per questa carta", "Não dá para escolher esse jogador para esta carta"))
         }
 
         val ed = Ed(room)
-        var what = ""
-        fun name(id: String) = room.player(id)?.name ?: "?"
+        // аргументи для запису в журналі (див. LogText.special)
+        var what: List<Any?> = emptyList()
 
         when (c.id) {
             "sex_last" -> {
-                if (me.alive) return fail("Цю картку можна зіграти, лише ставши вигнанцем")
-                val k = me.cards.keys.filter { baseKey(it) == "health" }.minOrNull() ?: return fail("У тебе немає картки здоров'я")
+                if (me.alive) return fail(tr("You can only play this card after being exiled", "Цю картку можна зіграти, лише ставши вигнанцем", "Эту карту можно сыграть, только став изгнанником", "Diese Karte kannst du erst nach deiner Verbannung spielen", "Solo puedes jugar esta carta tras ser desterrado", "Puoi giocare questa carta solo dopo essere stato esiliato", "Só dá para jogar esta carta depois de ser exilado"))
+                val k = me.cards.keys.filter { baseKey(it) == "health" }.minOrNull() ?: return fail(tr("You don't have a health card", "У тебе немає картки здоров'я", "У тебя нет карты здоровья", "Du hast keine Gesundheitskarte", "No tienes carta de salud", "Non hai una carta salute", "Você não tem carta de saúde"))
                 ed.give(me.id, k, target!!.id)
-                what = "віддає своє здоров'я гравцю ${target.name}"
+                what = listOf(target.id)
             }
-            "pills" -> { ed.remove(target!!.id, target.openKeys("health").first()); what = "вилучає здоров'я в ${target.name}" }
+            "pills" -> { ed.remove(target!!.id, target.openKeys("health").first()); what = listOf(target.id) }
             "expired_pills" -> {
                 ed.remove(target!!.id, target.openKeys("health").first())
                 val f = unused(room, "fact").random(rnd)
                 ed.add(target.id, "fact", f)
-                what = "вилучає здоров'я в ${target.name}, а той отримує факт «$f»"
+                what = listOf(target.id, f)
             }
             "more_details" -> {
                 val drawn = args.drawn.takeIf { it.size == 2 } ?: drawFacts(room, rnd)
-                if (drawn.size < 2) return fail("У колоді не лишилось фактів")
+                if (drawn.size < 2) return fail(tr("There are no facts left in the deck", "У колоді не лишилось фактів", "В колоде не осталось фактов", "Im Stapel sind keine Fakten mehr", "No quedan hechos en el mazo", "Nel mazzo non ci sono più fatti", "Não sobrou nenhum fato no baralho"))
                 val keep = args.keep.coerceIn(0, 1)
                 ed.add(me.id, "fact", drawn[keep])
                 ed.add(target!!.id, "fact", drawn[1 - keep])
-                what = "бере факт «${drawn[keep]}», а ${target.name} отримує «${drawn[1 - keep]}»"
+                what = listOf(drawn[keep], target.id, drawn[1 - keep])
             }
             "other_prof" -> {
                 val pr = unused(room, "prof").random(rnd)
-                ed.add(me.id, "prof", pr); what = "отримує ще одну професію: $pr"
+                ed.add(me.id, "prof", pr); what = listOf(pr)
             }
-            "need_more" -> { ed.give(target!!.id, target.openKeys("bag").first(), me.id); what = "забирає багаж у ${target.name}" }
+            "need_more" -> { ed.give(target!!.id, target.openKeys("bag").first(), me.id); what = listOf(target.id) }
             "revenge" -> {
                 val voters = votersAgainst(me, g)
-                if (voters.isEmpty()) return fail("Зараз ніхто не голосував проти тебе")
+                if (voters.isEmpty()) return fail(noVoters())
                 var n = 0
                 voters.mapNotNull { room.player(it) }.forEach { v -> v.openKeys("bag").forEach { k -> ed.give(v.id, k, me.id); n++ } }
-                what = "забирає $n ${plural(n, "картку", "картки", "карток")} багажу в тих, хто голосував проти: ${voters.joinToString { name(it) }}"
+                what = listOf(n, voters.joinToString(","))
             }
             "swap_bio", "swap_fact", "swap_health", "swap_prof" -> {
                 val cat = targetCat(c.id)!!
                 ed.swap(me.id, me.openKeys(cat).first(), target!!.id, target.openKeys(cat).first())
-                what = "обмінюється картками «${categoryLabel(cat)}» з ${target.name}"
+                what = listOf(target.id)
             }
             "swap_bag_all" -> {
                 val mine = me.openKeys("bag").map { me.cards[it]!! }
@@ -218,164 +230,163 @@ object Specials {
                 target.openKeys("bag").forEach { ed.remove(target.id, it) }
                 theirs.forEach { ed.add(me.id, "bag", it) }
                 mine.forEach { ed.add(target.id, "bag", it) }
-                what = "обмінюється всім відкритим багажем з ${target.name}"
+                what = listOf(target.id)
             }
             "honest_fact", "honest_bag", "honest_hobby", "honest_health", "honest_bio" -> {
                 val cat = c.id.removePrefix("honest_")
                 val slots = room.alive.flatMap { p -> p.openKeys(cat).map { p.id to it } }
-                if (slots.size < 2) return fail("Відкритих карток «${categoryLabel(cat)}» замало, щоб перетасувати")
+                if (slots.size < 2) {
+                    val l = categoryLabel(cat)
+                    return fail(tr("Too few revealed «$l» cards to reshuffle", "Відкритих карток «$l» замало, щоб перетасувати", "Открытых карт «$l» слишком мало, чтобы перетасовать", "Zu wenige offene „$l“-Karten zum Mischen", "Hay muy pocas cartas de «$l» reveladas para barajar", "Troppe poche carte «$l» scoperte per rimescolare", "Poucas cartas de «$l» reveladas para embaralhar"))
+                }
                 val values = slots.map { (pid, k) -> room.player(pid)!!.cards[k]!! }.shuffled(rnd)
                 slots.forEachIndexed { i, (pid, k) -> ed.set(pid, k, values[i]) }
-                what = "перетасовує відкриті картки «${categoryLabel(cat)}» (${slots.size} шт.)"
+                what = listOf(slots.size)
             }
             "elixir" -> {
-                val age = Bio.parse(target!!.cards[target.openKeys("bio").first()])?.age ?: return fail("Не вдалося прочитати вік")
+                val age = Bio.parse(target!!.cards[target.openKeys("bio").first()])?.age ?: return fail(badAge())
                 me.cards.keys.filter { baseKey(it) == "bio" }.forEach { k -> ed.set(me.id, k, setAge(me.cards[k]!!, age)) }
-                what = "тепер має вік як у ${target.name}"
+                what = listOf(target.id)
             }
             "mistake" -> {
-                val bio = Bio.parse(target!!.cards[target.openKeys("bio").first()]) ?: return fail("Не вдалося прочитати біологію")
-                val part = args.part ?: return fail("Обери: вік чи стать")
+                val bio = Bio.parse(target!!.cards[target.openKeys("bio").first()]) ?: return fail(tr("Couldn't read the biology", "Не вдалося прочитати біологію", "Не удалось прочитать биологию", "Biologie konnte nicht gelesen werden", "No se pudo leer la biología", "Impossibile leggere la biologia", "Não foi possível ler a biologia"))
+                val part = args.part ?: return fail(tr("Choose: age or sex", "Обери: вік чи стать", "Выбери: возраст или пол", "Wähle: Alter oder Geschlecht", "Elige: edad o sexo", "Scegli: età o sesso", "Escolha: idade ou sexo"))
                 me.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
                     ed.set(me.id, k, if (part == "age") setAge(me.cards[k]!!, bio.age) else setGender(me.cards[k]!!, bio.male))
                 }
-                what = if (part == "age") "бере собі вік ${bio.age} (як у ${target.name})" else "бере собі стать як у ${target.name}"
+                what = listOf(if (part == "age") "age" else "sex", bio.age, target.id)
             }
             "fake_diploma" -> {
                 val pr = unused(room, "prof").random(rnd)
                 ed.set(target!!.id, target.openKeys("prof").first(), pr)
-                what = "замінює професію ${target.name} на «$pr»"
+                what = listOf(target.id, pr)
             }
             "first_found" -> {
-                val key = args.bunker ?: return fail("Обери картку укриття")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
-                if (g.bunkerOwner.containsKey(key)) return fail("Цю картку вже хтось привласнив")
+                val key = args.bunker ?: return fail(chooseBunker())
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail(bunkerClosed())
+                if (g.bunkerOwner.containsKey(key)) return fail(tr("Someone has already claimed this card", "Цю картку вже хтось привласнив", "Эту карту уже кто-то присвоил", "Diese Karte hat sich schon jemand angeeignet", "Alguien ya se ha quedado esta carta", "Qualcuno si è già appropriato di questa carta", "Alguém já ficou com essa carta"))
                 ed.p["game/bunkerOwner/$key"] = me.id
-                what = "привласнює картку укриття «$text»"
+                what = listOf(text)
             }
             "explored" -> {
-                val key = args.bunker ?: return fail("Обери картку укриття")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
-                val used = g.bunkerCards.toSet() + g.bunkerExtra.values
-                val fresh = Cards.bunkerFeatures.filter { it !in used }.shuffled(rnd).take(2)
+                val key = args.bunker ?: return fail(chooseBunker())
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail(bunkerClosed())
+                val fresh = unusedBunker(g).shuffled(rnd).take(2)
                 ed.p["game/bunkerRemoved/$key"] = true
                 var n = g.bunkerExtra.size
                 fresh.forEach { ed.p["game/bunkerExtra/x${n++}"] = it }
-                what = "вилучає «$text» і відкриває: ${fresh.joinToString()}"
+                what = listOf(text, fresh.joinToString(","))
             }
             "precise" -> {
-                val cat = args.cat?.takeIf { k -> CATEGORIES.any { it.first == k } } ?: return fail("Обери тип карток")
+                val cat = args.cat?.takeIf { k -> k in CATEGORY_KEYS } ?: return fail(tr("Choose a card type", "Обери тип карток", "Выбери тип карт", "Wähle einen Kartentyp", "Elige un tipo de carta", "Scegli un tipo di carta", "Escolha um tipo de carta"))
                 ed.p["game/forced"] = mapOf("cat" to cat, "round" to g.round)
-                what = "до кінця раунду всі відкривають «${categoryLabel(cat)}», якщо вона ще закрита"
+                what = listOf(cat)
             }
-            "silence" -> { ed.p["game/silence"] = g.round; what = "до голосування в цьому раунді всі мовчать — лише жести й пантоміма" }
+            "silence" -> { ed.p["game/silence"] = g.round }
             "kompromat" -> {
                 ed.mod("mul", me.id, target!!.id, g.round, -1)
                 ed.mod("ignore", me.id, me.id, g.round, -1)
-                what = "у цьому раунді голоси проти ${target.name} множаться на два, а власний голос не враховується"
+                what = listOf(target.id)
             }
-            "friends" -> { ed.mod("friend", target!!.id, me.id, g.round, -1); what = "${target.name} до кінця раунду не голосує проти нього" }
-            "discrimination" -> { ed.mod("ignore", target!!.id, target.id, g.round, g.voteNo); what = "голос ${target.name} не враховується в цьому голосуванні" }
-            "loud" -> { ed.mod("loud", me.id, me.id, g.round, g.voteNo); what = "його голос рахується як два в цьому голосуванні" }
+            "friends" -> { ed.mod("friend", target!!.id, me.id, g.round, -1); what = listOf(target.id) }
+            "discrimination" -> { ed.mod("ignore", target!!.id, target.id, g.round, g.voteNo); what = listOf(target.id) }
+            "loud" -> { ed.mod("loud", me.id, me.id, g.round, g.voteNo) }
             "black_mark" -> {
                 val voters = votersAgainst(me, g)
-                if (voters.isEmpty()) return fail("Зараз ніхто не голосував проти тебе")
+                if (voters.isEmpty()) return fail(noVoters())
                 voters.forEach { ed.p["game/extra/$it"] = (g.extra[it] ?: 0) + 1 }
-                what = "${voters.joinToString { name(it) }} отримують +1 голос проти себе в наступному голосуванні"
+                what = listOf(voters.joinToString(","))
             }
             "immaculate" -> {
                 ed.p["game/miracle"] = target!!.id
                 target.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
-                    val b = target.cards[k]!!
-                    if ("вагітн" !in b) ed.set(target.id, k, b + if (b.startsWith("Чоловік")) ", вагітний" else ", вагітна")
+                    ed.set(target.id, k, editBio(target.cards[k]!!) { it.copy(pregnant = true) })
                 }
-                what = "${target.name} виявляється вагітним — завдання з продовженням роду вирішено"
+                what = listOf(target.id)
             }
-            "therapy" -> { ed.remove(target!!.id, target.openKeys("phobia").first()); what = "вилучає фобію в ${target.name}" }
+            "therapy" -> { ed.remove(target!!.id, target.openKeys("phobia").first()); what = listOf(target.id) }
             "spread_panic" -> {
                 val k = me.openKeys("phobia").first()
                 val v = me.cards[k]!!
                 ed.give(me.id, k, target!!.id)
-                what = "передає свою фобію «$v» гравцю ${target.name}"
+                what = listOf(v, target.id)
             }
             "hidden_stash" -> {
                 val b = unused(room, "bag").shuffled(rnd).take(2)
                 b.forEach { ed.add(me.id, "bag", it) }
-                what = "знаходить схованку: ${b.joinToString()}"
+                what = listOf(b.joinToString(","))
             }
             "second_hobby" -> {
                 val h = unused(room, "hobby").random(rnd)
-                ed.add(me.id, "hobby", h); what = "отримує ще одне хобі: $h"
+                ed.add(me.id, "hobby", h); what = listOf(h)
             }
             "medical_check", "interrogation" -> {
                 val cat = if (c.id == "medical_check") "health" else "fact"
                 target!!.closedKeys(cat).forEach { ed.reveal(target.id, it) }
-                what = "змушує ${target.name} відкрити «${categoryLabel(cat)}»"
+                what = listOf(target.id)
             }
             "confession" -> {
                 val slots = room.alive.flatMap { p -> p.closedKeys("fact").map { p.id to it } }
-                if (slots.isEmpty()) return fail("Усі факти вже відкриті")
+                if (slots.isEmpty()) return fail(tr("All facts are already revealed", "Усі факти вже відкриті", "Все факты уже открыты", "Alle Fakten sind schon aufgedeckt", "Todos los hechos ya están revelados", "Tutti i fatti sono già scoperti", "Todos os fatos já foram revelados"))
                 slots.forEach { (pid, k) -> ed.reveal(pid, k) }
-                what = "усі відкривають свої факти"
             }
-            "amnesia" -> { ed.remove(target!!.id, target.openKeys("fact").first()); what = "вилучає факт у ${target.name}" }
-            "immunity" -> { ed.mod("immune", me.id, me.id, g.round, g.voteNo); what = "голоси проти нього в цьому голосуванні не враховуються" }
+            "amnesia" -> { ed.remove(target!!.id, target.openKeys("fact").first()); what = listOf(target.id) }
+            "immunity" -> { ed.mod("immune", me.id, me.id, g.round, g.voteNo) }
             "slander" -> {
                 ed.p["game/extra/${target!!.id}"] = (g.extra[target.id] ?: 0) + 1
-                what = "${target.name} отримує +1 голос проти себе в наступному голосуванні"
+                what = listOf(target.id)
             }
             "redirect" -> {
                 ed.mod("redirect", me.id, target!!.id, g.round, g.voteNo)
-                what = "у цьому голосуванні всі голоси проти нього переходять на ${target.name}"
+                what = listOf(target.id)
             }
             "rejuvenation", "old_age" -> {
                 val who = if (c.id == "rejuvenation") me else target!!
                 var newAge = 0
                 who.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
-                    val age = Bio.parse(who.cards[k])?.age ?: return fail("Не вдалося прочитати вік")
+                    val age = Bio.parse(who.cards[k])?.age ?: return fail(badAge())
                     newAge = if (c.id == "rejuvenation") maxOf(18, age - 20) else minOf(99, age + 30)
                     ed.set(who.id, k, setAge(who.cards[k]!!, newAge))
                 }
-                what = if (who == me) "молодшає: тепер йому $newAge ${Cards.years(newAge)}" else "${who.name} старішає: тепер $newAge ${Cards.years(newAge)}"
+                what = if (c.id == "rejuvenation") listOf(newAge) else listOf(who.id, newAge)
             }
             "fertility" -> {
                 target!!.cards.keys.filter { baseKey(it) == "bio" }.forEach { k ->
-                    ed.set(target.id, k, target.cards[k]!!.replace(Regex(",\\s*безплідн(ий|а)"), ""))
+                    ed.set(target.id, k, editBio(target.cards[k]!!) { it.copy(sterile = false) })
                 }
-                what = "${target.name} більше не безплідний"
+                what = listOf(target.id)
             }
             "heal" -> {
+                val healthy = Code.health(0, null)
                 val keys = me.cards.keys.filter { baseKey(it) == "health" }.sorted()
-                if (keys.isEmpty()) ed.add(me.id, "health", "Ідеально здоровий")
+                if (keys.isEmpty()) ed.add(me.id, "health", healthy)
                 else {
-                    ed.set(me.id, keys.first(), "Ідеально здоровий"); ed.reveal(me.id, keys.first())
+                    ed.set(me.id, keys.first(), healthy); ed.reveal(me.id, keys.first())
                     keys.drop(1).forEach { ed.remove(me.id, it) }
                 }
-                what = "одужує: тепер ідеально здоровий"
             }
             "contagion" -> {
                 val v = me.cards[me.openKeys("health").first()]!!
                 val keys = target!!.cards.keys.filter { baseKey(it) == "health" }.sorted()
                 if (keys.isEmpty()) ed.add(target.id, "health", v)
                 else { ed.set(target.id, keys.first(), v); ed.reveal(target.id, keys.first()) }
-                what = "заражає ${target.name}: «$v»"
+                what = listOf(target.id, v)
             }
             "scouting" -> {
-                val used = g.bunkerCards.toSet() + g.bunkerExtra.values
-                val fresh = Cards.bunkerFeatures.filter { it !in used }.randomOrNull(rnd) ?: return fail("У колоді не лишилось карток укриття")
+                val fresh = unusedBunker(g).randomOrNull(rnd) ?: return fail(tr("There are no shelter cards left in the deck", "У колоді не лишилось карток укриття", "В колоде не осталось карт убежища", "Im Stapel sind keine Bunkerkarten mehr", "No quedan cartas de refugio en el mazo", "Nel mazzo non ci sono più carte rifugio", "Não sobrou nenhuma carta de abrigo no baralho"))
                 ed.p["game/bunkerExtra/x${g.bunkerExtra.size}"] = fresh
-                what = "відкриває картку укриття: $fresh"
+                what = listOf(fresh)
             }
             "sabotage" -> {
-                val key = args.bunker ?: return fail("Обери картку укриття")
-                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail("Ця картка укриття закрита або вилучена")
+                val key = args.bunker ?: return fail(chooseBunker())
+                val text = openBunker(g).firstOrNull { it.first == key }?.second ?: return fail(bunkerClosed())
                 ed.p["game/bunkerRemoved/$key"] = true
-                what = "вилучає картку укриття «$text»"
+                what = listOf(text)
             }
             "plan_b" -> {
                 when {
                     g.phase == "vote" -> {
-                        if (g.votes.isEmpty()) return fail("Ще ніхто не проголосував")
+                        if (g.votes.isEmpty()) return fail(tr("Nobody has voted yet", "Ще ніхто не проголосував", "Ещё никто не проголосовал", "Noch hat niemand abgestimmt", "Nadie ha votado todavía", "Nessuno ha ancora votato", "Ninguém votou ainda"))
                         ed.p["game/banned"] = g.votes
                         ed.p["game/votes"] = null
                     }
@@ -395,23 +406,16 @@ object Specials {
                         ed.p["game/undo"] = null
                         ed.p["game/ready"] = null
                     }
-                    else -> return fail("«План Б» можна зіграти під час голосування або одразу після вигнання")
+                    else -> return fail(tr("«Plan B» can be played during a vote or right after an exile", "«План Б» можна зіграти під час голосування або одразу після вигнання", "«План Б» можно сыграть во время голосования или сразу после изгнания", "„Plan B“ kann man während einer Abstimmung oder direkt nach einer Verbannung spielen", "«Plan B» se puede jugar durante una votación o justo después de un destierro", "«Piano B» si può giocare durante una votazione o subito dopo un esilio", "«Plano B» pode ser jogado durante uma votação ou logo após um exílio"))
                 }
-                what = "усі голосують знову, обираючи інших кандидатів"
             }
-            else -> return fail("Невідома картка")
+            else -> return fail(tr("Unknown card", "Невідома картка", "Неизвестная карта", "Unbekannte Karte", "Carta desconocida", "Carta sconosciuta", "Carta desconhecida"))
         }
 
         ed.p["players/${me.id}/specialUsed"] = true
         ed.p["game/lastSpecial"] = c.id
-        val via = if (own.id == "same_again") " (повторює «${c.title}»)" else ""
-        ed.p[pad4("game/log/e", g.log.size)] = "🃏 ${me.name} грає «${own.title}»$via: $what"
+        ed.p[pad4("game/log/e", g.log.size)] = LogText.entry("sp", me.id, own.id, c.id, *what.toTypedArray())
         return SpecialResult(ed.build(), null)
-    }
-
-    private fun plural(n: Int, one: String, few: String, many: String): String {
-        val m100 = n % 100; val m10 = n % 10
-        return when { m100 in 11..14 -> many; m10 == 1 -> one; m10 in 2..4 -> few; else -> many }
     }
 
     /** Накопичує зміни карток і будує один PATCH. */

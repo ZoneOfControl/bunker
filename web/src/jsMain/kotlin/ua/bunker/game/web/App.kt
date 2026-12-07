@@ -1,5 +1,6 @@
 package ua.bunker.game.web
 
+import ua.bunker.game.*
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.Job
@@ -62,6 +63,16 @@ object App {
     var busy = false
     var offline = false
     var soundOn = load("sound") != "off"
+
+    /** Мова гри: "" — як у браузері (якщо такої мови в грі немає — українська). */
+    var langCode = load(I18n.PREF_KEY) ?: ""
+    val browserLang: String get() = (window.navigator.language as String?) ?: ""
+    fun applyLang() {
+        I18n.lang = Lang.resolve(langCode, browserLang)
+        document.documentElement?.setAttribute("lang", I18n.lang.code)
+        document.title = appName
+    }
+    fun updateLang(code: String) { langCode = code; save(I18n.PREF_KEY, code.ifEmpty { null }); applyLang(); changed() }
     var exiled: Player? = null
     var dialog: Dialog? = null
 
@@ -74,6 +85,7 @@ object App {
     fun changed() = View.render()
 
     fun start() {
+        applyLang()
         // кімната з посилання ?room=12345 або остання відкрита
         val fromUrl = js("new URLSearchParams(window.location.search).get('room')") as String?
         fromUrl?.let { joinCode = it }
@@ -128,8 +140,8 @@ object App {
     }
 
     private fun checkInput(): Boolean {
-        if (name.isBlank()) { error = "Введи своє ім'я"; changed(); return false }
-        if (server.isBlank()) { error = "Вкажи адресу сервера в налаштуваннях"; dialog = Dialog.Settings; changed(); return false }
+        if (name.isBlank()) { error = "${tr("Enter your name", "Введи своє ім'я", "Введи своё имя", "Gib deinen Namen ein", "Escribe tu nombre", "Inserisci il tuo nome", "Digite seu nome")}"; changed(); return false }
+        if (server.isBlank()) { error = "${tr("Enter the server address in settings", "Вкажи адресу сервера в налаштуваннях", "Укажи адрес сервера в настройках", "Gib die Serveradresse in den Einstellungen ein", "Indica la dirección del servidor en los ajustes", "Inserisci l'indirizzo del server nelle impostazioni", "Informe o endereço do servidor nas configurações")}"; dialog = Dialog.Settings; changed(); return false }
         return true
     }
 
@@ -137,7 +149,7 @@ object App {
         if (busy) return
         scope.launch {
             busy = true; changed()
-            try { block() } catch (e: Throwable) { error = e.message ?: "Немає з'єднання з сервером" }
+            try { block() } catch (e: Throwable) { error = e.message ?: "${tr("No connection to the server", "Немає з'єднання з сервером", "Нет соединения с сервером", "Keine Verbindung zum Server", "No hay conexión con el servidor", "Nessuna connessione al server", "Sem conexão com o servidor")}" }
             finally { busy = false; changed() }
         }
     }
@@ -163,14 +175,14 @@ object App {
     fun join() {
         if (!checkInput()) return
         val c = joinCode.trim()
-        if (c.isEmpty()) { error = "Введи код кімнати"; changed(); return }
+        if (c.isEmpty()) { error = "${tr("Enter the room code", "Введи код кімнати", "Введи код комнаты", "Gib den Raumcode ein", "Escribe el código de la sala", "Inserisci il codice della stanza", "Digite o código da sala")}"; changed(); return }
         launchBusy {
             val r = repo()
-            val existing = r.getRoom(c) ?: throw Exception("Кімнату $c не знайдено")
+            val existing = r.getRoom(c) ?: throw Exception("${tr("Room $c not found", "Кімнату $c не знайдено", "Комната $c не найдена", "Raum $c nicht gefunden", "No se encontró la sala $c", "Stanza $c non trovata", "Sala $c não encontrada")}")
             when {
                 existing.player(myId) != null -> r.patchRoom(c, mapOf("players/$myId/name" to name.trim(), "players/$myId/look" to look.encode()))
-                existing.status != "lobby" -> throw Exception("Гра в цій кімнаті вже почалась")
-                existing.players.size >= 16 -> throw Exception("Кімната заповнена (макс. 16)")
+                existing.status != "lobby" -> throw Exception("${tr("The game in this room has already started", "Гра в цій кімнаті вже почалась", "Игра в этой комнате уже началась", "Das Spiel in diesem Raum hat schon begonnen", "La partida en esta sala ya ha empezado", "La partita in questa stanza è già iniziata", "O jogo nesta sala já começou")}")
+                existing.players.size >= 16 -> throw Exception("${tr("The room is full (max 16)", "Кімната заповнена (макс. 16)", "Комната заполнена (макс. 16)", "Der Raum ist voll (max. 16)", "La sala está llena (máx. 16)", "La stanza è piena (max 16)", "A sala está cheia (máx. 16)")}")
                 else -> r.patchRoom(c, mapOf("players/$myId" to me()))
             }
             enter(c)
@@ -219,7 +231,7 @@ object App {
         val text = repo().getRaw(c)
         offline = false
         if (text == null) {
-            error = "Кімнату закрито"; code = null; room = null; raw = null; save("room", null); stopPolling(); changed()
+            error = "${tr("The room was closed", "Кімнату закрито", "Комната закрыта", "Der Raum wurde geschlossen", "La sala se ha cerrado", "La stanza è stata chiusa", "A sala foi fechada")}"; code = null; room = null; raw = null; save("room", null); stopPolling(); changed()
             return null
         }
         if (text != raw) {
@@ -278,7 +290,7 @@ object App {
     // ---------- дії в грі ----------
     fun startGame() = act {
         val r = room ?: return@act null
-        if (r.humans.size < Logic.MIN_PLAYERS) { error = "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці"; return@act null }
+        if (r.humans.size < Logic.MIN_PLAYERS) { error = "${tr("At least ${Logic.MIN_PLAYERS} players are needed", "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці", "Нужно минимум ${Logic.MIN_PLAYERS} игрока", "Es werden mindestens ${Logic.MIN_PLAYERS} Spieler gebraucht", "Se necesitan al menos ${Logic.MIN_PLAYERS} jugadores", "Servono almeno ${Logic.MIN_PLAYERS} giocatori", "São necessários pelo menos ${Logic.MIN_PLAYERS} jogadores")}"; return@act null }
         Logic.startGame(r)
     }
 
@@ -349,7 +361,7 @@ object App {
                 exiled = r.player(g.lastOut!!)
                 window.setTimeout({ exiled = null; changed() }, 3500)
             }
-            g.log.lastOrNull().orEmpty().startsWith("🃏") && g.log.size != prev[4] -> sound(Sound.CARD)
+            isCardLog(g.log.lastOrNull()) && g.log.size != prev[4] -> sound(Sound.CARD)
             g.phase == "vote" && (prev[1] != "vote" || g.revote != prev[2]) -> sound(Sound.VOTE)
             myTurn && prev[3] != true -> sound(Sound.TURN)
         }
@@ -359,8 +371,7 @@ object App {
     fun invite() {
         val r = room ?: return
         val link = window.location.origin + window.location.pathname + "?room=" + r.code
-        val title = if (r.name.isNotBlank()) " у кімнату «${r.name}»" else ""
-        val text = "Заходь грати в «Укриття №17»$title! Код кімнати: ${r.code}\n$link"
+        val text = inviteText(r) + "\n$link"
         val nav = window.navigator.asDynamic()
         if (nav.share != null) {
             val data: dynamic = js("({})")
@@ -368,7 +379,7 @@ object App {
             nav.share(data).catch { _: dynamic -> }
         } else {
             nav.clipboard?.writeText(text)
-            error = "Запрошення скопійовано — встав його в чат друзям."
+            error = "${tr("Invitation copied — paste it into your friends' chat.", "Запрошення скопійовано — встав його в чат друзям.", "Приглашение скопировано — вставь его в чат друзьям.", "Einladung kopiert — füge sie in den Chat mit deinen Freunden ein.", "Invitación copiada: pégala en el chat de tus amigos.", "Invito copiato: incollalo nella chat con gli amici.", "Convite copiado — cole no chat dos seus amigos.")}"
             changed()
         }
     }

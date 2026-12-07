@@ -37,17 +37,10 @@ object Style {
 
     /** Заголовок картки, як на коробці: «ФАКТИ», «БАГАЖ»… */
     fun header(cat: String): String = when (cat) {
-        "prof" -> "Професія"
-        "bio" -> "Біологія"
-        "health" -> "Здоров'я"
-        "hobby" -> "Хобі"
-        "phobia" -> "Фобія"
-        "bag" -> "Багаж"
-        "fact" -> "Факти"
-        "special" -> "Особливі умови"
-        "catastrophe" -> "Катастрофа"
-        "bunker" -> "Укриття"
-        else -> categoryLabel(cat)
+        "fact" -> tr("Facts", "Факти", "Факты", "Fakten", "Hechos", "Fatti", "Fatos")
+        "catastrophe" -> tr("Catastrophe", "Катастрофа", "Катастрофа", "Katastrophe", "Catástrofe", "Catastrofe", "Catástrofe")
+        "bunker" -> tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo")
+        else -> categoryName(cat)
     }
 
     /** Розмір шрифту значення на картці залежно від довжини тексту (частка ширини картки). */

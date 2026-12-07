@@ -142,7 +142,7 @@ class LogicTest {
         assertEquals("result", r.game!!.phase)
         assertNotNull(r.game!!.lastOut)
         assertTrue(r.game!!.lastOut in setOf("p0", "p2"))
-        assertTrue(r.game!!.log.last().contains("жереб"))
+        assertTrue(r.logLines().last().contains("жереб"))
     }
 
     @Test fun hostSkip() {

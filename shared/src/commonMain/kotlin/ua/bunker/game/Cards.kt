@@ -2,18 +2,13 @@ package ua.bunker.game
 
 import kotlin.random.Random
 
-/** Категорії карток персонажа у порядку показу. */
-val CATEGORIES = listOf(
-    "prof" to "Професія",
-    "bio" to "Біологія",
-    "health" to "Здоров'я",
-    "hobby" to "Хобі",
-    "phobia" to "Фобія",
-    "bag" to "Багаж",
-    "fact" to "Факт",
-)
+/** Ключі категорій карток персонажа у порядку показу. */
+val CATEGORY_KEYS = listOf("prof", "bio", "health", "hobby", "phobia", "bag", "fact")
 
-fun categoryLabel(key: String) = CATEGORIES.firstOrNull { it.first == key }?.second ?: key
+/** Категорії з назвами поточною мовою. */
+val CATEGORIES: List<Pair<String, String>> get() = CATEGORY_KEYS.map { it to categoryName(it) }
+
+fun categoryLabel(key: String) = categoryName(key)
 
 data class Catastrophe(val title: String, val text: String)
 
@@ -102,7 +97,7 @@ object Cards {
         "Слабкий імунітет", "Хвороба Паркінсона", "Сліпота", "Носій невідомого вірусу",
     )
     val severities = listOf("легка форма", "середня форма", "важка форма")
-    private val noSeverity = setOf("Ідеально здоровий", "Відсутня ліва рука", "Протез ноги",
+    val noSeverity = setOf("Ідеально здоровий", "Відсутня ліва рука", "Протез ноги",
         "Дальтонізм", "Сліпота", "Носій невідомого вірусу", "Глухота на одне вухо")
 
     val hobbies = listOf(
@@ -209,16 +204,13 @@ object Cards {
         "Співає оперним голосом",
     )
 
+    /** Біологія як код: «~bio:m34s» (чоловік, 34, безплідний). */
     fun bio(rnd: Random): String {
         val male = rnd.nextBoolean()
         val age = rnd.nextInt(18, 81)
-        val base = (if (male) "Чоловік" else "Жінка") + ", " + age + " " + years(age)
-        val extra = when {
-            rnd.nextInt(10) == 0 -> if (male) ", безплідний" else ", безплідна"
-            !male && age < 42 && rnd.nextInt(8) == 0 -> ", вагітна"
-            else -> ""
-        }
-        return base + extra
+        val sterile = rnd.nextInt(10) == 0
+        val pregnant = !sterile && !male && age < 42 && rnd.nextInt(8) == 0
+        return Code.bio(Bio(male, age, pregnant, sterile))
     }
 
     fun years(n: Int): String {
@@ -232,8 +224,8 @@ object Cards {
         }
     }
 
-    fun healthCard(base: String, rnd: Random): String =
-        if (base in noSeverity) base else "$base (${severities.random(rnd)})"
+    fun healthCard(i: Int, rnd: Random): String =
+        Code.health(i, if (health[i] in noSeverity) null else rnd.nextInt(severities.size))
 
     /**
      * Бере [n] різних карток із колоди [size], пропускаючи ті, що вже були в цій кімнаті ([used] — індекси через кому).
@@ -267,18 +259,19 @@ object Cards {
     fun deal(playerIds: List<String>, rnd: Random, used: Map<String, String> = emptyMap(), withPhobias: Boolean = true): Dealt {
         val n = playerIds.size
         val newUsed = mutableMapOf<String, String>()
-        fun <T> take(key: String, list: List<T>, allowed: (Int) -> Boolean = { true }): List<T> {
-            val (idx, u) = drawFresh(list.size, used[key], n, rnd, allowed)
+        fun take(key: String, size: Int, allowed: (Int) -> Boolean = { true }): List<Int> {
+            val (idx, u) = drawFresh(size, used[key], n, rnd, allowed)
             newUsed[key] = u
-            return idx.map { list[it] }
+            return idx
         }
-        val prof = take("prof", professions)
-        val hob = take("hobby", hobbies)
-        val bag = take("bag", baggage)
-        val fct = take("fact", facts)
-        val hl = take("health", health)
-        val ph = take("phobia", phobias)
-        val sp = take(SPECIAL, Specials.deck, allowed = { i: Int -> withPhobias || Specials.deck[i].id !in Specials.phobiaCards })
+        fun codes(key: String, size: Int) = take(key, size).map { Code.card(key, it) }
+        val prof = codes("prof", professions.size)
+        val hob = codes("hobby", hobbies.size)
+        val bag = codes("bag", baggage.size)
+        val fct = codes("fact", facts.size)
+        val hl = take("health", health.size)
+        val ph = codes("phobia", phobias.size)
+        val sp = take(SPECIAL, Specials.deck.size, allowed = { i: Int -> withPhobias || Specials.deck[i].id !in Specials.phobiaCards }).map { Specials.deck[it] }
         val cards = playerIds.mapIndexed { i, id ->
             id to mapOf(
                 "prof" to prof[i],

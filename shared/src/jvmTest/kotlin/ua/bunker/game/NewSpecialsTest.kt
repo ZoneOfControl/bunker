@@ -100,12 +100,12 @@ class NewSpecialsTest {
     @Test fun fertility() {
         val db = setup("fertility")
         db.patch(mapOf("players/p1/cards/bio" to "Жінка, 30 років, безплідна"))
-        ok(db, SpecialArgs(target = "p1")); assertEquals("Жінка, 30 років", p(db, "p1").cards["bio"])
+        ok(db, SpecialArgs(target = "p1")); assertEquals("Жінка, 30 років", Code.uk(p(db, "p1").cards["bio"]))
     }
 
     @Test fun healAndContagion() {
         var db = setup("heal", reveal = listOf("prof")); ok(db)
-        assertEquals("Ідеально здоровий", p(db, "p0").cards["health"]); assertTrue("health" in p(db, "p0").revealed)
+        assertEquals("Ідеально здоровий", Code.uk(p(db, "p0").cards["health"])); assertTrue("health" in p(db, "p0").revealed)
         db = setup("contagion"); db.patch(mapOf("players/p0/cards/health" to "Астма (важка форма)"))
         ok(db, SpecialArgs(target = "p1")); assertEquals("Астма (важка форма)", p(db, "p1").cards["health"])
     }

@@ -29,7 +29,7 @@ class SpecialsTest {
         assertNull(res.error, res.error)
         val r = db.room()
         assertTrue(r.player("p0")!!.specialUsed)
-        assertTrue(r.game!!.log.last().startsWith("🃏"))
+        assertTrue(isCardLog(r.game!!.log.last()))
     }
 
     @Test fun everyCardIsDealtAndUnique() {
@@ -110,9 +110,9 @@ class SpecialsTest {
 
     @Test fun elixirAndMistake() {
         var db = setup("elixir"); db.patch(mapOf("players/p1/cards/bio" to "Жінка, 21 рік", "players/p0/cards/bio" to "Чоловік, 70 років, безплідний"))
-        ok(db, SpecialArgs(target = "p1")); assertEquals("Чоловік, 21 рік, безплідний", db.room().player("p0")!!.cards["bio"])
+        ok(db, SpecialArgs(target = "p1")); assertEquals("Чоловік, 21 рік, безплідний", Code.uk(db.room().player("p0")!!.cards["bio"]))
         db = setup("mistake"); db.patch(mapOf("players/p1/cards/bio" to "Жінка, 21 рік", "players/p0/cards/bio" to "Чоловік, 70 років, безплідний"))
-        ok(db, SpecialArgs(target = "p1", part = "gender")); assertEquals("Жінка, 70 років, безплідна", db.room().player("p0")!!.cards["bio"])
+        ok(db, SpecialArgs(target = "p1", part = "gender")); assertEquals("Жінка, 70 років, безплідна", Code.uk(db.room().player("p0")!!.cards["bio"]))
     }
 
     @Test fun bunkerCards() {
@@ -209,7 +209,7 @@ class SpecialsTest {
     @Test fun immaculateWinsRevival() {
         val db = setup("immaculate"); ok(db, SpecialArgs(target = "p4"))
         val r = db.room()
-        assertTrue("вагітн" in r.player("p4")!!.cards["bio"]!!)
+        assertTrue("вагітн" in Code.uk(r.player("p4")!!.cards["bio"]))
         val g = r.game!!.copy(goal = "revival")
         assertTrue(Logic.goalReached(g, listOf(r.player("p4")!!)))
     }
@@ -221,7 +221,7 @@ class SpecialsTest {
         assertNull(Specials.play(db.room(), "p1", SpecialArgs(target = "p2")).also { it.patch?.let(db::patch) }.error)
         ok(db, SpecialArgs(target = "p3"))
         assertNull(db.room().player("p3")!!.cards["health"])
-        assertTrue(db.room().game!!.log.last().contains("повторює"))
+        assertTrue(db.room().logLines().last().contains("повторює"))
     }
 
     @Test fun patchKeysAreValidForFirebase() {

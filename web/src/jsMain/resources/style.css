@@ -6,11 +6,13 @@
 @font-face { font-family: "Rubik"; src: url(fonts/rubik_medium.ttf); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Rubik"; src: url(fonts/rubik_bold.ttf); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Rubik Glitch"; src: url(fonts/rubik_glitch.ttf); font-display: swap; }
+/* ельфійська мова: шрифт лише для літер тенгвару (приватна зона Unicode) */
+@font-face { font-family: "Tengwar"; src: url(fonts/tengwar.ttf); unicode-range: U+E000-E0FF; font-display: swap; }
 :root {
   --bg: #181715; --surface: #22201D; --variant: #2B2925; --line: #3D3A34; --ink: #121110;
   --orange: #F2C230; --band: #F1DC9A; --red: #D22B20; --plaster: #E8E2D8;
   --bad: #E5533F; --good: #8BC34A; --purple: #F1DC9A; --gray: #9C968B; --text: #ECE7DD;
-  --display: "Oswald", "Arial Narrow", sans-serif;
+  --display: "Tengwar", "Oswald", "Arial Narrow", sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
@@ -21,7 +23,7 @@ body {
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     var(--bg);
   background-attachment: fixed;
-  font: calc(16px * var(--fs, 1))/1.4 "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font: calc(16px * var(--fs, 1))/1.4 "Tengwar", "Rubik", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   -webkit-text-size-adjust: 100%;
 }
@@ -60,7 +62,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 .field { display: block; margin: 12px 0; }
 .field span { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--gray); margin-bottom: 4px; }
 input {
-  width: 100%; padding: 14px; font: calc(17px * var(--fs, 1)) "Rubik", sans-serif; color: var(--text); background: rgba(0,0,0,.25);
+  width: 100%; padding: 14px; font: calc(17px * var(--fs, 1)) "Tengwar", "Rubik", sans-serif; color: var(--text); background: rgba(0,0,0,.25);
   border: 1px solid var(--line); border-radius: 0; outline: none; -webkit-appearance: none;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
@@ -136,7 +138,7 @@ details.card[open] summary::after { content: " ▲"; }
 .dossier.out { border-color: var(--red); }
 .dossier > .hazard { margin: 0 -20px 6px; }
 .dossier .row { gap: 4px; }
-.glitch { font: calc(22px * var(--fs, 1)) "Rubik Glitch", var(--display) !important; color: var(--orange) !important; margin: 0; }
+.glitch { font: calc(22px * var(--fs, 1)) "Tengwar", "Rubik Glitch", var(--display) !important; color: var(--orange) !important; margin: 0; }
 .dname { font: 700 calc(24px * var(--fs, 1)) var(--display); text-align: center; margin-top: 6px; }
 .dcards { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 10px 0 4px; }
 
@@ -157,7 +159,7 @@ details.card[open] summary::after { content: " ▲"; }
 .stack.urgent .stack-cards { animation: pulse .65s ease-in-out infinite alternate; }
 .sb { position: absolute; left: 11px; top: 10px; width: 56px; aspect-ratio: 1 / 1.36; object-fit: cover; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 .sb0 { transform: rotate(-4deg); } .sb1 { transform: translate(5px, -3px) rotate(2deg); } .sb2 { transform: translate(10px, -6px) rotate(8deg); }
-.stack-n { position: absolute; top: 0; right: 0; background: var(--variant); color: var(--text); font: 700 calc(13px * var(--fs, 1)) "Rubik"; padding: 1px 7px; border-radius: 10px; z-index: 1; }
+.stack-n { position: absolute; top: 0; right: 0; background: var(--variant); color: var(--text); font: 700 calc(13px * var(--fs, 1)) "Tengwar", "Rubik"; padding: 1px 7px; border-radius: 10px; z-index: 1; }
 .stack.urgent .stack-n { background: var(--orange); color: var(--ink); }
 .stack-l { font-size: calc(11px * var(--fs, 1)); color: var(--gray); }
 .stack.urgent .stack-l { color: var(--orange); font-weight: 700; }
@@ -186,7 +188,7 @@ details.card[open] summary::after { content: " ▲"; }
 button.tri { width: 40px; height: 40px; padding: 0; background: transparent; position: relative; }
 button.tri::after { content: ""; position: absolute; left: 9px; top: 12px; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 16px solid var(--orange); }
 .fchips { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
-.fchip { font: 500 calc(14px * var(--fs, 1)) "Rubik"; padding: 5px 12px; background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
+.fchip { font: 500 calc(14px * var(--fs, 1)) "Tengwar", "Rubik"; padding: 5px 12px; background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
 .fchip.on { background: rgba(242,194,48,.18); box-shadow: inset 0 0 0 1px var(--orange); color: var(--orange); }
 .hand-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 8px 0 -12px; padding: 30px 0 4px;
   scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -210,7 +212,7 @@ button.tri::after { content: ""; position: absolute; left: 9px; top: 12px; borde
   border: 3px solid var(--red); outline: 3px solid transparent; animation: glow .9s ease-in-out infinite alternate;
   background: repeating-linear-gradient(-45deg, rgba(210,43,32,.10) 0 9px, transparent 9px 18px), #1A0B0A; overflow: hidden; display: flex; flex-direction: column; }
 @keyframes glow { from { border-color: rgba(210,43,32,.35); } to { border-color: rgba(210,43,32,1); } }
-.sp-head { font: 5.6cqw "Rubik Glitch", var(--display); color: var(--red); text-transform: uppercase; white-space: nowrap; display: flex; align-items: center; gap: 1cqw; }
+.sp-head { font: 5.6cqw "Tengwar", "Rubik Glitch", var(--display); color: var(--red); text-transform: uppercase; white-space: nowrap; display: flex; align-items: center; gap: 1cqw; }
 .sp-head .ic-s { width: 11cqw; height: 11cqw; }
 .sp-title { font: 700 9.5cqw/1.15 var(--display); color: var(--plaster); text-transform: uppercase; margin-top: 4cqw;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -230,7 +232,7 @@ button.tri::after { content: ""; position: absolute; left: 9px; top: 12px; borde
 .gc-in { height: 100%; display: flex; flex-direction: column; background: var(--ink); overflow: hidden;
   clip-path: polygon(0 0, calc(100% - 9cqw) 0, 100% 9cqw, 100% 100%, 0 100%); }
 .gc-head { flex: 19; display: flex; align-items: center; justify-content: center; background: var(--band); color: var(--ink);
-  font: 11.5cqw "Rubik Glitch", var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+  font: 11.5cqw "Tengwar", "Rubik Glitch", var(--display); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 .gc-head.long { font-size: 8.5cqw; }
 .gc-mid { flex: 41; position: relative; display: flex; align-items: center; justify-content: center; color: var(--band); min-height: 0; }
 .gc-ic { height: 62%; aspect-ratio: 1; border: 2px solid var(--band); border-radius: 7cqw; display: flex; align-items: center; justify-content: center; margin-bottom: 6cqw; }
@@ -250,7 +252,7 @@ button.tri::after { content: ""; position: absolute; left: 9px; top: 12px; borde
 .g-info .wcard, .clickable .wcard { margin-top: 0; }
 .wcard.special { background: repeating-linear-gradient(-45deg, var(--orange) 0 13px, var(--ink) 13px 26px); }
 .wc-in { background: var(--ink); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%); }
-.wc-head { display: flex; align-items: center; gap: 8px; background: var(--band); color: var(--ink); padding: 6px 12px; font: calc(18px * var(--fs, 1)) "Rubik Glitch", var(--display); text-transform: uppercase; }
+.wc-head { display: flex; align-items: center; gap: 8px; background: var(--band); color: var(--ink); padding: 6px 12px; font: calc(18px * var(--fs, 1)) "Tengwar", "Rubik Glitch", var(--display); text-transform: uppercase; }
 .wc-body { padding: 10px 14px 12px; }
 .wc-title { font: 700 calc(22px * var(--fs, 1))/1.2 var(--display); color: var(--band); text-transform: uppercase; }
 .bunker { border-color: #6E7B81; }
@@ -311,7 +313,7 @@ button.icon.gear { font-size: calc(24px * var(--fs, 1)); }
 .set-sec:first-child { margin-top: 4px; }
 .scale-row { display: flex; gap: 8px; margin: 8px 0 4px; }
 .scale { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: var(--variant);
-  color: var(--text); border: 0; border-radius: 0; cursor: pointer; font-family: "Rubik", sans-serif; }
+  color: var(--text); border: 0; border-radius: 0; cursor: pointer; font-family: "Tengwar", "Rubik", sans-serif; }
 .scale span { font-weight: 700; line-height: 1.2; }
 .scale small { color: var(--gray); font-size: 12px; }
 .scale.on { background: var(--orange); color: var(--ink); } .scale.on small { color: var(--ink); }
@@ -338,3 +340,9 @@ button.icon.gear { font-size: calc(24px * var(--fs, 1)); }
 .game.classic .player { align-items: flex-start; }
 .game.classic .player.out { background: #2A1714; border-color: rgba(210,43,32,.6); }
 .game.classic .player.mine { border-color: rgba(242,194,48,.7); }
+
+/* вибір мови в налаштуваннях */
+.lang-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.lang { padding: 9px 10px; background: var(--variant); color: inherit; border: 0; text-align: left; font: inherit; cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.lang.on { background: var(--orange); color: var(--ink); font-weight: 700; }

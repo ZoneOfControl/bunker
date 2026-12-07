@@ -19,7 +19,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     override val versionName: String = BuildConfig.VERSION_NAME
     override val defaultServer: String = BuildConfig.DEFAULT_SERVER
     override val updateKey = "apk"
-    override val updateLabel = "Завантажити"
+    override val updateLabel = tr("Download", "Завантажити", "Скачать", "Herunterladen", "Descargar", "Scarica", "Baixar")
 
     override fun load(key: String): String? = prefs.getString(key, null)
     override fun save(key: String, value: String?) {
@@ -29,7 +29,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     override fun share(text: String): String? {
         app.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text)
-        }, "Запросити").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, tr("Invite", "Запросити", "Пригласить", "Einladen", "Invitar", "Invita", "Convidar")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return null
     }
 
@@ -68,7 +68,7 @@ class AndroidPlatform(private val app: Application) : Platform {
         progress(1f)
         return runCatching {
             app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.fold({ "Завантажується нова версія. Коли файл завантажиться, відкрий його зі сповіщення й натисни «Оновити»." },
-            { "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}" })
+        }.fold({ tr("The new version is downloading. When the file is ready, open it from the notification and tap «Update».", "Завантажується нова версія. Коли файл завантажиться, відкрий його зі сповіщення й натисни «Оновити».", "Загружается новая версия. Когда файл загрузится, открой его из уведомления и нажми «Обновить».", "Die neue Version wird heruntergeladen. Wenn die Datei fertig ist, öffne sie über die Benachrichtigung und tippe auf „Aktualisieren“.", "Se está descargando la nueva versión. Cuando termine, ábrela desde la notificación y pulsa «Actualizar».", "La nuova versione si sta scaricando. Quando il file è pronto, aprilo dalla notifica e tocca «Aggiorna».", "A nova versão está sendo baixada. Quando o arquivo terminar, abra-o pela notificação e toque em «Atualizar».") },
+            { tr("Couldn't open the browser. Download it manually: ${info.url}", "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}", "Не удалось открыть браузер. Скачай вручную: ${info.url}", "Browser konnte nicht geöffnet werden. Lade es manuell herunter: ${info.url}", "No se pudo abrir el navegador. Descárgalo a mano: ${info.url}", "Impossibile aprire il browser. Scaricalo a mano: ${info.url}", "Não foi possível abrir o navegador. Baixe manualmente: ${info.url}") })
     }
 }

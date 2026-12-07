@@ -24,13 +24,13 @@ class AvatarTest {
     }
 
     @Test fun bioIsParsed() {
-        assertEquals(Bio(true, 34, false), Bio.parse("Чоловік, 34 роки, безплідний"))
+        assertEquals(Bio(true, 34, false, sterile = true), Bio.parse("Чоловік, 34 роки, безплідний"))
         assertEquals(Bio(false, 25, true), Bio.parse("Жінка, 25 років, вагітна"))
         val rnd = Random(1)
         repeat(50) { assertTrue(Bio.parse(Cards.bio(rnd))!!.age in 18..80) }
     }
 
     @Test fun roomNameIsTwoWords() {
-        repeat(20) { assertEquals(2, RoomNames.random().split(" ").size) }
+        repeat(20) { assertEquals(2, Code.uk(RoomNames.random()).split(" ").size) }
     }
 }

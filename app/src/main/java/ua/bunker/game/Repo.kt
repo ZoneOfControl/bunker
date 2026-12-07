@@ -43,9 +43,9 @@ class Repo(rawBase: String) {
             val text = r.body?.string() ?: ""
             if (!r.isSuccessful) {
                 val msg = when (r.code) {
-                    401, 403 -> "Сервер заборонив доступ. Перевір правила (Rules) у Firebase."
-                    404 -> "Сервер не знайдено. Перевір адресу бази."
-                    else -> "Помилка сервера ${r.code}"
+                    401, 403 -> tr("The server denied access. Check the Rules in Firebase.", "Сервер заборонив доступ. Перевір правила (Rules) у Firebase.", "Сервер запретил доступ. Проверь правила (Rules) в Firebase.", "Der Server hat den Zugriff verweigert. Prüfe die Regeln (Rules) in Firebase.", "El servidor denegó el acceso. Revisa las reglas (Rules) en Firebase.", "Il server ha negato l'accesso. Controlla le regole (Rules) in Firebase.", "O servidor negou o acesso. Confira as regras (Rules) no Firebase.")
+                    404 -> tr("Server not found. Check the database address.", "Сервер не знайдено. Перевір адресу бази.", "Сервер не найден. Проверь адрес базы.", "Server nicht gefunden. Prüfe die Datenbankadresse.", "No se encontró el servidor. Revisa la dirección de la base.", "Server non trovato. Controlla l'indirizzo del database.", "Servidor não encontrado. Confira o endereço do banco.")
+                    else -> tr("Server error ${r.code}", "Помилка сервера ${r.code}", "Ошибка сервера ${r.code}", "Serverfehler ${r.code}", "Error del servidor ${r.code}", "Errore del server ${r.code}", "Erro do servidor ${r.code}")
                 }
                 throw IOException(msg)
             }

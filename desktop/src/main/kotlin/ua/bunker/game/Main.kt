@@ -38,7 +38,7 @@ class DesktopPlatform : Platform {
     override val versionName = DesktopBuild.VERSION_NAME
     override val defaultServer = DesktopBuild.DEFAULT_SERVER
     override val updateKey = "dmg"
-    override val updateLabel = "Завантажити"
+    override val updateLabel = tr("Download", "Завантажити", "Скачать", "Herunterladen", "Descargar", "Scarica", "Baixar")
 
     override fun load(key: String): String? = prefs.get(key, null)
     override fun save(key: String, value: String?) {
@@ -48,7 +48,7 @@ class DesktopPlatform : Platform {
 
     override fun share(text: String): String {
         Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
-        return "Запрошення скопійовано. Встав його в чат друзям (⌘V)."
+        return tr("Invitation copied. Paste it into your friends' chat (⌘V).", "Запрошення скопійовано. Встав його в чат друзям (⌘V).", "Приглашение скопировано. Вставь его в чат друзьям (⌘V).", "Einladung kopiert. Füge sie in den Chat mit deinen Freunden ein (⌘V).", "Invitación copiada. Pégala en el chat de tus amigos (⌘V).", "Invito copiato. Incollalo nella chat con gli amici (⌘V).", "Convite copiado. Cole no chat dos seus amigos (⌘V).")
     }
 
     override fun sound(s: Sound) {
@@ -66,8 +66,8 @@ class DesktopPlatform : Platform {
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? = withContext(Dispatchers.IO) {
         progress(1f)
         runCatching { Desktop.getDesktop().browse(URI(info.url)) }
-            .fold({ "Завантажується нова версія. Відкрий файл і перетягни застосунок у «Програми», замінивши старий." },
-                { "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}" })
+            .fold({ tr("The new version is downloading. Open the file and drag the app into «Applications», replacing the old one.", "Завантажується нова версія. Відкрий файл і перетягни застосунок у «Програми», замінивши старий.", "Загружается новая версия. Открой файл и перетащи приложение в «Программы», заменив старое.", "Die neue Version wird geladen. Öffne die Datei und ziehe die App in „Programme“, um die alte zu ersetzen.", "Se está descargando la nueva versión. Abre el archivo y arrastra la app a «Aplicaciones», sustituyendo la antigua.", "La nuova versione si sta scaricando. Apri il file e trascina l'app in «Applicazioni», sostituendo la vecchia.", "A nova versão está sendo baixada. Abra o arquivo e arraste o app para «Aplicativos», substituindo o antigo.") },
+                { tr("Couldn't open the browser. Download it manually: ${info.url}", "Не вдалося відкрити браузер. Завантаж вручну: ${info.url}", "Не удалось открыть браузер. Скачай вручную: ${info.url}", "Browser konnte nicht geöffnet werden. Lade es manuell herunter: ${info.url}", "No se pudo abrir el navegador. Descárgalo a mano: ${info.url}", "Impossibile aprire il browser. Scaricalo a mano: ${info.url}", "Não foi possível abrir o navegador. Baixe manualmente: ${info.url}") })
     }
 }
 
@@ -101,6 +101,8 @@ fun PlatformBack(onBack: () -> Unit) = Unit
 @Composable
 fun appFonts(): AppFonts = remember {
     fun f(n: String, w: FontWeight = FontWeight.Normal) = androidx.compose.ui.text.platform.Font("fonts/$n.ttf", w)
+    // ельфійська: усе тенгваром (латиниця й цифри беруться із системного шрифту)
+    if (I18n.lang == Lang.ELF) FontFamily(f("tengwar")).let { return@remember AppFonts(it, it, it) }
     AppFonts(
         display = FontFamily(f("oswald_semibold", FontWeight.SemiBold), f("oswald_bold", FontWeight.Bold)),
         body = FontFamily(f("rubik_regular"), f("rubik_medium", FontWeight.Medium), f("rubik_bold", FontWeight.Bold)),
@@ -148,20 +150,22 @@ private fun app() = application {
     val full = state.placement == WindowPlacement.Fullscreen
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Укриття №17",
+        title = appName,
         icon = painterResource("icon.png"),
         state = state,
         onPreviewKeyEvent = { e ->
             if (e.type == KeyEventType.KeyDown && e.key == Key.Escape && full) { setFull(false); true } else false
         },
     ) {
+        // меню теж перемальовується при зміні мови
+        I18n.lang = vm.lang
         MenuBar {
-            Menu("Вигляд") {
-                Item(if (full) "Вийти з повного екрана" else "На весь екран", shortcut = KeyShortcut(Key.F, meta = true)) { setFull(!full) }
+            Menu(tr("View", "Вигляд", "Вид", "Darstellung", "Visualización", "Vista", "Visualizar")) {
+                Item(if (full) tr("Exit full screen", "Вийти з повного екрана", "Выйти из полноэкранного режима", "Vollbild beenden", "Salir de pantalla completa", "Esci da schermo intero", "Sair da tela cheia") else tr("Full screen", "На весь екран", "На весь экран", "Vollbild", "Pantalla completa", "Schermo intero", "Tela cheia"), shortcut = KeyShortcut(Key.F, meta = true)) { setFull(!full) }
             }
-            Menu("Гра") {
-                Item("Налаштування…", shortcut = KeyShortcut(Key.Comma, meta = true)) { vm.settingsOpen = true }
-                Item(if (vm.soundOn) "Вимкнути звук" else "Увімкнути звук", shortcut = KeyShortcut(Key.M, meta = true)) { vm.toggleSound() }
+            Menu(tr("Game", "Гра", "Игра", "Spiel", "Partida", "Partita", "Jogo")) {
+                Item(tr("Settings…", "Налаштування…", "Настройки…", "Einstellungen…", "Ajustes…", "Impostazioni…", "Configurações…"), shortcut = KeyShortcut(Key.Comma, meta = true)) { vm.settingsOpen = true }
+                Item(if (vm.soundOn) tr("Mute sound", "Вимкнути звук", "Выключить звук", "Ton aus", "Silenciar", "Disattiva audio", "Desligar som") else tr("Unmute sound", "Увімкнути звук", "Включить звук", "Ton an", "Activar sonido", "Attiva audio", "Ligar som"), shortcut = KeyShortcut(Key.M, meta = true)) { vm.toggleSound() }
             }
         }
         BunkerApp(vm)

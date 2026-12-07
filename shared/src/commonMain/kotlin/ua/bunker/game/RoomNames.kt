@@ -19,5 +19,6 @@ object RoomNames {
         "Галушки", "Сирники", "Ведмедики",
     )
 
-    fun random(rnd: Random = Random.Default): String = "${adjectives.random(rnd)} ${nouns.random(rnd)}"
+    /** Код назви («~room:3:7»): кожен бачить її своєю мовою. */
+    fun random(rnd: Random = Random.Default): String = Code.room(rnd.nextInt(adjectives.size), rnd.nextInt(nouns.size))
 }

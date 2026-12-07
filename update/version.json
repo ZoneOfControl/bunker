@@ -2,6 +2,6 @@
   "versionCode": 18,
   "versionName": "1.18",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "У налаштуваннях (шестерня → Екран) можна ввімкнути «Класичний екран гри» — старий вигляд: усі картки й гравці великими блоками, картка відкривається кнопкою. Назва й логотипи — нові.",
+  "notes": "Мови! У налаштуваннях (шестерня → Мова) можна вибрати English, Українська, Русский, Deutsch, Español, Italiano, Português — і, по приколу, ельфійську (тенгвар). Картки кожен бачить своєю мовою. Оновіться всі: старі версії в нових кімнатах показуватимуть коди замість карток.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

@@ -1,5 +1,6 @@
 package ua.bunker.game.web
 
+import ua.bunker.game.*
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import org.w3c.fetch.RequestInit
@@ -14,12 +15,12 @@ class WebRepo(raw: String) {
 
     private suspend fun call(method: String, path: String, body: String? = null): String {
         val init = RequestInit(method = method, body = body, headers = json("Content-Type" to "application/json"), cache = "no-store".asDynamic())
-        val r = try { window.fetch("$base/$path.json", init).await() } catch (e: Throwable) { throw Exception("Немає з'єднання з сервером") }
+        val r = try { window.fetch("$base/$path.json", init).await() } catch (e: Throwable) { throw Exception("${tr("No connection to the server", "Немає з'єднання з сервером", "Нет соединения с сервером", "Keine Verbindung zum Server", "No hay conexión con el servidor", "Nessuna connessione al server", "Sem conexão com o servidor")}") }
         val text = r.text().await()
         if (!r.ok) throw Exception(when (r.status.toInt()) {
-            401, 403 -> "Сервер заборонив доступ. Перевір правила (Rules) у Firebase."
-            404 -> "Сервер не знайдено. Перевір адресу бази."
-            else -> "Помилка сервера ${r.status}"
+            401, 403 -> "${tr("The server denied access. Check the Rules in Firebase.", "Сервер заборонив доступ. Перевір правила (Rules) у Firebase.", "Сервер запретил доступ. Проверь правила (Rules) в Firebase.", "Der Server hat den Zugriff verweigert. Prüfe die Regeln (Rules) in Firebase.", "El servidor denegó el acceso. Revisa las reglas (Rules) en Firebase.", "Il server ha negato l'accesso. Controlla le regole (Rules) in Firebase.", "O servidor negou o acesso. Confira as regras (Rules) no Firebase.")}"
+            404 -> "${tr("Server not found. Check the database address.", "Сервер не знайдено. Перевір адресу бази.", "Сервер не найден. Проверь адрес базы.", "Server nicht gefunden. Prüfe die Datenbankadresse.", "No se encontró el servidor. Revisa la dirección de la base.", "Server non trovato. Controlla l'indirizzo del database.", "Servidor não encontrado. Confira o endereço do banco.")}"
+            else -> "${tr("Server error ${r.status}", "Помилка сервера ${r.status}", "Ошибка сервера ${r.status}", "Serverfehler ${r.status}", "Error del servidor ${r.status}", "Errore del server ${r.status}", "Erro do servidor ${r.status}")}"
         })
         return text
     }

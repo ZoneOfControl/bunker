@@ -201,25 +201,31 @@ object AvatarItems {
         "Носій невідомого вірусу" to "☣️",
     )
 
-    fun healthBase(card: String) = card.substringBefore(" (").trim()
-    fun phobiaBase(card: String) = card.substringBefore(" (").trim()
+    fun healthBase(card: String) = Code.uk(card).substringBefore(" (").trim()
+    fun phobiaBase(card: String) = Code.uk(card).substringBefore(" (").trim()
 
-    fun hat(prof: String?) = prof?.let { professions[it]?.second } ?: Hat.NONE
-    fun tool(prof: String?) = prof?.let { professions[it]?.first ?: "💼" }
-    fun hobby(card: String?) = card?.let { hobbies[it] ?: "⭐" }
-    fun bag(card: String?) = card?.let { baggage[it] ?: "🎒" }
-    fun fact(card: String?) = card?.let { facts[it] ?: "❗" }
+    // Таблиці вище — за українськими назвами, тож коди карток спершу перекладаються українською.
+    fun hat(prof: String?) = prof?.let { professions[Code.uk(it)]?.second } ?: Hat.NONE
+    fun tool(prof: String?) = prof?.let { professions[Code.uk(it)]?.first ?: "💼" }
+    fun hobby(card: String?) = card?.let { hobbies[Code.uk(it)] ?: "⭐" }
+    fun bag(card: String?) = card?.let { baggage[Code.uk(it)] ?: "🎒" }
+    fun fact(card: String?) = card?.let { facts[Code.uk(it)] ?: "❗" }
     fun phobia(card: String?) = card?.let { phobias[phobiaBase(it)] ?: "😨" }
     fun health(card: String?) = card?.let { health[healthBase(it)] ?: "🩹" }
 }
 
-/** Біологія з картки «Чоловік, 34 роки, безплідний». */
-data class Bio(val male: Boolean, val age: Int, val pregnant: Boolean) {
+/** Біологія: код «~bio:m34s» або старий текст «Чоловік, 34 роки, безплідний». */
+data class Bio(val male: Boolean, val age: Int, val pregnant: Boolean = false, val sterile: Boolean = false) {
     companion object {
         fun parse(s: String?): Bio? {
             if (s == null) return null
+            if (Code.kind(s) == "bio") {
+                val v = s.substringAfter(':')
+                val age = Regex("\\d+").find(v)?.value?.toIntOrNull() ?: 30
+                return Bio(male = v.startsWith("m"), age = age, pregnant = 'p' in v, sterile = 's' in v)
+            }
             val age = Regex("\\d+").find(s)?.value?.toIntOrNull() ?: 30
-            return Bio(male = s.startsWith("Чоловік"), age = age, pregnant = "вагітн" in s)
+            return Bio(male = s.startsWith("Чоловік"), age = age, pregnant = "вагітн" in s, sterile = "безплідн" in s)
         }
     }
 }

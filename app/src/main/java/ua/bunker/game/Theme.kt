@@ -140,7 +140,7 @@ fun HazardStripes(modifier: Modifier = Modifier.fillMaxWidth().height(8.dp), dar
 fun ShelterLogo(modifier: Modifier = Modifier, plate: Boolean = true) {
     // табличка вже намальована в logo.png (штукатурка з плямами)
     Box(modifier.then(if (plate) Modifier.clip(chamfer(10.dp)) else Modifier), contentAlignment = Alignment.Center) {
-        Image(brandImage("logo"), "Укриття №17", Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+        Image(brandImage("logo"), appName, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
     }
 }
 

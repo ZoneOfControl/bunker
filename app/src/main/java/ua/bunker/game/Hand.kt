@@ -50,11 +50,11 @@ import kotlin.math.roundToInt
 
 /** Статус гравця одним рядком (для плиток і досьє). */
 fun playerStatus(p: Player, g: Game): String = when {
-    !p.alive -> "вигнанець"
-    g.phase == "vote" && p.id in g.votes -> "✓ проголосував"
-    g.phase == "reveal" && Logic.mustReveal(p, g) -> "відкриває…"
-    g.phase == "reveal" -> "✓ відкрив"
-    (g.phase == "discuss" || g.phase == "result") && p.id in g.ready -> "✓ готовий"
+    !p.alive -> tr("exiled", "вигнанець", "изгнанник", "verbannt", "desterrado", "esiliato", "exilado")
+    g.phase == "vote" && p.id in g.votes -> tr("✓ voted", "✓ проголосував", "✓ проголосовал", "✓ abgestimmt", "✓ ha votado", "✓ ha votato", "✓ votou")
+    g.phase == "reveal" && Logic.mustReveal(p, g) -> tr("revealing…", "відкриває…", "открывает…", "deckt auf…", "revelando…", "sta scoprendo…", "revelando…")
+    g.phase == "reveal" -> tr("✓ revealed", "✓ відкрив", "✓ открыл", "✓ aufgedeckt", "✓ ha revelado", "✓ ha scoperto", "✓ revelou")
+    (g.phase == "discuss" || g.phase == "result") && p.id in g.ready -> tr("✓ ready", "✓ готовий", "✓ готов", "✓ bereit", "✓ listo", "✓ pronto", "✓ pronto")
     else -> ""
 }
 
@@ -73,7 +73,7 @@ fun MyStrip(c: Player, g: Game, title: String, onOpenHand: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Avatar(c.look, c.cards, c.revealed, 40.dp, c.alive)
                 Spacer(Modifier.width(10.dp))
-                SectionTitle(title + if (!c.alive) " (вигнанець)" else "", Modifier.weight(1f))
+                SectionTitle(title + if (!c.alive) tr(" (exiled)", " (вигнанець)", " (изгнанник)", " (verbannt)", " (desterrado)", " (esiliato)", " (exilado)") else "", Modifier.weight(1f))
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.Bottom) {
@@ -82,7 +82,7 @@ fun MyStrip(c: Player, g: Game, title: String, onOpenHand: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (opened.isEmpty()) Text(
-                        "Ще нічого не відкрито", color = Pal.Muted, fontSize = 13.sp,
+                        tr("Nothing revealed yet", "Ще нічого не відкрито", "Ещё ничего не открыто", "Noch nichts aufgedeckt", "Aún no hay nada revelado", "Ancora niente di scoperto", "Nada revelado ainda"), color = Pal.Muted, fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 24.dp),
                     )
                     opened.forEach { (key, _, value) -> GameCard(baseKey(key), value, 62.dp) }
@@ -93,7 +93,7 @@ fun MyStrip(c: Player, g: Game, title: String, onOpenHand: () -> Unit) {
                 }
             }
             if (c.specialUsed) Specials.card(c.special)?.let {
-                Text("🃏 Зіграно «${it.title}»", fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
+                Text(tr("🃏 Played «${it.title}»", "🃏 Зіграно «${it.title}»", "🃏 Сыграно «${it.title}»", "🃏 Gespielt: „${it.title}“", "🃏 Jugada «${it.title}»", "🃏 Giocata «${it.title}»", "🃏 Jogada «${it.title}»"), fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
             }
         }
     }
@@ -118,7 +118,7 @@ fun CardStack(count: Int, urgent: Boolean, onClick: () -> Unit) {
                 color = if (urgent) Pal.Ink else Pal.Text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
             )
         }
-        Text(if (urgent) "Відкрити!" else "Закриті", fontSize = 11.sp, color = if (urgent) Orange else Pal.Muted)
+        Text(if (urgent) tr("Reveal!", "Відкрити!", "Открыть!", "Aufdecken!", "¡Revelar!", "Scopri!", "Revelar!") else tr("Hidden", "Закриті", "Закрытые", "Verdeckt", "Ocultas", "Coperte", "Ocultas"), fontSize = 11.sp, color = if (urgent) Orange else Pal.Muted)
     }
 }
 
@@ -157,7 +157,7 @@ fun MyHand(
     Panel(border = Orange.copy(alpha = 0.8f), stripes = true) {
         Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(title + if (!c.alive) " (вигнанець)" else "", Modifier.weight(1f))
+                SectionTitle(title + if (!c.alive) tr(" (exiled)", " (вигнанець)", " (изгнанник)", " (verbannt)", " (desterrado)", " (esiliato)", " (exilado)") else "", Modifier.weight(1f))
                 if (onCollapse != null) CollapseTriangle(onCollapse)
             }
             switcher?.invoke()
@@ -169,7 +169,7 @@ fun MyHand(
             }
             Spacer(Modifier.height(10.dp))
             if (pages.isEmpty()) {
-                Text("Усі картки вже відкриті", color = Pal.Muted, modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
+                Text(tr("All cards are already revealed", "Усі картки вже відкриті", "Все карты уже открыты", "Alle Karten sind schon aufgedeckt", "Todas las cartas ya están reveladas", "Tutte le carte sono già scoperte", "Todas as cartas já foram reveladas"), color = Pal.Muted, modifier = Modifier.padding(vertical = 24.dp).fillMaxWidth(), textAlign = TextAlign.Center)
                 return@Column
             }
             val pager = rememberPagerState(pageCount = { pages.size })
@@ -201,7 +201,7 @@ fun MyHand(
                             if (isSpecial && special != null) SpecialHandCard(special, cw)
                             else GameCard(
                                 baseKey(key), value, cw,
-                                tag = if (key in allowed) "можна відкрити" else "тільки ти",
+                                tag = if (key in allowed) tr("can reveal", "можна відкрити", "можно открыть", "aufdeckbar", "se puede revelar", "puoi scoprirla", "pode revelar") else tr("only you", "тільки ти", "только ты", "nur du", "solo tú", "solo tu", "só você"),
                                 tagIcon = if (key in allowed) Icons.Default.LockOpen else Icons.Default.Lock,
                             )
                         }
@@ -211,10 +211,10 @@ fun MyHand(
             Spacer(Modifier.height(8.dp))
             val cur = pages.getOrNull(pager.currentPage)?.first ?: ""
             val hint = when {
-                cur == SPECIAL -> "↑ Свайпни вгору, щоб зіграти. Можна будь-коли, навіть після вигнання"
-                cur in allowed -> "↑ Свайпни картку вгору, щоб відкрити"
-                allowed.isNotEmpty() -> "Зараз можна відкрити: " + allowed.joinToString { categoryLabel(baseKey(it)).lowercase() }
-                else -> "Гортай, щоб переглянути"
+                cur == SPECIAL -> tr("↑ Swipe up to play. Any time, even after exile", "↑ Свайпни вгору, щоб зіграти. Можна будь-коли, навіть після вигнання", "↑ Свайпни вверх, чтобы сыграть. Можно когда угодно, даже после изгнания", "↑ Nach oben wischen zum Spielen. Jederzeit, sogar nach der Verbannung", "↑ Desliza hacia arriba para jugar. Cuando quieras, incluso tras el destierro", "↑ Scorri in alto per giocare. In qualsiasi momento, anche dopo l'esilio", "↑ Deslize para cima para jogar. A qualquer momento, até depois do exílio")
+                cur in allowed -> tr("↑ Swipe the card up to reveal it", "↑ Свайпни картку вгору, щоб відкрити", "↑ Свайпни карту вверх, чтобы открыть", "↑ Karte nach oben wischen zum Aufdecken", "↑ Desliza la carta hacia arriba para revelarla", "↑ Scorri la carta in alto per scoprirla", "↑ Deslize a carta para cima para revelar")
+                allowed.isNotEmpty() -> tr("You can reveal now: ", "Зараз можна відкрити: ", "Сейчас можно открыть: ", "Jetzt aufdeckbar: ", "Ahora puedes revelar: ", "Ora puoi scoprire: ", "Agora você pode revelar: ") + allowed.joinToString { categoryLabel(baseKey(it)).lowercase() }
+                else -> tr("Scroll to browse", "Гортай, щоб переглянути", "Листай, чтобы посмотреть", "Blättern zum Ansehen", "Desliza para ver", "Scorri per guardare", "Deslize para ver")
             }
             Text(hint, color = if (cur == SPECIAL || cur in allowed) Orange else Pal.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(end = 8.dp))
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, end = 8.dp), horizontalArrangement = Arrangement.Center) {
@@ -335,7 +335,7 @@ fun SpecialHandCard(sc: SpecialCard, width: Dp) {
         Column(Modifier.fillMaxSize().padding((w * 0.06f).dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Bolt, null, tint = Pal.Red, modifier = Modifier.size((w * 0.11f).dp))
-                Text(" ОСОБЛИВА УМОВА", fontFamily = f.glitch, color = Pal.Red, fontSize = (w * 0.056f).sp, maxLines = 1)
+                Text(tr(" SPECIAL CONDITION", " ОСОБЛИВА УМОВА", " ОСОБОЕ УСЛОВИЕ", " SONDERBEDINGUNG", " CONDICIÓN ESPECIAL", " CONDIZIONE SPECIALE", " CONDIÇÃO ESPECIAL"), fontFamily = f.glitch, color = Pal.Red, fontSize = (w * 0.056f).sp, maxLines = 1)
             }
             Spacer(Modifier.height((w * 0.04f).dp))
             Text(
@@ -346,7 +346,7 @@ fun SpecialHandCard(sc: SpecialCard, width: Dp) {
             Text(sc.text, color = Pal.Text, fontSize = (w * 0.058f).sp, lineHeight = (w * 0.075f).sp, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         Text(
-            "ЗАСЕКРЕЧЕНО", Modifier.align(Alignment.BottomEnd).padding((w * 0.05f).dp).rotate(-12f)
+            tr("CLASSIFIED", "ЗАСЕКРЕЧЕНО", "СЕКРЕТНО", "GEHEIM", "CLASIFICADO", "RISERVATO", "CONFIDENCIAL"), Modifier.align(Alignment.BottomEnd).padding((w * 0.05f).dp).rotate(-12f)
                 .border(2.dp, Pal.Red, RoundedCornerShapeSmall).padding(horizontal = 6.dp, vertical = 2.dp),
             fontFamily = f.display, fontWeight = FontWeight.Bold, color = Pal.Red, fontSize = (w * 0.06f).sp, letterSpacing = 1.sp,
         )
@@ -372,15 +372,15 @@ fun PlayerTile(
         Column(Modifier.padding(8.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.alpha(if (p.alive) 1f else 0.6f)) { Avatar(p.look, p.cards, p.revealed, 56.dp, p.alive) }
             Text(
-                p.name + if (mine) " (ти)" else "", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold,
+                p.name + if (mine) tr(" (you)", " (ти)", " (ты)", " (du)", " (tú)", " (tu)", " (você)") else "", fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold,
                 fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (p.alive) Pal.Text else Bad,
             )
             val st = playerStatus(p, g)
-            Text(st.ifEmpty { "${p.revealed.size} відкр." }, fontSize = 11.sp, color = Pal.Muted, maxLines = 1)
+            Text(st.ifEmpty { tr("${p.revealed.size} open", "${p.revealed.size} відкр.", "${p.revealed.size} откр.", "${p.revealed.size} offen", "${p.revealed.size} rev.", "${p.revealed.size} scop.", "${p.revealed.size} rev.") }, fontSize = 11.sp, color = Pal.Muted, maxLines = 1)
             if (canVote) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (voted) "Твій голос ✓" else "ПРОТИ",
+                    if (voted) tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓") else tr("AGAINST", "ПРОТИ", "ПРОТИВ", "DAGEGEN", "EN CONTRA", "CONTRO", "CONTRA"),
                     Modifier.fillMaxWidth().clip(chamfer(6.dp)).background(if (voted) Bad else Color.Transparent)
                         .border(1.dp, Bad, chamfer(6.dp)).clickable(onClick = onVote).padding(vertical = 4.dp),
                     color = if (voted) Pal.Ink else Bad, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
@@ -400,13 +400,13 @@ fun PlayerDossier(
         Panel(Modifier.widthIn(max = 420.dp).fillMaxWidth(), border = if (p.alive) Orange else Pal.Red, stripes = true) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("ДОСЬЄ", fontFamily = LocalFonts.current.glitch, color = Orange, fontSize = 20.sp, modifier = Modifier.weight(1f))
-                    IconButton(onDismiss) { Icon(Icons.Default.Close, "Закрити") }
+                    Text(tr("DOSSIER", "ДОСЬЄ", "ДОСЬЕ", "AKTE", "EXPEDIENTE", "DOSSIER", "DOSSIÊ"), fontFamily = LocalFonts.current.glitch, color = Orange, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                    IconButton(onDismiss) { Icon(Icons.Default.Close, tr("Close", "Закрити", "Закрыть", "Schließen", "Cerrar", "Chiudi", "Fechar")) }
                 }
                 Avatar(p.look, p.cards, p.revealed, 150.dp, p.alive)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    p.name + if (p.owner == myId) " (ти)" else "", fontFamily = LocalFonts.current.display,
+                    p.name + if (p.owner == myId) tr(" (you)", " (ти)", " (ты)", " (du)", " (tú)", " (tu)", " (você)") else "", fontFamily = LocalFonts.current.display,
                     fontWeight = FontWeight.Bold, fontSize = 24.sp, color = if (p.alive) Pal.Text else Bad,
                 )
                 playerStatus(p, g).takeIf { it.isNotEmpty() }?.let { Text(it, color = Pal.Muted, fontSize = 13.sp) }
@@ -414,18 +414,18 @@ fun PlayerDossier(
                 Column(Modifier.fillMaxWidth()) {
                     val cards = p.shownCards()
                     val shown = cards.filter { it.first in p.revealed }
-                    if (shown.isEmpty()) Text("Ще нічого не відкрив", color = Pal.Muted, fontSize = 14.sp)
+                    if (shown.isEmpty()) Text(tr("Hasn't revealed anything yet", "Ще нічого не відкрив", "Ещё ничего не открыл", "Hat noch nichts aufgedeckt", "Aún no ha revelado nada", "Non ha ancora scoperto nulla", "Ainda não revelou nada"), color = Pal.Muted, fontSize = 14.sp)
                     shown.forEach { (key, label, value) -> CardChip(baseKey(key), label, value) }
                     val hidden = cards.size - shown.size
-                    if (hidden > 0) Text("Закрито ще: $hidden", color = Pal.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+                    if (hidden > 0) Text(tr("Still hidden: $hidden", "Закрито ще: $hidden", "Закрыто ещё: $hidden", "Noch verdeckt: $hidden", "Aún ocultas: $hidden", "Ancora coperte: $hidden", "Ainda ocultas: $hidden"), color = Pal.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                     if (p.specialUsed) Specials.card(p.special)?.let {
-                        Text("🃏 Зіграв «${it.title}»", fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
+                        Text(tr("🃏 Played «${it.title}»", "🃏 Зіграв «${it.title}»", "🃏 Сыграл «${it.title}»", "🃏 Hat „${it.title}“ gespielt", "🃏 Jugó «${it.title}»", "🃏 Ha giocato «${it.title}»", "🃏 Jogou «${it.title}»"), fontSize = 13.sp, color = Pal.Band, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
                 if (canVote) {
                     Spacer(Modifier.height(12.dp))
                     GOutlinedButton({ onVote() }, Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Bad)) {
-                        Text(if (voted) "Твій голос ✓" else "Голосувати проти", color = Bad)
+                        Text(if (voted) tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓") else tr("Vote against", "Голосувати проти", "Голосовать против", "Dagegen stimmen", "Votar en contra", "Vota contro", "Votar contra"), color = Bad)
                     }
                 }
             }
@@ -441,14 +441,14 @@ fun CompactWorldRow(g: Game, bunker: @Composable () -> Unit) {
     var show by remember { mutableStateOf<String?>(null) }
     val openCards = g.round.coerceAtMost(g.bunkerCards.size) + g.bunkerExtra.size
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        WorldChip("catastrophe", Icons.Default.Warning, "Катастрофа", g.catastrophe, Modifier.weight(1f)) { show = "c" }
-        WorldChip("bunker", Icons.Default.Shield, "Укриття", "Картки: $openCards з ${g.bunkerCards.size + g.bunkerExtra.size}", Modifier.weight(1f)) { show = "b" }
+        WorldChip("catastrophe", Icons.Default.Warning, tr("Catastrophe", "Катастрофа", "Катастрофа", "Katastrophe", "Catástrofe", "Catastrofe", "Catástrofe"), g.catastropheTitle, Modifier.weight(1f)) { show = "c" }
+        WorldChip("bunker", Icons.Default.Shield, tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo"), tr("Cards: $openCards of ${g.bunkerCards.size + g.bunkerExtra.size}", "Картки: $openCards з ${g.bunkerCards.size + g.bunkerExtra.size}", "Карты: $openCards из ${g.bunkerCards.size + g.bunkerExtra.size}", "Karten: $openCards von ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $openCards de ${g.bunkerCards.size + g.bunkerExtra.size}", "Carte: $openCards di ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $openCards de ${g.bunkerCards.size + g.bunkerExtra.size}"), Modifier.weight(1f)) { show = "b" }
     }
     show?.let { which ->
         Dialog(onDismissRequest = { show = null }) {
             Box(Modifier.widthIn(max = 480.dp).heightIn(max = 640.dp).verticalScroll(rememberScrollState())) {
-                if (which == "c") WideCard("catastrophe", g.catastrophe, Modifier.clickable { show = null }) {
-                    Spacer(Modifier.height(4.dp)); Text(g.catastropheText, fontSize = 14.sp, color = Pal.Text)
+                if (which == "c") WideCard("catastrophe", g.catastropheTitle, Modifier.clickable { show = null }) {
+                    Spacer(Modifier.height(4.dp)); Text(g.catastropheDescription, fontSize = 14.sp, color = Pal.Text)
                 } else Box(Modifier.clickable { show = null }) { bunker() }
             }
         }

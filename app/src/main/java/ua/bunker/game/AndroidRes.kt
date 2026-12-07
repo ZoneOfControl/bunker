@@ -11,6 +11,8 @@ import androidx.compose.ui.text.font.FontWeight
 /** Шрифти й картинки на Android (на Mac — у Main.kt). */
 @Composable
 fun appFonts(): AppFonts = remember {
+    // ельфійська: усе тенгваром (латиниця й цифри беруться із системного шрифту)
+    if (I18n.lang == Lang.ELF) FontFamily(Font(R.font.tengwar)).let { return@remember AppFonts(it, it, it) }
     AppFonts(
         display = FontFamily(Font(R.font.oswald_semibold, FontWeight.SemiBold), Font(R.font.oswald_bold, FontWeight.Bold)),
         body = FontFamily(Font(R.font.rubik_regular), Font(R.font.rubik_medium, FontWeight.Medium), Font(R.font.rubik_bold, FontWeight.Bold)),

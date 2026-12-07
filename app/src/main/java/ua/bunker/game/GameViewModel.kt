@@ -60,7 +60,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                 dismissUpdate()
             } catch (e: Exception) {
                 updateProgress = null
-                error = e.message ?: "Не вдалося завантажити оновлення"
+                error = e.message ?: tr("Couldn't download the update", "Не вдалося завантажити оновлення", "Не удалось загрузить обновление", "Update konnte nicht geladen werden", "No se pudo descargar la actualización", "Impossibile scaricare l'aggiornamento", "Não foi possível baixar a atualização")
             }
         }
     }
@@ -91,8 +91,8 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     fun updateServer(v: String) { server = v.trim(); pf.save("server", server) }
 
     private fun checkInput(): Boolean {
-        if (name.isBlank()) { error = "Введи своє ім'я"; return false }
-        if (server.isBlank()) { error = "Вкажи адресу сервера (Firebase) у налаштуваннях"; settingsOpen = true; return false }
+        if (name.isBlank()) { error = tr("Enter your name", "Введи своє ім'я", "Введи своё имя", "Gib deinen Namen ein", "Escribe tu nombre", "Inserisci il tuo nome", "Digite seu nome"); return false }
+        if (server.isBlank()) { error = tr("Enter the server (Firebase) address in settings", "Вкажи адресу сервера (Firebase) у налаштуваннях", "Укажи адрес сервера (Firebase) в настройках", "Gib die Serveradresse (Firebase) in den Einstellungen ein", "Indica la dirección del servidor (Firebase) en los ajustes", "Inserisci l'indirizzo del server (Firebase) nelle impostazioni", "Informe o endereço do servidor (Firebase) nas configurações"); settingsOpen = true; return false }
         return true
     }
 
@@ -100,7 +100,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         if (busy) return
         viewModelScope.launch {
             busy = true
-            try { block() } catch (e: Exception) { error = e.message ?: "Немає з'єднання з сервером" }
+            try { block() } catch (e: Exception) { error = e.message ?: tr("No connection to the server", "Немає з'єднання з сервером", "Нет соединения с сервером", "Keine Verbindung zum Server", "No hay conexión con el servidor", "Nessuna connessione al server", "Sem conexão com o servidor") }
             finally { busy = false }
         }
     }
@@ -129,15 +129,15 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     fun join(input: String) {
         if (!checkInput()) return
         val c = input.trim()
-        if (c.isEmpty()) { error = "Введи код кімнати"; return }
+        if (c.isEmpty()) { error = tr("Enter the room code", "Введи код кімнати", "Введи код комнаты", "Gib den Raumcode ein", "Escribe el código de la sala", "Inserisci il codice della stanza", "Digite o código da sala"); return }
         launchBusy {
             val r = repo()
-            val existing = r.getRoom(c) ?: throw Exception("Кімнату $c не знайдено")
+            val existing = r.getRoom(c) ?: throw Exception(tr("Room $c not found", "Кімнату $c не знайдено", "Комната $c не найдена", "Raum $c nicht gefunden", "No se encontró la sala $c", "Stanza $c non trovata", "Sala $c não encontrada"))
             val already = existing.player(myId)
             when {
                 already != null -> r.patchRoom(c, mapOf("players/$myId/name" to name.trim(), "players/$myId/look" to look.encode()))
-                existing.status != "lobby" -> throw Exception("Гра в цій кімнаті вже почалась")
-                existing.players.size >= 16 -> throw Exception("Кімната заповнена (макс. 16)")
+                existing.status != "lobby" -> throw Exception(tr("The game in this room has already started", "Гра в цій кімнаті вже почалась", "Игра в этой комнате уже началась", "Das Spiel in diesem Raum hat schon begonnen", "La partida en esta sala ya ha empezado", "La partita in questa stanza è già iniziata", "O jogo nesta sala já começou"))
+                existing.players.size >= 16 -> throw Exception(tr("The room is full (max 16)", "Кімната заповнена (макс. 16)", "Комната заполнена (макс. 16)", "Der Raum ist voll (max. 16)", "La sala está llena (máx. 16)", "La stanza è piena (max 16)", "A sala está cheia (máx. 16)"))
                 else -> r.patchRoom(c, mapOf("players/$myId" to me()))
             }
             enter(c)
@@ -195,7 +195,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                     val r = repo().getRoom(c)
                     offline = false
                     if (r == null) {
-                        error = "Кімнату закрито"
+                        error = tr("The room was closed", "Кімнату закрито", "Комната закрыта", "Der Raum wurde geschlossen", "La sala se ha cerrado", "La stanza è stata chiusa", "A sala foi fechada")
                         code = null; room = null
                         pf.save("room", null)
                         break
@@ -233,7 +233,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
 
     fun startGame() = act {
         val r = room ?: return@act null
-        if (r.humans.size < Logic.MIN_PLAYERS) { error = "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці"; return@act null }
+        if (r.humans.size < Logic.MIN_PLAYERS) { error = tr("At least ${Logic.MIN_PLAYERS} players are needed", "Потрібно щонайменше ${Logic.MIN_PLAYERS} гравці", "Нужно минимум ${Logic.MIN_PLAYERS} игрока", "Es werden mindestens ${Logic.MIN_PLAYERS} Spieler gebraucht", "Se necesitan al menos ${Logic.MIN_PLAYERS} jugadores", "Servono almeno ${Logic.MIN_PLAYERS} giocatori", "São necessários pelo menos ${Logic.MIN_PLAYERS} jogadores"); return@act null }
         Logic.startGame(r)
     }
 
@@ -265,6 +265,13 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     var keepAwake by mutableStateOf(pf.load("awake") != "off")
         private set
     fun toggleKeepAwake() { keepAwake = !keepAwake; pf.save("awake", if (keepAwake) null else "off") }
+
+    /** Мова гри: "" — як у системі (якщо такої мови в грі немає — українська). */
+    var langCode by mutableStateOf(pf.load(I18n.PREF_KEY) ?: "")
+        private set
+    val systemLang: String get() = java.util.Locale.getDefault().language
+    val lang: Lang get() = Lang.resolve(langCode, systemLang)
+    fun updateLang(code: String) { langCode = code; pf.save(I18n.PREF_KEY, code.ifEmpty { null }); I18n.lang = lang }
 
     /** Множник розміру тексту: 1 — звичайний. */
     var textScale by mutableStateOf(pf.load("textScale")?.toFloatOrNull()?.takeIf { it in TEXT_SCALES } ?: 1f)
