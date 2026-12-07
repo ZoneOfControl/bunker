@@ -203,12 +203,12 @@ object View {
         }
     }
 
-    // ---------------- Класичний екран гри (як до 1.15) ----------------
+    // ---------------- Класичний екран гри (як у 1.10) ----------------
     private fun classicGame(r: Room, g: Game): String = buildString {
         val myChars = r.charsOf(App.myId)
         handOpen = false; handAuto = false
         append("<div class='game classic'>")
-        append("<header class='g-head row'><div class='grow'><h2 class='round'>Раунд ${g.round} / ${Logic.ROUNDS}</h2>")
+        append("<header class='g-head row'><div class='grow'><h2>Раунд ${g.round} з ${Logic.ROUNDS}</h2>")
         append("<div class='hint'>Місць: ${g.seats} · У грі: ${r.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}</div>")
         append("<div class='hint small'>${esc(r.name.ifBlank { "Кімната" })} · ${r.code}</div></div>")
         if (App.offline) append("<span class='bad'>⚠︎</span>")
@@ -218,19 +218,19 @@ object View {
 
         append("<section class='g-phase'>${phase(r, g)}</section>")
         append("<section class='g-info'>")
-        append(catastrophe(g))
-        append(bunkerBoard(g, owners(r), all = false))
+        append(details("d-cat", g.round == 1, "☢ ${esc(g.catastrophe)}", "<p>${esc(g.catastropheText)}</p>"))
+        append(details("d-bunker", true, "🏠 Укриття", "<p>${multi(bunkerText(g, owners = owners(r)))}</p>"))
         append("</section>")
 
         append("<section class='g-me'>")
         myChars.forEach { c ->
-            append("<div class='row me-head'>${avatar(c, 64)}<div><h3 class='sec'>${if (myChars.size > 1) "Персонаж «${esc(c.name)}»" else "Мої картки"}${if (!c.alive) " (вигнанець)" else ""}</h3>")
+            append("<div class='row me-head'>${avatar(c, 64)}<div><h3>${if (myChars.size > 1) "Персонаж «${esc(c.name)}»" else "Мої картки"}${if (!c.alive) " (вигнанець)" else ""}</h3>")
             append("<div class='hint'>Так його бачать інші</div></div></div>")
             append(classicMyCards(c, g))
         }
         append("</section>")
 
-        append("<section class='g-players'><h3 class='sec'>Гравці</h3><div class='players'>")
+        append("<section class='g-players'><h3>Гравці</h3><div class='players'>")
         r.players.forEach { append(classicPlayerCard(it, r, g, myChars)) }
         append("</div></section>")
 
@@ -240,35 +240,34 @@ object View {
         append("</div>")
     }
 
-    /** Усі мої картки сіткою; ті, що можна відкрити, — з кнопкою «Відкрити» (завжди питає підтвердження). */
+    /** Мої картки списком «категорія · значення»; ті, що можна відкрити, — з кнопкою «Відкрити» (завжди питає). */
     private fun classicMyCards(me: Player, g: Game): String = buildString {
         val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
-        append("<div class='cards'>")
-        me.shownCards().forEach { (key, _, value) ->
+        append("<div class='list'>")
+        me.shownCards().forEach { (key, label, value) ->
             val open = key in me.revealed
-            append("<div class='cardcell'>")
-            append(gameCard(baseKey(key), value, tag = if (open) "відкрито" else "тільки ти", tagIcon = if (open) "eye" else "lock"))
+            append("<div class='card row mycard${if (open) " open" else ""}'><div class='grow'><div class='label ${if (open) "good" else ""}'>${esc(label)} · ${if (open) "відкрито" else "приховано"}</div>")
+            append("<div class='value'>${esc(value)}</div></div>")
             if (key in allowed) append("<button class='primary' data-a='reveal:${me.id}:$key'>Відкрити</button>")
             append("</div>")
         }
-        append("</div>")
         Specials.card(me.special)?.let { sc ->
-            val body = "<p>${esc(sc.text)}</p>" + if (!me.specialUsed)
-                "<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>" else ""
-            append(wideCard("special", "Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти", sc.title, body))
+            append("<div class='card cspecial'><div class='label purple'>Особливі умови · ${if (me.specialUsed) "зіграно" else "тільки ти бачиш"}</div>")
+            append("<b>${esc(sc.title)}</b><p>${esc(sc.text)}</p>")
+            if (!me.specialUsed) append("<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>")
+            append("</div>")
         }
+        append("</div>")
     }
 
     private fun classicPlayerCard(p: Player, r: Room, g: Game, myChars: List<Player>): String = buildString {
-        val status = playerStatus(p, g)
-        val canVote = canVoteOn(p, g, myChars)
         append("<div class='card row player${if (!p.alive) " out" else ""}${if (p.owner == App.myId) " mine" else ""}'>${avatar(p, 84)}<div class='grow'>")
-        append("<div class='row'><b class='pname grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b><span class='hint small'>$status</span></div>")
+        append("<div class='row'><b class='grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b><span class='hint small'>${playerStatus(p, g)}</span></div>")
         val shown = p.shownCards().filter { it.first in p.revealed }
         if (shown.isEmpty()) append("<div class='hint small'>Ще нічого не відкрив</div>")
-        shown.forEach { (key, label, value) -> append(chip(baseKey(key), label, value)) }
+        shown.forEach { (_, label, value) -> append("<div class='small'>${esc(label)}: ${esc(value)}</div>") }
         if (p.specialUsed) Specials.card(p.special)?.let { append("<div class='small purple'>🃏 Зіграв «${esc(it.title)}»</div>") }
-        if (canVote) append("<button class='outline bad-border' data-a='vote:${p.id}'>${if (votedOn(p, g, r)) "Твій голос ✓" else "Проти"}</button>")
+        if (canVoteOn(p, g, myChars)) append("<button class='outline bad-border' data-a='vote:${p.id}'>${if (votedOn(p, g, r)) "Твій голос ✓" else "Проти"}</button>")
         append("</div></div>")
     }
 
@@ -693,7 +692,7 @@ object View {
             if (App.canVibrate) append(toggle("Вібрація", "Ті самі події — коротка вібрація телефона", App.vibrateOn, "set-vibrate"))
             append("<h4 class='set-sec'>Екран</h4>")
             if (nav.wakeLock != null) append(toggle("Не гасити екран", "Поки ти в кімнаті чи в грі, екран не вимикається", App.keepAwake, "set-awake"))
-            append(toggle("Класичний екран гри", "Старий вигляд: усі твої картки й гравці великими блоками один під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", App.classicLayout, "set-classic"))
+            append(toggle("Класичний екран гри", "Вигляд як у версії 1.10: картки списком, усе одне під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", App.classicLayout, "set-classic"))
             append("<b>Розмір тексту</b><div class='scale-row'>")
             listOf("Звичайний", "Більший", "Великий").zip(App.textScales).forEach { (label, k) ->
                 append("<button class='scale${if (App.textScale == k) " on" else ""}' data-a='set-text:$k'>" +
