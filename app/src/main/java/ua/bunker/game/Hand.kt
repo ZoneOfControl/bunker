@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.geometry.Offset
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -255,6 +259,39 @@ fun SwipeUp(enabled: Boolean, onSwiped: () -> Unit, content: @Composable () -> U
                 ) { change, amount ->
                     change.consume()
                     scope.launch { dy.snapTo((dy.value + amount).coerceIn(-threshold * 3, 0f)) }
+                }
+            }
+            // Mac: свайп двома пальцями вгору по тачпаду приходить як прокрутка.
+            // Картка їде за пальцями; коли прокрутка стихла — або відкриваємо, або повертаємо.
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                val step = 10.dp.toPx()
+                var settle: Job? = null
+                var cooldown = false // після відкриття: чекаємо, поки стихне інерція
+                var last = 0L
+                awaitPointerEventScope {
+                    while (true) {
+                        val e = awaitPointerEvent()
+                        if (e.type != PointerEventType.Scroll) continue
+                        val d = e.changes.fold(Offset.Zero) { s, c -> s + c.scrollDelta }
+                        if (d.y.absoluteValue <= d.x.absoluteValue) continue // горизонталь — каруселі
+                        e.changes.forEach { it.consume() }
+                        val now = e.changes.first().uptimeMillis
+                        val gap = now - last
+                        last = now
+                        if (cooldown) { if (gap < 300) continue else cooldown = false }
+                        settle?.cancel()
+                        scope.launch { dy.snapTo((dy.value - d.y * step).coerceIn(-threshold * 3, 0f)) }
+                        settle = scope.launch {
+                            delay(120)
+                            if (dy.value < -threshold) {
+                                cooldown = true
+                                dy.animateTo(-threshold * 5, tween(200))
+                                swiped()
+                                dy.snapTo(0f)
+                            } else dy.animateTo(0f, spring(dampingRatio = 0.6f))
+                        }
+                    }
                 }
             },
     ) { content() }
