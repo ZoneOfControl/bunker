@@ -1,7 +1,7 @@
 {
   "versionCode": 18,
   "versionName": "1.18",
-  "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
+  "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Ukryttia-17.apk",
   "notes": "У налаштуваннях (шестерня → Екран) можна ввімкнути «Класичний екран гри» — старий вигляд: усі картки й гравці великими блоками, картка відкривається кнопкою. Назва й логотипи — нові.",
-  "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
+  "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg"
 }

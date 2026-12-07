@@ -2,8 +2,8 @@
 
 Android-застосунок для онлайн-гри в настільну гру **«Укриття №17»** з друзями. Ведучий не потрібен: застосунок сам роздає картки, рахує голоси й веде гру за правилами з коробки. Спілкуйтеся голосом у Discord чи Telegram, а все інше — у застосунку.
 
-**[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk)** · Android 8.0 і новіші · підказує про оновлення
-**[⬇ Mac (DMG)](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg)** · Mac з процесором Apple (M1 і новіші)
+**[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Ukryttia-17.apk)** · Android 8.0 і новіші · підказує про оновлення
+**[⬇ Mac (DMG)](https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg)** · Mac з процесором Apple (M1 і новіші)
 **[🌐 iPhone і браузер](https://zoneofcontrol.github.io/bunker/)** · без встановлення
 
 Телефони, Маки й браузери грають разом у тих самих кімнатах.
@@ -53,7 +53,7 @@ Android-застосунок для онлайн-гри в настільну г
 
 **Android**
 
-1. Відкрий на телефоні [це посилання](https://github.com/ZoneOfControl/bunker/raw/main/update/Bunker.apk) — почнеться завантаження.
+1. Відкрий на телефоні [це посилання](https://github.com/ZoneOfControl/bunker/raw/main/update/Ukryttia-17.apk) — почнеться завантаження.
 2. Відкрий завантажений файл. Якщо Android попросить, дозволь встановлення з цього джерела.
 3. Готово. Далі застосунок оновлюється сам.
 
@@ -65,7 +65,7 @@ Android-застосунок для онлайн-гри в настільну г
 
 **Mac**
 
-1. Завантаж [Bunker.dmg](https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg), відкрий його й перетягни застосунок у «Програми».
+1. Завантаж [Ukryttia-17.dmg](https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg), відкрий його й перетягни застосунок у «Програми».
 2. Застосунок не підписаний в Apple, тому перший запуск такий: відкрий «Укриття №17» → macOS скаже, що не може його перевірити → **Системні параметри → Приватність і безпека** → унизу натисни **«Усе одно відкрити»**.
    Або одна команда в Терміналі: `xattr -dr com.apple.quarantine "/Applications/Укриття №17.app"`
 3. Про нові версії застосунок повідомить сам і відкриє завантаження. Стару копію «Bunker» з «Програм» він після оновлення сам прибере в Кошик.
@@ -82,7 +82,7 @@ Android-застосунок для онлайн-гри в настільну г
 
 ### Як випустити оновлення
 1. Збільш `versionCode` / `versionName` у `app/build.gradle.kts`.
-2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Bunker.apk` і оновить `update/version.json`. Паралельно на Mac-сервері збирається `Bunker.dmg` і публікується в Releases як `v<версія>`, а сайт — на GitHub Pages.
+2. Запуш у `main`. GitHub Actions сам збере й підпише APK, покладе його в `update/Ukryttia-17.apk` і оновить `update/version.json`. Паралельно на Mac-сервері збирається `Ukryttia-17.dmg` і публікується в Releases як `v<версія>`, а сайт — на GitHub Pages.
    Щоб додати текст «що нового», запусти вручну: **Actions → Release APK → Run workflow**.
 
 Потрібні Secrets (Settings → Secrets and variables → Actions):
