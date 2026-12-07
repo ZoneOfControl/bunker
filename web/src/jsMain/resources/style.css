@@ -94,27 +94,129 @@ details.card summary::-webkit-details-marker { display: none; }
 details.card summary::after { content: " ▼"; float: right; }
 details.card[open] summary::after { content: " ▲"; }
 
-/* Гра */
-.game { display: grid; gap: 12px; padding: 12px; max-width: 1600px; margin: 0 auto;
-  grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "phase" "info" "me" "players" "log"; }
-.g-head { grid-area: head; } .g-phase { grid-area: phase; } .g-info { grid-area: info; display: flex; flex-direction: column; gap: 12px; }
-.g-me { grid-area: me; } .g-players { grid-area: players; } .g-log { grid-area: log; }
-.round { color: var(--orange); font-size: 28px; text-transform: uppercase; margin: 0; }
-.players { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1000px) {
-  .game { grid-template-columns: 1.5fr 1fr 1fr; align-items: start;
-    grid-template-areas: "head head head" "players phase me" "players info me" "players log me"; }
-  .players { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-}
+/* Гра: компактний екран без зайвого гортання */
+.game { display: flex; flex-direction: column; gap: 10px; padding: 10px; max-width: 640px; margin: 0 auto; }
+.game.wide { display: grid; max-width: 1600px; padding: 12px 16px; gap: 10px 16px; align-items: start;
+  grid-template-columns: 1fr 1fr 1fr; }
+.game.wide .g-head { grid-column: 1 / -1; }
+.g-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.g-head { gap: 8px; }
+.round { color: var(--orange); font-size: 21px; text-transform: uppercase; margin: 0; letter-spacing: 1px; white-space: nowrap; }
+.meta { color: var(--gray); font-size: 11.5px; line-height: 1.2; }
+.g-head button.icon { font-size: 19px; padding: 4px 6px; }
+.g-players .sec { margin: 0 0 6px; }
+.sec { font-size: 17px; }
 .phase { padding: 0; border-color: var(--orange); }
-.phase-in { padding: 12px 16px 14px; }
-.phase h2 { margin-top: 0; font-size: 24px; }
-.me-head { margin: 6px 0; }
-.player { align-items: flex-start; }
-.player.out { background: #2A1714; border-color: rgba(210,43,32,.6); }
-.player.mine { border-color: rgba(242,194,48,.7); }
-.pname { font: 700 19px var(--display); }
+.phase-in { padding: 8px 12px 10px; font-size: 14px; line-height: 1.3; }
+.phase h2 { margin: 0; font-size: 18px; }
+.phase p { margin: 2px 0; }
+.phase .purple { font-size: 13px; }
+.phase button.primary.wide { margin-top: 6px; padding: 7px 18px; }
+.phase button.outline { padding: 6px 12px; font-size: 15px; margin-top: 6px; }
+.phase button.text { padding: 4px 4px; font-size: 14px; }
 .avatar { flex-shrink: 0; overflow: visible; }
+.pname { font: 700 19px var(--display); }
+
+/* Плитки гравців */
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+.tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 6px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.tile.mine { border-color: rgba(242,194,48,.7); }
+.tile.out { background: #2A1714; border-color: rgba(210,43,32,.6); }
+.tile.out .avatar { opacity: .6; }
+.tile.voted { border-color: var(--bad); }
+.tname { font: 700 14px var(--display); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tstat { font-size: 11px; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tvote { width: 100%; margin-top: 4px; padding: 4px; font-size: 12px; text-transform: uppercase; color: var(--bad); background: transparent;
+  box-shadow: inset 0 0 0 1px var(--bad); clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%); }
+.tvote.on { background: var(--bad); color: var(--ink); }
+
+/* Досьє */
+.modal.dossier { border-color: var(--orange); box-shadow: none; padding-top: 0; }
+.dossier.out { border-color: var(--red); }
+.dossier > .hazard { margin: 0 -20px 6px; }
+.dossier .row { gap: 4px; }
+.glitch { font: 22px "Rubik Glitch", var(--display) !important; color: var(--orange) !important; margin: 0; }
+.dname { font: 700 24px var(--display); text-align: center; margin-top: 6px; }
+.dcards { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 10px 0 4px; }
+
+/* Мої картки: смужка відкритих і стопка закритих */
+.strip { padding: 10px 12px; }
+.strip.urgent { border-color: var(--orange); }
+.strip .sec { margin: 0; }
+.strip-row { align-items: flex-end; margin-top: 8px; gap: 10px; }
+.mini-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.mini-row::-webkit-scrollbar { display: none; }
+.mini-row .gcard { flex: 0 0 62px; width: 62px; border-radius: 6px; }
+.mini-row.small-cards { margin-top: 6px; }
+.mini-row.small-cards:empty { display: none; }
+.mini-row.small-cards .gcard { flex-basis: 58px; width: 58px; }
+.mini-row .empty { padding: 24px 0; }
+.stack { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.stack-cards { position: relative; width: 78px; height: 92px; }
+.stack.urgent .stack-cards { animation: pulse .65s ease-in-out infinite alternate; }
+.sb { position: absolute; left: 11px; top: 10px; width: 56px; aspect-ratio: 1 / 1.36; object-fit: cover; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.sb0 { transform: rotate(-4deg); } .sb1 { transform: translate(5px, -3px) rotate(2deg); } .sb2 { transform: translate(10px, -6px) rotate(8deg); }
+.stack-n { position: absolute; top: 0; right: 0; background: var(--variant); color: var(--text); font: 700 13px "Rubik"; padding: 1px 7px; border-radius: 10px; z-index: 1; }
+.stack.urgent .stack-n { background: var(--orange); color: var(--ink); }
+.stack-l { font-size: 11px; color: var(--gray); }
+.stack.urgent .stack-l { color: var(--orange); font-weight: 700; }
+@keyframes pulse { to { transform: scale(1.07); } }
+
+/* Катастрофа й укриття — плашками */
+.world { display: flex; gap: 8px; }
+.wchip { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--frame); color: var(--text); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.wchip .ic-h { color: var(--frame); width: 18px; height: 18px; flex-shrink: 0; }
+.wchip b { display: block; font: 700 11px var(--display); color: var(--gray); text-transform: uppercase; letter-spacing: .5px; }
+.wchip span { font-size: 13px; line-height: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.world-pop { width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; cursor: pointer; }
+.world-pop .wcard { margin: 0; }
+
+/* Рука: карусель моїх закритих карток */
+.hand { padding: 0; border-color: rgba(242,194,48,.8); user-select: none; -webkit-user-select: none; }
+.hand-in { padding: 8px 4px 12px 12px; }
+.hand .sec { margin: 0; }
+.hand-dim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 8; animation: fade .2s; }
+.hand-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  max-width: 640px; margin: 0 auto; animation: slide-up .25s ease-out; }
+.hand-sheet .hand { max-height: calc(100vh - 24px); overflow-y: auto; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(100%); } }
+button.tri { width: 40px; height: 40px; padding: 0; background: transparent; position: relative; }
+button.tri::after { content: ""; position: absolute; left: 9px; top: 12px; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 16px solid var(--orange); }
+.fchips { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.fchip { font: 500 14px "Rubik"; padding: 5px 12px; background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
+.fchip.on { background: rgba(242,194,48,.18); box-shadow: inset 0 0 0 1px var(--orange); color: var(--orange); }
+.hand-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 8px 0 -12px; padding: 30px 0 4px;
+  scrollbar-width: none; overscroll-behavior-x: contain; }
+.hand-track::-webkit-scrollbar { display: none; }
+.hand-track::before, .hand-track::after { content: ""; flex: 0 0 calc((100% - min(60%, 230px)) / 2 - 10px); }
+.hc { flex: 0 0 min(60%, 230px); scroll-snap-align: center; transform-origin: 50% 50%; cursor: pointer; }
+.hc.can { cursor: grab; touch-action: pan-x; }
+.hc-drag { will-change: transform; }
+.hc.can .hc-drag:not(.dragging) .hc-bob { animation: bob .7s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-8px); } }
+.hand-empty { padding: 24px 0; }
+.hand-hint { text-align: center; color: var(--gray); font-size: 13px; margin: 8px 8px 0 0; }
+.hand-hint.orange { color: var(--orange); }
+.dots { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 6px 8px 0 0; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--line); cursor: pointer; }
+.dot.on { width: 9px; height: 9px; background: var(--orange); }
+.dot.sp { background: var(--red); }
+
+/* Особлива умова в руці — різко інша */
+.spcard { container-type: inline-size; position: relative; aspect-ratio: 1 / 1.36; border-radius: 10px; padding: 7cqw 6cqw;
+  border: 3px solid var(--red); outline: 3px solid transparent; animation: glow .9s ease-in-out infinite alternate;
+  background: repeating-linear-gradient(-45deg, rgba(210,43,32,.10) 0 9px, transparent 9px 18px), #1A0B0A; overflow: hidden; display: flex; flex-direction: column; }
+@keyframes glow { from { border-color: rgba(210,43,32,.35); } to { border-color: rgba(210,43,32,1); } }
+.sp-head { font: 5.6cqw "Rubik Glitch", var(--display); color: var(--red); text-transform: uppercase; white-space: nowrap; display: flex; align-items: center; gap: 1cqw; }
+.sp-head .ic-s { width: 11cqw; height: 11cqw; }
+.sp-title { font: 700 9.5cqw/1.15 var(--display); color: var(--plaster); text-transform: uppercase; margin-top: 4cqw;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sp-text { font-size: 5.8cqw; line-height: 1.3; color: var(--text); margin-top: 3cqw; flex: 1; overflow: hidden; }
+.sp-stamp { position: absolute; right: 5cqw; bottom: 5cqw; transform: rotate(-12deg); border: 2px solid var(--red); border-radius: 4px; padding: 0 6px;
+  font: 700 6cqw var(--display); color: var(--red); letter-spacing: 1px; text-transform: uppercase; background: rgba(26,11,10,.85); }
 
 /* Ігрові картки */
 .ic, .ic-s, .ic-h { fill: currentColor; display: block; }
@@ -164,6 +266,8 @@ details.card[open] summary::after { content: " ▲"; }
 .timer { margin-top: 8px; }
 .timer-left { font: 700 32px var(--display); color: var(--orange); font-variant-numeric: tabular-nums; }
 .timer-left.bad { color: var(--bad); }
+.phase .timer { margin-top: 4px; font-size: 13px; }
+.phase .timer-left { font-size: 22px; }
 .bar { height: 4px; background: var(--line); overflow: hidden; }
 .bar-fill { height: 100%; background: var(--orange); width: 100%; transition: width .25s linear; }
 

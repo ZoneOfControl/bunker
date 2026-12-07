@@ -28,6 +28,8 @@ sealed class Dialog {
     class Special(val charId: String, val drawn: List<String>) : Dialog() {
         var target: String? = null; var cat: String? = null; var bunker: String? = null; var keep = 0; var part = "age"
     }
+    class Dossier(val playerId: String) : Dialog()
+    class World(val which: String) : Dialog()
     object Exit : Dialog()
     object CloseRoom : Dialog()
 }
