@@ -1,5 +1,6 @@
 package ua.bunker.game.web
 
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -32,6 +33,7 @@ sealed class Dialog {
     class World(val which: String) : Dialog()
     object Exit : Dialog()
     object CloseRoom : Dialog()
+    object Settings : Dialog()
 }
 
 /**
@@ -51,7 +53,6 @@ object App {
     var server = load("server") ?: WebBuild.DEFAULT_SERVER
     val serverBaked = WebBuild.DEFAULT_SERVER.isNotBlank()
     var joinCode = ""
-    var showServer = server.isBlank()
     var rulesOpen = false
 
     var code: String? = null
@@ -78,6 +79,7 @@ object App {
         fromUrl?.let { joinCode = it }
         val saved = load("room")
         if (saved != null && server.isNotBlank() && fromUrl == null) { code = saved; startPolling() }
+        applyTextScale()
         changed()
     }
 
@@ -90,11 +92,41 @@ object App {
         launchBusy { repo().patchRoom(c, mapOf("players/$myId/look" to l.encode())) }
     }
     fun toggleSound() { soundOn = !soundOn; save("sound", if (soundOn) null else "off"); changed() }
-    fun sound(s: Sound) { if (soundOn) runCatching { WebSound.play(s) } }
+
+    // ---------- налаштування ----------
+    val canVibrate = js("typeof navigator.vibrate === 'function'") as Boolean
+    var vibrateOn = load("vibrate") != "off"
+    fun toggleVibrate() { vibrateOn = !vibrateOn; save("vibrate", if (vibrateOn) null else "off"); if (vibrateOn) vibrate(Sound.TURN) }
+    var keepAwake = load("awake") != "off"
+    fun toggleKeepAwake() { keepAwake = !keepAwake; save("awake", if (keepAwake) null else "off") }
+    val textScales = listOf(1.0, 1.15, 1.3)
+    var textScale = load("textScale")?.toDoubleOrNull()?.takeIf { it in textScales } ?: 1.0
+    fun updateTextScale(v: Double) { textScale = v; save("textScale", if (v == 1.0) null else v.toString()); applyTextScale() }
+    fun applyTextScale() { document.documentElement.asDynamic().style.setProperty("--fs", textScale.toString()) }
+    var askReveal = load("askReveal") == "on"
+    fun toggleAskReveal() { askReveal = !askReveal; save("askReveal", if (askReveal) "on" else null) }
+    var askVote = load("askVote") != "off"
+    fun toggleAskVote() { askVote = !askVote; save("askVote", if (askVote) null else "off") }
+
+    private fun vibrate(s: Sound) {
+        if (!canVibrate) return
+        val pattern = when (s) {
+            Sound.TURN -> arrayOf(70, 90, 70)
+            Sound.VOTE -> arrayOf(150)
+            Sound.EXILE -> arrayOf(250, 120, 250)
+            Sound.TIMER -> arrayOf(90, 90, 90, 90, 220)
+            Sound.CARD -> return
+        }
+        runCatching { window.navigator.asDynamic().vibrate(pattern) }
+    }
+    fun sound(s: Sound) {
+        if (soundOn) runCatching { WebSound.play(s) }
+        if (vibrateOn) vibrate(s)
+    }
 
     private fun checkInput(): Boolean {
         if (name.isBlank()) { error = "Введи своє ім'я"; changed(); return false }
-        if (server.isBlank()) { error = "Вкажи адресу сервера"; showServer = true; changed(); return false }
+        if (server.isBlank()) { error = "Вкажи адресу сервера в налаштуваннях"; dialog = Dialog.Settings; changed(); return false }
         return true
     }
 

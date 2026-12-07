@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
@@ -14,7 +16,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val holder: AndroidGame = viewModel()
-            BunkerApp(holder.vm)
+            val vm = holder.vm
+            BunkerApp(vm)
+            // «Не гасити екран» — поки гравець у кімнаті
+            val view = LocalView.current
+            val awake = vm.keepAwake && vm.code != null
+            DisposableEffect(awake) {
+                view.keepScreenOn = awake
+                onDispose { view.keepScreenOn = false }
+            }
         }
     }
 }

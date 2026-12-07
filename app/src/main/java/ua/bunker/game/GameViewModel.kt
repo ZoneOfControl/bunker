@@ -92,7 +92,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
 
     private fun checkInput(): Boolean {
         if (name.isBlank()) { error = "Введи своє ім'я"; return false }
-        if (server.isBlank()) { error = "Вкажи адресу сервера (Firebase) у налаштуваннях"; return false }
+        if (server.isBlank()) { error = "Вкажи адресу сервера (Firebase) у налаштуваннях"; settingsOpen = true; return false }
         return true
     }
 
@@ -249,10 +249,42 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     /** Кого щойно вигнали — для банера на весь екран. */
     var exiled by mutableStateOf<Player?>(null)
 
+    // ---- налаштування (зберігаються на пристрої) ----
+    var settingsOpen by mutableStateOf(false)
+
     var soundOn by mutableStateOf(pf.load("sound") != "off")
         private set
     fun toggleSound() { soundOn = !soundOn; pf.save("sound", if (soundOn) null else "off") }
-    fun sound(s: Sound) { if (soundOn) runCatching { pf.sound(s) } }
+
+    /** Вібрація на свій хід, голосування, вигнання й кінець таймера. */
+    var vibrateOn by mutableStateOf(pf.load("vibrate") != "off")
+        private set
+    fun toggleVibrate() { vibrateOn = !vibrateOn; pf.save("vibrate", if (vibrateOn) null else "off"); if (vibrateOn) runCatching { pf.vibrate(Sound.TURN) } }
+
+    /** Не гасити екран, поки гравець у кімнаті. */
+    var keepAwake by mutableStateOf(pf.load("awake") != "off")
+        private set
+    fun toggleKeepAwake() { keepAwake = !keepAwake; pf.save("awake", if (keepAwake) null else "off") }
+
+    /** Множник розміру тексту: 1 — звичайний. */
+    var textScale by mutableStateOf(pf.load("textScale")?.toFloatOrNull()?.takeIf { it in TEXT_SCALES } ?: 1f)
+        private set
+    fun updateTextScale(v: Float) { textScale = v; pf.save("textScale", if (v == 1f) null else v.toString()) }
+
+    /** Питати «Відкрити?» після свайпу картки (за замовчуванням — відкривається одразу). */
+    var askReveal by mutableStateOf(pf.load("askReveal") == "on")
+        private set
+    fun toggleAskReveal() { askReveal = !askReveal; pf.save("askReveal", if (askReveal) "on" else null) }
+
+    /** Питати підтвердження перед голосом проти гравця. */
+    var askVote by mutableStateOf(pf.load("askVote") != "off")
+        private set
+    fun toggleAskVote() { askVote = !askVote; pf.save("askVote", if (askVote) null else "off") }
+
+    fun sound(s: Sound) {
+        if (soundOn) runCatching { pf.sound(s) }
+        if (vibrateOn) runCatching { pf.vibrate(s) }
+    }
 
     /** Спільний таймер, який бачать усі (30 с на виступ, 1 хв на обговорення чи захист). */
     fun startTimer(secs: Int, label: String) = act {
@@ -299,3 +331,6 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         p
     }
 }
+
+/** Розміри тексту в налаштуваннях: звичайний, більший, великий. */
+val TEXT_SCALES = listOf(1f, 1.15f, 1.3f)

@@ -42,6 +42,10 @@ val Good = Color(Style.GOOD)
 @Composable
 fun BunkerApp(vm: GameViewModel) {
     ShelterTheme {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * vm.textScale),
+        ) {
         Surface(Modifier.fillMaxSize().concrete(), color = Color.Transparent, contentColor = Pal.Text) {
             Box(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
                 val room = vm.room
@@ -58,6 +62,7 @@ fun BunkerApp(vm: GameViewModel) {
                 }
                 if (room != null) GameEvents(vm, room)
                 ExileBanner(vm)
+                if (vm.settingsOpen) SettingsScreen(vm)
                 val upd = vm.update
                 if (upd != null && room?.status != "game") {
                     UpdateDialog(vm, upd)
@@ -70,6 +75,103 @@ fun BunkerApp(vm: GameViewModel) {
                     )
                 }
             }
+        }
+        }
+    }
+}
+
+/** Кнопка-шестерня, що відкриває налаштування. */
+@Composable
+fun SettingsButton(vm: GameViewModel, size: Dp = 44.dp) {
+    IconButton({ vm.settingsOpen = true }, Modifier.size(size)) {
+        Icon(Icons.Default.Settings, "Налаштування", Modifier.size(size * 0.55f))
+    }
+}
+
+// ---------------- Налаштування ----------------
+
+@Composable
+fun SettingsScreen(vm: GameViewModel) {
+    PlatformBack { vm.settingsOpen = false }
+    Box(
+        Modifier.fillMaxSize().concrete()
+            // поглинаємо дотики, щоб не натиснути щось у грі під налаштуваннями
+            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {},
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "НАЛАШТУВАННЯ", Modifier.weight(1f), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold,
+                    fontSize = 26.sp, letterSpacing = 1.sp, color = Orange,
+                )
+                IconButton({ vm.settingsOpen = false }) { Icon(Icons.Default.Close, "Закрити") }
+            }
+            HazardStripes(Modifier.fillMaxWidth().height(8.dp))
+
+            @Composable
+            fun Opt(title: String, hint: String, on: Boolean, toggle: () -> Unit) {
+                Row(Modifier.fillMaxWidth().clickable { toggle() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(title, fontWeight = FontWeight.Bold)
+                        Text(hint, color = Pal.Muted, fontSize = 12.sp, lineHeight = 15.sp)
+                    }
+                    Switch(on, { toggle() })
+                }
+            }
+            @Composable
+            fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+                SectionTitle(title, Modifier.padding(top = 20.dp, bottom = 6.dp))
+                Panel(Modifier.fillMaxWidth()) { Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { content() } }
+            }
+
+            Section("Звук і вібрація") {
+                Opt("Звук", "Сигнали на твій хід, голосування, вигнання й кінець таймера", vm.soundOn) { vm.toggleSound() }
+                if (vm.pf.canVibrate) Opt("Вібрація", "Ті самі події — коротка вібрація телефона", vm.vibrateOn) { vm.toggleVibrate() }
+            }
+            Section("Екран") {
+                Opt("Не гасити екран", "Поки ти в кімнаті чи в грі, екран не вимикається", vm.keepAwake) { vm.toggleKeepAwake() }
+                Text("Розмір тексту", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Звичайний", "Більший", "Великий").zip(TEXT_SCALES).forEach { (label, k) ->
+                        val sel = vm.textScale == k
+                        Box(
+                            Modifier.weight(1f).clip(chamfer(8.dp))
+                                .background(if (sel) Orange else Pal.PanelHi)
+                                .clickable { vm.updateTextScale(k) }.padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                // «Аа» показуємо одразу в цьому розмірі
+                                Text("Аа", fontSize = (18 * k / vm.textScale).sp, fontWeight = FontWeight.Bold, color = if (sel) Pal.Ink else Pal.Text)
+                                Text(label, fontSize = (12 / vm.textScale).sp, color = if (sel) Pal.Ink else Pal.Muted)
+                            }
+                        }
+                    }
+                }
+            }
+            Section("Захист від випадкових дій") {
+                Opt("Підтверджувати відкриття картки", "Після свайпу вгору спершу спитає «Відкрити?»", vm.askReveal) { vm.toggleAskReveal() }
+                Opt("Підтверджувати голос", "Перед голосом проти гравця спитає «Голосувати?»", vm.askVote) { vm.toggleAskVote() }
+            }
+            Section("Сервер") {
+                OutlinedTextField(
+                    value = vm.server, onValueChange = vm::updateServer,
+                    label = { Text("Адреса Firebase Realtime Database") },
+                    placeholder = { Text("https://….firebasedatabase.app") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                )
+                Text(
+                    "Усі гравці мають вказати однакову адресу. Як її отримати — дивись інструкцію до додатка.",
+                    color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            RulesCard()
+            Text(
+                "Версія ${vm.pf.versionName}", color = Pal.Muted, fontSize = 12.sp,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -126,7 +228,7 @@ fun Loading(vm: GameViewModel) {
 @Composable
 fun HomeScreen(vm: GameViewModel) {
     var joinCode by remember { mutableStateOf("") }
-    var showServer by remember { mutableStateOf(vm.server.isBlank()) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -167,25 +269,9 @@ fun HomeScreen(vm: GameViewModel) {
             Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text("Увійти", fontSize = 16.sp)
         }
         if (vm.busy) { Spacer(Modifier.height(16.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
-
-        Spacer(Modifier.height(32.dp))
-        TextButton({ showServer = !showServer }) {
-            Icon(Icons.Default.Settings, null); Spacer(Modifier.width(6.dp)); Text("Сервер")
-        }
-        if (showServer) {
-            OutlinedTextField(
-                value = vm.server, onValueChange = vm::updateServer,
-                label = { Text("Адреса Firebase Realtime Database") },
-                placeholder = { Text("https://….firebasedatabase.app") },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                "Усі гравці мають вказати однакову адресу. Як її отримати — дивись інструкцію до додатка.",
-                color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
-            )
-        }
         Spacer(Modifier.height(24.dp))
-        RulesCard()
+    }
+    Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { SettingsButton(vm) }
     }
 }
 
@@ -222,6 +308,7 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
     var confirmClose by remember { mutableStateOf(false) }
     if (confirmClose) CloseRoomDialog(vm) { confirmClose = false }
     PlatformBack { vm.leave() }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (room.name.isNotBlank()) {
             Text("КІМНАТА", color = Pal.Muted, fontFamily = LocalFonts.current.display, letterSpacing = 2.sp)
@@ -279,6 +366,8 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         }
         Text("Версія ${vm.pf.versionName}", color = Pal.Muted, fontSize = 11.sp)
     }
+    Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { SettingsButton(vm) }
+    }
 }
 
 // ---------------- Гра ----------------
@@ -292,6 +381,10 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     var playing by remember { mutableStateOf<Player?>(null) }
     playing?.let { c -> room.player(c.id)?.let { SpecialDialog(vm, room, it) { playing = null } } }
     var confirmVote by remember { mutableStateOf<Player?>(null) }
+    fun askVote(p: Player) { if (vm.askVote) confirmVote = p else vm.vote(p.id) }
+    // Відкриття картки свайпом: одразу або після підтвердження (налаштування)
+    var confirmReveal by remember { mutableStateOf<Pair<Player, String>?>(null) }
+    fun reveal(c: Player, key: String) { if (vm.askReveal) confirmReveal = c to key else vm.reveal(c.id, key) }
     var confirmExit by remember { mutableStateOf(false) }
     var confirmClose by remember { mutableStateOf(false) }
     if (confirmClose) CloseRoomDialog(vm) { confirmClose = false }
@@ -308,6 +401,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             IconButton({ vm.toggleSound() }, Modifier.size(36.dp)) {
                 Icon(if (vm.soundOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff, "Звук", Modifier.size(20.dp))
             }
+            SettingsButton(vm, 36.dp)
             IconButton({ confirmExit = true }, Modifier.size(36.dp)) { Icon(Icons.AutoMirrored.Filled.ExitToApp, null, Modifier.size(20.dp)) }
         }
     }
@@ -321,7 +415,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     var dossier by remember { mutableStateOf<String?>(null) }
     dossier?.let { id ->
         room.player(id)?.let { p ->
-            PlayerDossier(p, g, vm.myId, canVoteOn(p), votedOn(p), onVote = { dossier = null; confirmVote = p }) { dossier = null }
+            PlayerDossier(p, g, vm.myId, canVoteOn(p), votedOn(p), onVote = { dossier = null; askVote(p) }) { dossier = null }
         }
     }
     val tiles: @Composable () -> Unit = {
@@ -329,7 +423,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             SectionTitle("Гравці")
             CardGrid(room.players, minWidth = 100.dp, gap = 8.dp) { p, w ->
                 Box(Modifier.width(w)) {
-                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }) { confirmVote = p }
+                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }) { askVote(p) }
                 }
             }
         }
@@ -357,7 +451,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     val switcher = if (myChars.size > 1) switcherUi else null
     val hand: @Composable (Player, (() -> Unit)?, (@Composable () -> Unit)?) -> Unit = { c, collapse, sw ->
         // Своя карусель для кожного персонажа: інакше після перемикання вона шукає картки за старою кількістю й падає
-        key(c.id) { MyHand(c, g, titleOf(c), onReveal = { vm.reveal(c.id, it) }, onPlay = { playing = c }, onCollapse = collapse, switcher = sw) }
+        key(c.id) { MyHand(c, g, titleOf(c), onReveal = { reveal(c, it) }, onPlay = { playing = c }, onCollapse = collapse, switcher = sw) }
     }
     val gap = Arrangement.spacedBy(10.dp)
 
@@ -375,7 +469,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                             val opened = c.revealed.isNotEmpty()
                             val chrome = ((if (opened) 290 else 210) + (if (sw != null) 50 else 0)).dp // заголовок, відкриті, підказка, крапки, відступи
                             val card = ((maxHeight - chrome) / 1.36f).coerceIn(90.dp, 230.dp)
-                            key(c.id) { MyHand(c, g, titleOf(c), onReveal = { vm.reveal(c.id, it) }, onPlay = { playing = c }, onCollapse = null, switcher = sw, maxCard = card) }
+                            key(c.id) { MyHand(c, g, titleOf(c), onReveal = { reveal(c, it) }, onPlay = { playing = c }, onCollapse = null, switcher = sw, maxCard = card) }
                         }
                     }
                     if (myChars.size == 2) {
@@ -432,6 +526,15 @@ fun GameScreen(vm: GameViewModel, room: Room) {
         }
     }
 
+    confirmReveal?.let { (c, key) ->
+        AlertDialog(
+            onDismissRequest = { confirmReveal = null },
+            title = { Text("Відкрити «${categoryLabel(baseKey(key))}»?") },
+            text = { Text((if (myChars.size > 1) "${c.name}: " else "") + (c.cards[key] ?: "")) },
+            confirmButton = { GButton({ vm.reveal(c.id, key); confirmReveal = null }) { Text("Відкрити") } },
+            dismissButton = { TextButton({ confirmReveal = null }) { Text("Скасувати") } },
+        )
+    }
     confirmVote?.let { p ->
         AlertDialog(
             onDismissRequest = { confirmVote = null },

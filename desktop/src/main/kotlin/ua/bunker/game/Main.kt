@@ -2,6 +2,7 @@ package ua.bunker.game
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -159,9 +160,18 @@ private fun app() = application {
                 Item(if (full) "Вийти з повного екрана" else "На весь екран", shortcut = KeyShortcut(Key.F, meta = true)) { setFull(!full) }
             }
             Menu("Гра") {
+                Item("Налаштування…", shortcut = KeyShortcut(Key.Comma, meta = true)) { vm.settingsOpen = true }
                 Item(if (vm.soundOn) "Вимкнути звук" else "Увімкнути звук", shortcut = KeyShortcut(Key.M, meta = true)) { vm.toggleSound() }
             }
         }
         BunkerApp(vm)
+        // «Не гасити екран»: поки гравець у кімнаті, macOS не вимикає дисплей (caffeinate)
+        val awake = vm.keepAwake && vm.code != null
+        DisposableEffect(awake) {
+            val p = if (awake) runCatching {
+                ProcessBuilder("caffeinate", "-d", "-w", ProcessHandle.current().pid().toString()).start()
+            }.getOrNull() else null
+            onDispose { p?.destroy() }
+        }
     }
 }

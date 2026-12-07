@@ -97,6 +97,7 @@ object View {
     // ---------------- Головна ----------------
     private fun home(): String = buildString {
         append("<div class='narrow'>")
+        append("<div class='top-gear'>${gear()}</div>")
         append("<div class='logo-plate'><img class='logo-img' src='logo.png' alt='Укриття №17'></div><div class='hazard'></div><p class='sub'>Переконай інших, що саме ти потрібен в укритті</p>")
         append("<label class='field'><span>Твоє ім'я</span><input id='name' maxlength='20' autocomplete='nickname' value='${esc(App.name)}'></label>")
         append("<div class='row look-row' data-a='look'>${AvatarSvg.svg(App.look, emptyMap(), emptySet(), 64)}" +
@@ -105,14 +106,12 @@ object View {
         append("<hr>")
         append("<label class='field'><span>Код кімнати</span><input id='code' inputmode='numeric' pattern='[0-9]*' maxlength='6' value='${esc(App.joinCode)}'></label>")
         append("<button class='outline big' data-a='join'${dis()}>Увійти</button>")
-        if (!App.serverBaked || App.showServer) {
-            append("<label class='field'><span>Адреса сервера (Firebase)</span><input id='server' value='${esc(App.server)}' placeholder='https://….firebaseio.com'></label>")
-        }
-        append(rules())
         if (!isStandalone() && isIos()) append("<div class='card tip'>📲 Щоб грати як у застосунку: натисни «Поділитися» ⬆️ → «На екран «Додому»».</div>")
         append("<p class='version'>Веб-версія ${WebBuild.VERSION_NAME}</p>")
         append("</div>")
     }
+
+    private fun gear() = "<button class='icon gear' data-a='settings' title='Налаштування' aria-label='Налаштування'>⚙︎</button>"
 
     private fun rules() = "<div class='card clickable' data-a='rules'><b>Як грати ${if (App.rulesOpen) "▲" else "▼"}</b>" +
         (if (App.rulesOpen) "<p class='small'>${multi(Texts.RULES)}</p>" else "") + "</div>"
@@ -121,6 +120,7 @@ object View {
     private fun lobby(r: Room): String = buildString {
         val isHost = r.host == App.myId
         append("<div class='narrow center'>")
+        append("<div class='top-gear'>${gear()}</div>")
         if (r.name.isNotBlank()) {
             append("<p class='hint caps'>Кімната</p><h2 class='room-name'>${esc(r.name)}</h2><div class='code'>${r.code}</div>")
         } else append("<p class='hint caps'>Код кімнати</p><div class='code big'>${r.code}</div>")
@@ -174,7 +174,7 @@ object View {
         val head = "<header class='g-head row'><h2 class='round'>Раунд ${g.round}/${Logic.ROUNDS}</h2>" +
             "<div class='grow meta'>Місць ${g.seats} · У грі ${r.alive.size}/${g.total} · ${Logic.goalTitle(g.goal)} · ${r.code}</div>" +
             (if (App.offline) "<span class='bad'>⚠︎</span>" else "") +
-            "<button class='icon' data-a='sound' title='Звук'>${if (App.soundOn) "🔊" else "🔇"}</button>" +
+            "<button class='icon' data-a='sound' title='Звук'>${if (App.soundOn) "🔊" else "🔇"}</button>" + gear() +
             "<button class='icon' data-a='exit' title='Вийти з гри'>🚪</button></header>"
         val log = details("d-log", false, "📜 Хід гри", "<p class='small'>" + g.log.asReversed().joinToString("<br>") { esc(it) } + "</p>")
         return buildString {
@@ -609,9 +609,36 @@ object View {
                     "<button class='text' data-a='close'>Залишитися</button>" + (if (isHost) "<button class='text bad' data-a='close-room'>Закрити кімнату</button>" else "") +
                         "<button class='text' data-a='leave'>Вийти</button>")
             }
+            Dialog.Settings -> settings()
             Dialog.CloseRoom -> modal("Закрити кімнату?", "<p>Кімнату буде видалено для всіх гравців. Це не можна скасувати.</p>",
                 "<button class='text' data-a='close'>Скасувати</button><button class='text bad' data-a='close-room-ok'>Закрити</button>")
         }
+    }
+
+    private fun settings(): String {
+        val nav = window.navigator.asDynamic()
+        val body = buildString {
+            append("<h4 class='set-sec'>Звук і вібрація</h4>")
+            append(toggle("Звук", "Сигнали на твій хід, голосування, вигнання й кінець таймера", App.soundOn, "sound"))
+            if (App.canVibrate) append(toggle("Вібрація", "Ті самі події — коротка вібрація телефона", App.vibrateOn, "set-vibrate"))
+            append("<h4 class='set-sec'>Екран</h4>")
+            if (nav.wakeLock != null) append(toggle("Не гасити екран", "Поки ти в кімнаті чи в грі, екран не вимикається", App.keepAwake, "set-awake"))
+            append("<b>Розмір тексту</b><div class='scale-row'>")
+            listOf("Звичайний", "Більший", "Великий").zip(App.textScales).forEach { (label, k) ->
+                append("<button class='scale${if (App.textScale == k) " on" else ""}' data-a='set-text:$k'>" +
+                    "<span style='font-size:${(18 * k).asDynamic().toFixed(1)}px'>Аа</span><small>$label</small></button>")
+            }
+            append("</div>")
+            append("<h4 class='set-sec'>Захист від випадкових дій</h4>")
+            append(toggle("Підтверджувати відкриття картки", "Після свайпу вгору спершу спитає «Відкрити?»", App.askReveal, "set-ask-reveal"))
+            append(toggle("Підтверджувати голос", "Перед голосом проти гравця спитає «Голосувати?»", App.askVote, "set-ask-vote"))
+            append("<h4 class='set-sec'>Сервер</h4>")
+            append("<label class='field'><span>Адреса сервера (Firebase)</span><input id='server' value='${esc(App.server)}' placeholder='https://….firebaseio.com'></label>")
+            append("<p class='hint small'>Усі гравці мають вказати однакову адресу.</p>")
+            append(rules())
+            append("<p class='version'>Веб-версія ${WebBuild.VERSION_NAME}</p>")
+        }
+        return modal("Налаштування", body, "<button class='text orange' data-a='close'>Готово</button>")
     }
 
     private fun toggle(title: String, hint: String, on: Boolean, action: String) =
@@ -684,7 +711,7 @@ object View {
 
     /** Не давати iPhone гасити екран під час гри. */
     private fun keepAwake() {
-        val inRoom = App.room != null
+        val inRoom = App.room != null && App.keepAwake
         val nav = window.navigator.asDynamic()
         if (inRoom && wakeLock == null && nav.wakeLock != null && document.asDynamic().visibilityState == "visible") {
             wakeLock = 1
@@ -722,8 +749,14 @@ object View {
             "close-room-ok" -> { App.dialog = null; App.closeRoom() }
             "exit" -> App.dialog = Dialog.Exit
             "sound" -> App.toggleSound()
+            "settings" -> App.dialog = Dialog.Settings
+            "set-vibrate" -> App.toggleVibrate()
+            "set-awake" -> App.toggleKeepAwake()
+            "set-text" -> App.updateTextScale(parts[1].toDouble())
+            "set-ask-reveal" -> App.toggleAskReveal()
+            "set-ask-vote" -> App.toggleAskVote()
             "reveal" -> App.dialog = Dialog.Reveal(parts[1], parts[2])
-            "reveal-now" -> App.reveal(parts[1], parts[2])
+            "reveal-now" -> if (App.askReveal) App.dialog = Dialog.Reveal(parts[1], parts[2]) else App.reveal(parts[1], parts[2])
             "hand-open" -> { handOpen = true; handAuto = false; handChar = parts[1] }
             "hand-close" -> { handOpen = false; handAuto = false }
             "hand-char" -> handChar = parts[1]
@@ -731,7 +764,7 @@ object View {
             "dossier" -> App.dialog = Dialog.Dossier(parts[1])
             "world" -> App.dialog = Dialog.World(parts[1])
             "reveal-ok" -> (d as? Dialog.Reveal)?.let { App.dialog = null; App.reveal(it.charId, it.key) }
-            "vote" -> App.dialog = Dialog.Vote(parts[1])
+            "vote" -> if (App.askVote) App.dialog = Dialog.Vote(parts[1]) else App.vote(parts[1])
             "vote-ok" -> (d as? Dialog.Vote)?.let { App.dialog = null; App.vote(it.targetId) }
             "special" -> App.room?.let { App.dialog = Dialog.Special(parts[1], Specials.drawFacts(it)) }
             "sp-target" -> (d as? Dialog.Special)?.target = parts[1]

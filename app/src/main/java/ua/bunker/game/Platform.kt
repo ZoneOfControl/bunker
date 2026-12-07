@@ -27,6 +27,12 @@ interface Platform {
     /** Короткий звуковий сигнал події. */
     fun sound(s: Sound) {}
 
+    /** Чи є на пристрої вібрація (на Mac — ні). */
+    val canVibrate: Boolean get() = false
+
+    /** Коротка вібрація події. */
+    fun vibrate(s: Sound) {}
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }

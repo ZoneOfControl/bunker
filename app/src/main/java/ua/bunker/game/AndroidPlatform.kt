@@ -45,6 +45,24 @@ class AndroidPlatform(private val app: Application) : Platform {
         tones?.startTone(tone, ms)
     }
 
+    private val vibrator: android.os.Vibrator? by lazy {
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 31) app.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+            else app.getSystemService(android.os.Vibrator::class.java)
+        }.getOrNull()
+    }
+    override val canVibrate: Boolean get() = vibrator?.hasVibrator() == true
+    override fun vibrate(s: Sound) {
+        val pattern = when (s) {
+            Sound.TURN -> longArrayOf(0, 70, 90, 70)
+            Sound.VOTE -> longArrayOf(0, 150)
+            Sound.EXILE -> longArrayOf(0, 250, 120, 250)
+            Sound.TIMER -> longArrayOf(0, 90, 90, 90, 90, 220)
+            Sound.CARD -> return // чужі особливі умови — без вібрації, щоб не набридало
+        }
+        vibrator?.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1))
+    }
+
     /** Без самовстановлення (вимога Play Protect): відкриваємо APK у браузері, далі — системний інсталятор. */
     override suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String? {
         progress(1f)

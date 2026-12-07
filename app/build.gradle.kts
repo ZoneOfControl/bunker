@@ -14,8 +14,8 @@ android {
         applicationId = "ua.bunker.game"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.16"
+        versionCode = 17
+        versionName = "1.17"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
     }
     signingConfigs {
