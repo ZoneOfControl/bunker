@@ -2,6 +2,6 @@
   "versionCode": 17,
   "versionName": "1.17",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Нове меню налаштувань (шестерня вгорі праворуч): звук, вібрація, «не гасити екран», розмір тексту, підтвердження відкриття картки й голосу, сервер і правила гри.",
+  "notes": "У налаштуваннях (шестерня → Екран) можна ввімкнути «Класичний екран гри» — старий вигляд: усі картки й гравці великими блоками, картка відкривається кнопкою. Назва й логотипи — нові.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

@@ -316,3 +316,25 @@ button.icon.gear { font-size: calc(24px * var(--fs, 1)); }
 .scale small { color: var(--gray); font-size: 12px; }
 .scale.on { background: var(--orange); color: var(--ink); } .scale.on small { color: var(--ink); }
 .modal-body .card.clickable { margin-top: 16px; }
+
+/* Класичний екран гри (налаштування «Класичний екран гри»): великі блоки, як до 1.15 */
+.game.classic { display: grid; gap: 12px; padding: 12px; max-width: 1600px; margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "phase" "info" "me" "players" "log"; }
+.game.classic .g-head { grid-area: head; } .game.classic .g-phase { grid-area: phase; }
+.game.classic .g-info { grid-area: info; display: flex; flex-direction: column; gap: 12px; }
+.game.classic .g-me { grid-area: me; } .game.classic .g-players { grid-area: players; } .game.classic .g-log { grid-area: log; }
+.game.classic .round { font-size: calc(28px * var(--fs, 1)); white-space: normal; }
+.game.classic .players { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) {
+  .game.classic { grid-template-columns: 1.5fr 1fr 1fr; align-items: start;
+    grid-template-areas: "head head head" "players phase me" "players info me" "players log me"; }
+  .game.classic .players { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+}
+.game.classic .phase-in { padding: 12px 16px 14px; font-size: calc(16px * var(--fs, 1)); }
+.game.classic .phase h2 { font-size: calc(24px * var(--fs, 1)); }
+.game.classic .phase .timer { font-size: calc(16px * var(--fs, 1)); }
+.game.classic .phase .timer-left { font-size: calc(28px * var(--fs, 1)); }
+.game.classic .me-head { margin: 6px 0; }
+.game.classic .player { align-items: flex-start; }
+.game.classic .player.out { background: #2A1714; border-color: rgba(210,43,32,.6); }
+.game.classic .player.mine { border-color: rgba(242,194,48,.7); }

@@ -103,6 +103,9 @@ object App {
     var textScale = load("textScale")?.toDoubleOrNull()?.takeIf { it in textScales } ?: 1.0
     fun updateTextScale(v: Double) { textScale = v; save("textScale", if (v == 1.0) null else v.toString()); applyTextScale() }
     fun applyTextScale() { document.documentElement.asDynamic().style.setProperty("--fs", textScale.toString()) }
+    /** Класичний (старий, до 1.15) вигляд ігрового екрана. */
+    var classicLayout = load("classic") == "on"
+    fun toggleClassicLayout() { classicLayout = !classicLayout; save("classic", if (classicLayout) "on" else null) }
     var askReveal = load("askReveal") == "on"
     fun toggleAskReveal() { askReveal = !askReveal; save("askReveal", if (askReveal) "on" else null) }
     var askVote = load("askVote") != "off"

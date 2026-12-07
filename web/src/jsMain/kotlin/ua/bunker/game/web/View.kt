@@ -162,6 +162,7 @@ object View {
 
     private fun game(r: Room): String {
         val g = r.game ?: return ""
+        if (App.classicLayout) return classicGame(r, g)
         val myChars = r.charsOf(App.myId)
         val need = if (g.phase == "reveal") myChars.filter { Logic.mustReveal(it, g) } else emptyList()
         val needKey = if (need.isEmpty()) null else "${g.round}:" + need.joinToString { it.id }
@@ -200,6 +201,75 @@ object View {
                 }
             }
         }
+    }
+
+    // ---------------- Класичний екран гри (як до 1.15) ----------------
+    private fun classicGame(r: Room, g: Game): String = buildString {
+        val myChars = r.charsOf(App.myId)
+        handOpen = false; handAuto = false
+        append("<div class='game classic'>")
+        append("<header class='g-head row'><div class='grow'><h2 class='round'>Раунд ${g.round} / ${Logic.ROUNDS}</h2>")
+        append("<div class='hint'>Місць: ${g.seats} · У грі: ${r.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}</div>")
+        append("<div class='hint small'>${esc(r.name.ifBlank { "Кімната" })} · ${r.code}</div></div>")
+        if (App.offline) append("<span class='bad'>⚠︎</span>")
+        append("<button class='icon' data-a='sound' title='Звук'>${if (App.soundOn) "🔊" else "🔇"}</button>")
+        append(gear())
+        append("<button class='icon' data-a='exit' title='Вийти з гри'>🚪</button></header>")
+
+        append("<section class='g-phase'>${phase(r, g)}</section>")
+        append("<section class='g-info'>")
+        append(catastrophe(g))
+        append(bunkerBoard(g, owners(r), all = false))
+        append("</section>")
+
+        append("<section class='g-me'>")
+        myChars.forEach { c ->
+            append("<div class='row me-head'>${avatar(c, 64)}<div><h3 class='sec'>${if (myChars.size > 1) "Персонаж «${esc(c.name)}»" else "Мої картки"}${if (!c.alive) " (вигнанець)" else ""}</h3>")
+            append("<div class='hint'>Так його бачать інші</div></div></div>")
+            append(classicMyCards(c, g))
+        }
+        append("</section>")
+
+        append("<section class='g-players'><h3 class='sec'>Гравці</h3><div class='players'>")
+        r.players.forEach { append(classicPlayerCard(it, r, g, myChars)) }
+        append("</div></section>")
+
+        append("<section class='g-log'>")
+        append(details("d-log", false, "📜 Хід гри", "<p class='small'>" + g.log.asReversed().joinToString("<br>") { esc(it) } + "</p>"))
+        append("</section>")
+        append("</div>")
+    }
+
+    /** Усі мої картки сіткою; ті, що можна відкрити, — з кнопкою «Відкрити» (завжди питає підтвердження). */
+    private fun classicMyCards(me: Player, g: Game): String = buildString {
+        val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
+        append("<div class='cards'>")
+        me.shownCards().forEach { (key, _, value) ->
+            val open = key in me.revealed
+            append("<div class='cardcell'>")
+            append(gameCard(baseKey(key), value, tag = if (open) "відкрито" else "тільки ти", tagIcon = if (open) "eye" else "lock"))
+            if (key in allowed) append("<button class='primary' data-a='reveal:${me.id}:$key'>Відкрити</button>")
+            append("</div>")
+        }
+        append("</div>")
+        Specials.card(me.special)?.let { sc ->
+            val body = "<p>${esc(sc.text)}</p>" + if (!me.specialUsed)
+                "<button class='primary' data-a='special:${me.id}'>Зіграти</button><div class='hint small'>Можна будь-коли, навіть після вигнання</div>" else ""
+            append(wideCard("special", "Особливі умови · " + if (me.specialUsed) "зіграно" else "тільки ти", sc.title, body))
+        }
+    }
+
+    private fun classicPlayerCard(p: Player, r: Room, g: Game, myChars: List<Player>): String = buildString {
+        val status = playerStatus(p, g)
+        val canVote = canVoteOn(p, g, myChars)
+        append("<div class='card row player${if (!p.alive) " out" else ""}${if (p.owner == App.myId) " mine" else ""}'>${avatar(p, 84)}<div class='grow'>")
+        append("<div class='row'><b class='pname grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " (ти)" else ""}</b><span class='hint small'>$status</span></div>")
+        val shown = p.shownCards().filter { it.first in p.revealed }
+        if (shown.isEmpty()) append("<div class='hint small'>Ще нічого не відкрив</div>")
+        shown.forEach { (key, label, value) -> append(chip(baseKey(key), label, value)) }
+        if (p.specialUsed) Specials.card(p.special)?.let { append("<div class='small purple'>🃏 Зіграв «${esc(it.title)}»</div>") }
+        if (canVote) append("<button class='outline bad-border' data-a='vote:${p.id}'>${if (votedOn(p, g, r)) "Твій голос ✓" else "Проти"}</button>")
+        append("</div></div>")
     }
 
     private fun owners(r: Room) = r.players.associate { it.id to it.name + if (it.alive) "" else ", забрав у вигнання" }
@@ -623,6 +693,7 @@ object View {
             if (App.canVibrate) append(toggle("Вібрація", "Ті самі події — коротка вібрація телефона", App.vibrateOn, "set-vibrate"))
             append("<h4 class='set-sec'>Екран</h4>")
             if (nav.wakeLock != null) append(toggle("Не гасити екран", "Поки ти в кімнаті чи в грі, екран не вимикається", App.keepAwake, "set-awake"))
+            append(toggle("Класичний екран гри", "Старий вигляд: усі твої картки й гравці великими блоками один під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", App.classicLayout, "set-classic"))
             append("<b>Розмір тексту</b><div class='scale-row'>")
             listOf("Звичайний", "Більший", "Великий").zip(App.textScales).forEach { (label, k) ->
                 append("<button class='scale${if (App.textScale == k) " on" else ""}' data-a='set-text:$k'>" +
@@ -752,6 +823,7 @@ object View {
             "settings" -> App.dialog = Dialog.Settings
             "set-vibrate" -> App.toggleVibrate()
             "set-awake" -> App.toggleKeepAwake()
+            "set-classic" -> { App.toggleClassicLayout(); last = "" }
             "set-text" -> App.updateTextScale(parts[1].toDouble())
             "set-ask-reveal" -> App.toggleAskReveal()
             "set-ask-vote" -> App.toggleAskVote()

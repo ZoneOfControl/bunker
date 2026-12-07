@@ -271,6 +271,11 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     fun updateTextScale(v: Float) { textScale = v; pf.save("textScale", if (v == 1f) null else v.toString()) }
 
+    /** Класичний (старий, до 1.15) вигляд ігрового екрана: великі блоки один під одним, без каруселі. */
+    var classicLayout by mutableStateOf(pf.load("classic") == "on")
+        private set
+    fun toggleClassicLayout() { classicLayout = !classicLayout; pf.save("classic", if (classicLayout) "on" else null) }
+
     /** Питати «Відкрити?» після свайпу картки (за замовчуванням — відкривається одразу). */
     var askReveal by mutableStateOf(pf.load("askReveal") == "on")
         private set
