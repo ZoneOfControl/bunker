@@ -356,7 +356,8 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     }
     val switcher = if (myChars.size > 1) switcherUi else null
     val hand: @Composable (Player, (() -> Unit)?, (@Composable () -> Unit)?) -> Unit = { c, collapse, sw ->
-        MyHand(c, g, titleOf(c), onReveal = { vm.reveal(c.id, it) }, onPlay = { playing = c }, onCollapse = collapse, switcher = sw)
+        // Своя карусель для кожного персонажа: інакше після перемикання вона шукає картки за старою кількістю й падає
+        key(c.id) { MyHand(c, g, titleOf(c), onReveal = { vm.reveal(c.id, it) }, onPlay = { playing = c }, onCollapse = collapse, switcher = sw) }
     }
     val gap = Arrangement.spacedBy(10.dp)
 

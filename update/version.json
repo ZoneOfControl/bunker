@@ -2,6 +2,6 @@
   "versionCode": 15,
   "versionName": "1.15",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Новий вигляд: картки як у настільній «Битві за Бункер», трафаретний логотип «Укриття №17» і нова іконка.",
+  "notes": "Виправлено виліт при свайпі картки вгору, коли граєш двома персонажами. Новий компактний екран гри: карусель карток, плитки гравців і досьє.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }

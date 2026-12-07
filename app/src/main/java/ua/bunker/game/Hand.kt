@@ -179,9 +179,9 @@ fun MyHand(
                     pager, Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = (maxWidth - cw) / 2),
                     pageSpacing = 10.dp,
-                    key = { pages[it].first },
+                    key = { pages.getOrNull(it)?.first ?: "page-$it" },
                 ) { i ->
-                    val (key, value) = pages[i]
+                    val (key, value) = pages.getOrNull(i) ?: return@HorizontalPager
                     val off = ((pager.currentPage - i) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
                     val isSpecial = key == SPECIAL
                     val canSwipe = i == pager.currentPage && (isSpecial || key in allowed)
