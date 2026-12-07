@@ -204,12 +204,12 @@ object View {
         }
     }
 
-    // ---------------- Класичний екран гри (як до 1.15) ----------------
+    // ---------------- Класичний екран гри (як у 1.10) ----------------
     private fun classicGame(r: Room, g: Game): String = buildString {
         val myChars = r.charsOf(App.myId)
         handOpen = false; handAuto = false
         append("<div class='game classic'>")
-        append("<header class='g-head row'><div class='grow'><h2 class='round'>${tr("Round ${g.round} / ${Logic.ROUNDS}", "Раунд ${g.round} / ${Logic.ROUNDS}", "Раунд ${g.round} / ${Logic.ROUNDS}", "Runde ${g.round} / ${Logic.ROUNDS}", "Ronda ${g.round} / ${Logic.ROUNDS}", "Round ${g.round} / ${Logic.ROUNDS}", "Rodada ${g.round} / ${Logic.ROUNDS}")}</h2>")
+        append("<header class='g-head row'><div class='grow'><h2>${tr("Round ${g.round} of ${Logic.ROUNDS}", "Раунд ${g.round} з ${Logic.ROUNDS}", "Раунд ${g.round} из ${Logic.ROUNDS}", "Runde ${g.round} von ${Logic.ROUNDS}", "Ronda ${g.round} de ${Logic.ROUNDS}", "Round ${g.round} di ${Logic.ROUNDS}", "Rodada ${g.round} de ${Logic.ROUNDS}")}</h2>")
         append("<div class='hint'>${tr("Places: ${g.seats} · In play: ${r.alive.size} of ${g.total} · Goal: ${Logic.goalTitle(g.goal)}", "Місць: ${g.seats} · У грі: ${r.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}", "Мест: ${g.seats} · В игре: ${r.alive.size} из ${g.total} · Цель: ${Logic.goalTitle(g.goal)}", "Plätze: ${g.seats} · Im Spiel: ${r.alive.size} von ${g.total} · Ziel: ${Logic.goalTitle(g.goal)}", "Plazas: ${g.seats} · En juego: ${r.alive.size} de ${g.total} · Objetivo: ${Logic.goalTitle(g.goal)}", "Posti: ${g.seats} · In gioco: ${r.alive.size} di ${g.total} · Obiettivo: ${Logic.goalTitle(g.goal)}", "Vagas: ${g.seats} · No jogo: ${r.alive.size} de ${g.total} · Objetivo: ${Logic.goalTitle(g.goal)}")}</div>")
         append("<div class='hint small'>${esc(r.title.ifBlank { tr("Room", "Кімната", "Комната", "Raum", "Sala", "Stanza", "Sala") })} · ${r.code}</div></div>")
         if (App.offline) append("<span class='bad'>⚠︎</span>")
@@ -219,19 +219,19 @@ object View {
 
         append("<section class='g-phase'>${phase(r, g)}</section>")
         append("<section class='g-info'>")
-        append(catastrophe(g))
-        append(bunkerBoard(g, owners(r), all = false))
+        append(details("d-cat", g.round == 1, "☢ ${esc(g.catastrophe)}", "<p>${esc(g.catastropheText)}</p>"))
+        append(details("d-bunker", true, "${tr("🏠 Shelter", "🏠 Укриття", "🏠 Укрытие", "🏠 Unterschlupf", "🏠 Refugio", "🏠 Rifugio", "🏠 Abrigo")}", "<p>${multi(bunkerText(g, owners = owners(r)))}</p>"))
         append("</section>")
 
         append("<section class='g-me'>")
         myChars.forEach { c ->
-            append("<div class='row me-head'>${avatar(c, 64)}<div><h3 class='sec'>${if (myChars.size > 1) "${tr("Character «${esc(c.name)}»", "Персонаж «${esc(c.name)}»", "Персонаж «${esc(c.name)}»", "Figur „${esc(c.name)}“", "Personaje «${esc(c.name)}»", "Personaggio «${esc(c.name)}»", "Personagem «${esc(c.name)}»")}" else "${tr("My cards", "Мої картки", "Мои карты", "Meine Karten", "Mis cartas", "Le mie carte", "Minhas cartas")}"}${if (!c.alive) " ${tr("(exiled)", "(вигнанець)", "(изгнанник)", "(verbannt)", "(desterrado)", "(esiliato)", "(exilado)")}" else ""}</h3>")
+            append("<div class='row me-head'>${avatar(c, 64)}<div><h3>${if (myChars.size > 1) "${tr("Character «${esc(c.name)}»", "Персонаж «${esc(c.name)}»", "Персонаж «${esc(c.name)}»", "Figur „${esc(c.name)}“", "Personaje «${esc(c.name)}»", "Personaggio «${esc(c.name)}»", "Personagem «${esc(c.name)}»")}" else "${tr("My cards", "Мої картки", "Мои карты", "Meine Karten", "Mis cartas", "Le mie carte", "Minhas cartas")}"}${if (!c.alive) " ${tr("(exiled)", "(вигнанець)", "(изгнанник)", "(verbannt)", "(desterrado)", "(esiliato)", "(exilado)")}" else ""}</h3>")
             append("<div class='hint'>${tr("This is how others see them", "Так його бачать інші", "Так его видят другие", "So sehen ihn die anderen", "Así lo ven los demás", "Così lo vedono gli altri", "É assim que os outros o veem")}</div></div></div>")
             append(classicMyCards(c, g))
         }
         append("</section>")
 
-        append("<section class='g-players'><h3 class='sec'>${tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores")}</h3><div class='players'>")
+        append("<section class='g-players'><h3>${tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores")}</h3><div class='players'>")
         r.players.forEach { append(classicPlayerCard(it, r, g, myChars)) }
         append("</div></section>")
 
@@ -241,35 +241,34 @@ object View {
         append("</div>")
     }
 
-    /** Усі мої картки сіткою; ті, що можна відкрити, — з кнопкою «Відкрити» (завжди питає підтвердження). */
+    /** Мої картки списком «категорія · значення»; ті, що можна відкрити, — з кнопкою «Відкрити» (завжди питає). */
     private fun classicMyCards(me: Player, g: Game): String = buildString {
         val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
-        append("<div class='cards'>")
-        me.shownCards().forEach { (key, _, value) ->
+        append("<div class='list'>")
+        me.shownCards().forEach { (key, label, value) ->
             val open = key in me.revealed
-            append("<div class='cardcell'>")
-            append(gameCard(baseKey(key), value, tag = if (open) "${tr("revealed", "відкрито", "открыто", "aufgedeckt", "revelada", "scoperta", "revelada")}" else "${tr("only you", "тільки ти", "только ты", "nur du", "solo tú", "solo tu", "só você")}", tagIcon = if (open) "eye" else "lock"))
+            append("<div class='card row mycard${if (open) " open" else ""}'><div class='grow'><div class='label ${if (open) "good" else ""}'>${esc(label)} · ${if (open) "${tr("revealed", "відкрито", "открыто", "aufgedeckt", "revelada", "scoperta", "revelada")}" else "${tr("hidden", "приховано", "скрыто", "verdeckt", "oculta", "nascosta", "oculta")}"}</div>")
+            append("<div class='value'>${esc(value)}</div></div>")
             if (key in allowed) append("<button class='primary' data-a='reveal:${me.id}:$key'>${tr("Reveal", "Відкрити", "Открыть", "Aufdecken", "Revelar", "Scopri", "Revelar")}</button>")
             append("</div>")
         }
-        append("</div>")
         Specials.card(me.special)?.let { sc ->
-            val body = "<p>${esc(sc.text)}</p>" + if (!me.specialUsed)
-                "<button class='primary' data-a='special:${me.id}'>${tr("Play", "Зіграти", "Сыграть", "Spielen", "Jugar", "Gioca", "Jogar")}</button><div class='hint small'>${tr("Any time, even after exile", "Можна будь-коли, навіть після вигнання", "Можно когда угодно, даже после изгнания", "Jederzeit, sogar nach der Verbannung", "Cuando quieras, incluso tras el destierro", "In qualsiasi momento, anche dopo l'esilio", "A qualquer momento, até depois do exílio")}</div>" else ""
-            append(wideCard("special", "${tr("Special conditions ·", "Особливі умови ·", "Особые условия ·", "Sonderbedingungen ·", "Condiciones especiales ·", "Condizioni speciali ·", "Condições especiais ·")} " + if (me.specialUsed) "${tr("played", "зіграно", "сыграно", "gespielt", "jugada", "giocata", "jogada")}" else "${tr("only you", "тільки ти", "только ты", "nur du", "solo tú", "solo tu", "só você")}", sc.title, body))
+            append("<div class='card cspecial'><div class='label purple'>${tr("Special conditions ·", "Особливі умови ·", "Особые условия ·", "Sonderbedingungen ·", "Condiciones especiales ·", "Condizioni speciali ·", "Condições especiais ·")} ${if (me.specialUsed) "${tr("played", "зіграно", "сыграно", "gespielt", "jugada", "giocata", "jogada")}" else "${tr("only you see it", "тільки ти бачиш", "видишь только ты", "nur du siehst sie", "solo la ves tú", "la vedi solo tu", "só você vê")}"}</div>")
+            append("<b>${esc(sc.title)}</b><p>${esc(sc.text)}</p>")
+            if (!me.specialUsed) append("<button class='primary' data-a='special:${me.id}'>${tr("Play", "Зіграти", "Сыграть", "Spielen", "Jugar", "Gioca", "Jogar")}</button><div class='hint small'>${tr("Any time, even after exile", "Можна будь-коли, навіть після вигнання", "Можно когда угодно, даже после изгнания", "Jederzeit, sogar nach der Verbannung", "Cuando quieras, incluso tras el destierro", "In qualsiasi momento, anche dopo l'esilio", "A qualquer momento, mesmo após o exílio")}</div>")
+            append("</div>")
         }
+        append("</div>")
     }
 
     private fun classicPlayerCard(p: Player, r: Room, g: Game, myChars: List<Player>): String = buildString {
-        val status = playerStatus(p, g)
-        val canVote = canVoteOn(p, g, myChars)
         append("<div class='card row player${if (!p.alive) " out" else ""}${if (p.owner == App.myId) " mine" else ""}'>${avatar(p, 84)}<div class='grow'>")
-        append("<div class='row'><b class='pname grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " ${tr("(you)", "(ти)", "(ты)", "(du)", "(tú)", "(tu)", "(você)")}" else ""}</b><span class='hint small'>$status</span></div>")
+        append("<div class='row'><b class='grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " ${tr("(you)", "(ти)", "(ты)", "(du)", "(tú)", "(tu)", "(você)")}" else ""}</b><span class='hint small'>${playerStatus(p, g)}</span></div>")
         val shown = p.shownCards().filter { it.first in p.revealed }
         if (shown.isEmpty()) append("<div class='hint small'>${tr("Hasn't revealed anything yet", "Ще нічого не відкрив", "Ещё ничего не открыл", "Hat noch nichts aufgedeckt", "Aún no ha revelado nada", "Non ha ancora scoperto nulla", "Ainda não revelou nada")}</div>")
-        shown.forEach { (key, label, value) -> append(chip(baseKey(key), label, value)) }
+        shown.forEach { (_, label, value) -> append("<div class='small'>${esc(label)}: ${esc(value)}</div>") }
         if (p.specialUsed) Specials.card(p.special)?.let { append("<div class='small purple'>${tr("🃏 Played «${esc(it.title)}»", "🃏 Зіграв «${esc(it.title)}»", "🃏 Сыграл «${esc(it.title)}»", "🃏 Hat „${esc(it.title)}“ gespielt", "🃏 Jugó «${esc(it.title)}»", "🃏 Ha giocato «${esc(it.title)}»", "🃏 Jogou «${esc(it.title)}»")}</div>") }
-        if (canVote) append("<button class='outline bad-border' data-a='vote:${p.id}'>${if (votedOn(p, g, r)) "${tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓")}" else "${tr("Against", "Проти", "Против", "Dagegen", "En contra", "Contro", "Contra")}"}</button>")
+        if (canVoteOn(p, g, myChars)) append("<button class='outline bad-border' data-a='vote:${p.id}'>${if (votedOn(p, g, r)) "${tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓")}" else "${tr("Against", "Проти", "Против", "Dagegen", "En contra", "Contro", "Contra")}"}</button>")
         append("</div></div>")
     }
 
@@ -700,7 +699,7 @@ object View {
             if (App.canVibrate) append(toggle("${tr("Vibration", "Вібрація", "Вибрация", "Vibration", "Vibración", "Vibrazione", "Vibração")}", "${tr("The same events — a short phone vibration", "Ті самі події — коротка вібрація телефона", "Те же события — короткая вибрация телефона", "Dieselben Ereignisse — kurzes Vibrieren des Handys", "Los mismos eventos: una vibración corta del móvil", "Gli stessi eventi: una breve vibrazione del telefono", "Os mesmos eventos — uma vibração curta do celular")}", App.vibrateOn, "set-vibrate"))
             append("<h4 class='set-sec'>${tr("Screen", "Екран", "Экран", "Bildschirm", "Pantalla", "Schermo", "Tela")}</h4>")
             if (nav.wakeLock != null) append(toggle("${tr("Keep the screen on", "Не гасити екран", "Не гасить экран", "Bildschirm anlassen", "Mantener la pantalla encendida", "Tieni lo schermo acceso", "Manter a tela ligada")}", "${tr("While you're in a room or a game, the screen stays on", "Поки ти в кімнаті чи в грі, екран не вимикається", "Пока ты в комнате или в игре, экран не выключается", "Solange du in einem Raum oder Spiel bist, bleibt der Bildschirm an", "Mientras estés en una sala o partida, la pantalla no se apaga", "Finché sei in una stanza o in partita, lo schermo resta acceso", "Enquanto você estiver numa sala ou jogo, a tela não desliga")}", App.keepAwake, "set-awake"))
-            append(toggle("${tr("Classic game screen", "Класичний екран гри", "Классический экран игры", "Klassischer Spielbildschirm", "Pantalla de juego clásica", "Schermata di gioco classica", "Tela de jogo clássica")}", "${tr("The old look: all your cards and the players as big blocks one under another, cards are revealed with a button. Off — a compact screen with a carousel", "Старий вигляд: усі твої картки й гравці великими блоками один під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", "Старый вид: все твои карты и игроки большими блоками друг под другом, карта открывается кнопкой. Выключено — компактный экран с каруселью", "Das alte Aussehen: alle deine Karten und Spieler als große Blöcke untereinander, Karten werden per Knopf aufgedeckt. Aus — kompakter Bildschirm mit Karussell", "El aspecto antiguo: todas tus cartas y jugadores en bloques grandes uno debajo de otro, las cartas se revelan con un botón. Desactivado: pantalla compacta con carrusel", "L'aspetto vecchio: tutte le tue carte e i giocatori in grandi blocchi uno sotto l'altro, le carte si scoprono con un pulsante. Disattivato: schermata compatta con carosello", "O visual antigo: todas as suas cartas e jogadores em blocos grandes um embaixo do outro, as cartas são reveladas com um botão. Desligado — tela compacta com carrossel")}", App.classicLayout, "set-classic"))
+            append(toggle("${tr("Classic game screen", "Класичний екран гри", "Классический экран игры", "Klassischer Spielbildschirm", "Pantalla de juego clásica", "Schermata di gioco classica", "Tela de jogo clássica")}", "${tr("Looks like version 1.10: cards in a list, everything one under another, a card is revealed with a button. Off — a compact screen with a carousel", "Вигляд як у версії 1.10: картки списком, усе одне під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", "Вид как в версии 1.10: карты списком, всё друг под другом, карта открывается кнопкой. Выключено — компактный экран с каруселью", "Wie in Version 1.10: Karten als Liste, alles untereinander, Karten werden per Knopf aufgedeckt. Aus — kompakter Bildschirm mit Karussell", "Como en la versión 1.10: cartas en lista, todo uno debajo de otro, las cartas se revelan con un botón. Desactivado: pantalla compacta con carrusel", "Come nella versione 1.10: carte in elenco, tutto uno sotto l'altro, le carte si scoprono con un pulsante. Disattivato: schermata compatta con carosello", "Como na versão 1.10: cartas em lista, tudo um embaixo do outro, as cartas são reveladas com um botão. Desligado — tela compacta com carrossel")}", App.classicLayout, "set-classic"))
             append("<b>${tr("Text size", "Розмір тексту", "Размер текста", "Textgröße", "Tamaño del texto", "Dimensione del testo", "Tamanho do texto")}</b><div class='scale-row'>")
             listOf("${tr("Normal", "Звичайний", "Обычный", "Normal", "Normal", "Normale", "Normal")}", "${tr("Larger", "Більший", "Больше", "Größer", "Mayor", "Più grande", "Maior")}", "${tr("Large", "Великий", "Крупный", "Groß", "Grande", "Grande", "Grande")}").zip(App.textScales).forEach { (label, k) ->
                 append("<button class='scale${if (App.textScale == k) " on" else ""}' data-a='set-text:$k'>" +

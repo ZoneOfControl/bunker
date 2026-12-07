@@ -11,12 +11,21 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
+    private var vmRef: GameViewModel? = null
+
+    /** Повернувся в застосунок — перевірити, чи не вийшла нова версія. */
+    override fun onStart() {
+        super.onStart()
+        vmRef?.checkUpdate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             val holder: AndroidGame = viewModel()
             val vm = holder.vm
+            vmRef = vm
             BunkerApp(vm)
             // «Не гасити екран» — поки гравець у кімнаті
             val view = LocalView.current

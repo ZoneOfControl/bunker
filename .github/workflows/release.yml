@@ -1,5 +1,5 @@
 # Автозбірка: при пуші коду в main збирає APK, підписує ключем із Secrets
-# і кладе його в update/Bunker.apk + оновлює update/version.json.
+# і кладе його в update/Ukryttia-17.apk (+ копію update/Bunker.apk для старих посилань) і оновлює update/version.json.
 # Щоб гравцям прийшло оновлення, перед пушем збільш versionCode у app/build.gradle.kts.
 name: Release APK
 
@@ -63,7 +63,8 @@ jobs:
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
           name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk update/Bunker.apk
+          cp app/build/outputs/apk/release/app-release.apk update/Ukryttia-17.apk
+          cp update/Ukryttia-17.apk update/Bunker.apk # старі посилання (бот, закладки)
           jq --argjson c "$code" --arg n "$name" --arg notes "$NOTES" \
              '.versionCode=$c | .versionName=$n | (if $notes != "" then .notes=$notes else . end)' \
              update/version.json > "$RUNNER_TEMP/v.json" && mv "$RUNNER_TEMP/v.json" update/version.json
@@ -109,8 +110,9 @@ jobs:
           codesign --verify --deep "$app"
           plutil -p "$app/Contents/Info.plist" | grep -E "LSApplicationCategoryType|LSSupportsGameMode"
           mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Укриття №17" -srcfolder dmg -ov -format UDZO Bunker.dmg
-          ls -lh Bunker.dmg
+          hdiutil create -volname "Укриття №17" -srcfolder dmg -ov -format UDZO Ukryttia-17.dmg
+          cp Ukryttia-17.dmg Bunker.dmg # старі посилання
+          ls -lh Ukryttia-17.dmg
 
       - name: Опублікувати в Releases
         env:
@@ -119,8 +121,8 @@ jobs:
           name=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
           tag="v$name"
           gh release view "$tag" >/dev/null 2>&1 || \
-            gh release create "$tag" --title "Укриття №17 $name" --notes "Android: update/Bunker.apk у репозиторії. Mac (Apple Silicon): Bunker.dmg нижче."
-          gh release upload "$tag" Bunker.dmg --clobber
+            gh release create "$tag" --title "Укриття №17 $name" --notes "Android: update/Ukryttia-17.apk у репозиторії. Mac (Apple Silicon): Ukryttia-17.dmg нижче."
+          gh release upload "$tag" Ukryttia-17.dmg Bunker.dmg --clobber
 
   # Веб-версія (iPhone і будь-який браузер) на GitHub Pages
   web:

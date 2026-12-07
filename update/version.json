@@ -1,7 +1,7 @@
 {
   "versionCode": 19,
   "versionName": "1.19",
-  "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
+  "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Ukryttia-17.apk",
   "notes": "Мови! У налаштуваннях (шестерня → Мова) можна вибрати English, Українська, Русский, Deutsch, Español, Italiano, Português — і, по приколу, ельфійську (тенгвар). Картки кожен бачить своєю мовою. Оновіться всі: старі версії в нових кімнатах показуватимуть коди замість карток.",
-  "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
+  "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg"
 }

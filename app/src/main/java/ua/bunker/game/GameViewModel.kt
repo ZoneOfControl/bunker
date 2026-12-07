@@ -40,14 +40,48 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     var updateProgress by mutableStateOf<Float?>(null)
         private set
-    private var updateDismissed = false
+    /** Версія, від якої гравець відмовився «Пізніше»: її більше не пропонуємо, а новішу — так. */
+    private var dismissedCode = 0
+    private var lastCheck = 0L
 
-    fun checkUpdate() {
-        if (update != null || updateDismissed) return
-        viewModelScope.launch { try { update = UpdateCheck.check(pf) } catch (_: Exception) { } }
+    /** Перевіряє оновлення: при запуску, при поверненні в застосунок і кожні 15 хв. */
+    fun checkUpdate(force: Boolean = false) {
+        if (update != null) return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastCheck < 60_000) return
+        lastCheck = now
+        viewModelScope.launch {
+            try {
+                UpdateCheck.check(pf)?.let { latest = it; if (it.versionCode > dismissedCode) update = it }
+            } catch (_: Exception) { }
+        }
     }
 
-    fun dismissUpdate() { updateDismissed = true; update = null }
+    fun dismissUpdate() { update?.let { dismissedCode = it.versionCode }; update = null }
+
+    /** Знайдена новіша версія — лишається й після «Пізніше», щоб оновитись із налаштувань. */
+    var latest by mutableStateOf<UpdateInfo?>(null)
+        private set
+    fun showUpdate() { latest?.let { update = it } }
+
+    /** Стан кнопки «Перевірити оновлення»: null — не перевіряли, інакше текст результату. */
+    var manualCheck by mutableStateOf<String?>(null)
+        private set
+    var checking by mutableStateOf(false)
+        private set
+    fun checkUpdateNow() {
+        if (checking) return
+        checking = true
+        manualCheck = tr("Checking…", "Перевіряю…", "Проверяю…", "Prüfe…", "Comprobando…", "Controllo…", "Verificando…")
+        viewModelScope.launch {
+            manualCheck = try {
+                val info = UpdateCheck.check(pf)
+                latest = info
+                if (info != null) { update = info; null } else tr("You have the latest version (${pf.versionName})", "У тебе остання версія (${pf.versionName})", "У тебя последняя версия (${pf.versionName})", "Du hast die neueste Version (${pf.versionName})", "Tienes la última versión (${pf.versionName})", "Hai l'ultima versione (${pf.versionName})", "Você tem a versão mais recente (${pf.versionName})")
+            } catch (_: Exception) { tr("Couldn't check — no internet?", "Не вдалося перевірити — немає інтернету?", "Не удалось проверить — нет интернета?", "Prüfung fehlgeschlagen — kein Internet?", "No se pudo comprobar: ¿no hay internet?", "Impossibile controllare: niente internet?", "Não foi possível verificar — sem internet?") }
+            checking = false
+        }
+    }
 
     fun installUpdate() {
         val info = update ?: return
@@ -69,7 +103,8 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     private var lastAdvanceKey: String? = null
 
     init {
-        checkUpdate()
+        checkUpdate(force = true)
+        viewModelScope.launch { while (true) { delay(15 * 60_000L); checkUpdate(force = true) } }
         val saved = pf.load("room")
         if (saved != null && server.isNotBlank()) {
             code = saved

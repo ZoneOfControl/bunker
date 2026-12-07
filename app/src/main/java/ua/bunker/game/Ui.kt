@@ -68,7 +68,7 @@ fun BunkerApp(vm: GameViewModel) {
                 ExileBanner(vm)
                 if (vm.settingsOpen) SettingsScreen(vm)
                 val upd = vm.update
-                if (upd != null && room?.status != "game") {
+                if (upd != null && (room?.status != "game" || vm.settingsOpen)) {
                     UpdateDialog(vm, upd)
                 }
                 vm.error?.let { msg ->
@@ -152,7 +152,7 @@ fun SettingsScreen(vm: GameViewModel) {
                 Opt(tr("Keep the screen on", "Не гасити екран", "Не гасить экран", "Bildschirm anlassen", "Mantener la pantalla encendida", "Tieni lo schermo acceso", "Manter a tela ligada"), tr("While you're in a room or a game, the screen stays on", "Поки ти в кімнаті чи в грі, екран не вимикається", "Пока ты в комнате или в игре, экран не выключается", "Solange du in einem Raum oder Spiel bist, bleibt der Bildschirm an", "Mientras estés en una sala o partida, la pantalla no se apaga", "Finché sei in una stanza o in partita, lo schermo resta acceso", "Enquanto você estiver numa sala ou jogo, a tela não desliga"), vm.keepAwake) { vm.toggleKeepAwake() }
                 Opt(
                     tr("Classic game screen", "Класичний екран гри", "Классический экран игры", "Klassischer Spielbildschirm", "Pantalla de juego clásica", "Schermata di gioco classica", "Tela de jogo clássica"),
-                    tr("The old look: all your cards and the players as big blocks one under another, cards are revealed with a button. Off — a compact screen with a carousel", "Старий вигляд: усі твої картки й гравці великими блоками один під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", "Старый вид: все твои карты и игроки большими блоками друг под другом, карта открывается кнопкой. Выключено — компактный экран с каруселью", "Das alte Aussehen: alle deine Karten und Spieler als große Blöcke untereinander, Karten werden per Knopf aufgedeckt. Aus — kompakter Bildschirm mit Karussell", "El aspecto antiguo: todas tus cartas y jugadores en bloques grandes uno debajo de otro, las cartas se revelan con un botón. Desactivado: pantalla compacta con carrusel", "L'aspetto vecchio: tutte le tue carte e i giocatori in grandi blocchi uno sotto l'altro, le carte si scoprono con un pulsante. Disattivato: schermata compatta con carosello", "O visual antigo: todas as suas cartas e jogadores em blocos grandes um embaixo do outro, as cartas são reveladas com um botão. Desligado — tela compacta com carrossel"),
+                    tr("Looks like version 1.10: cards in a list, everything one under another, a card is revealed with a button. Off — a compact screen with a carousel", "Вигляд як у версії 1.10: картки списком, усе одне під одним, картка відкривається кнопкою. Вимкнено — компактний екран з каруселлю", "Вид как в версии 1.10: карты списком, всё друг под другом, карта открывается кнопкой. Выключено — компактный экран с каруселью", "Wie in Version 1.10: Karten als Liste, alles untereinander, Karten werden per Knopf aufgedeckt. Aus — kompakter Bildschirm mit Karussell", "Como en la versión 1.10: cartas en lista, todo uno debajo de otro, las cartas se revelan con un botón. Desactivado: pantalla compacta con carrusel", "Come nella versione 1.10: carte in elenco, tutto uno sotto l'altro, le carte si scoprono con un pulsante. Disattivato: schermata compatta con carosello", "Como na versão 1.10: cartas em lista, tudo um embaixo do outro, as cartas são reveladas com um botão. Desligado — tela compacta com carrossel"),
                     vm.classicLayout,
                 ) { vm.toggleClassicLayout() }
                 Text(tr("Text size", "Розмір тексту", "Размер текста", "Textgröße", "Tamaño del texto", "Dimensione del testo", "Tamanho do texto"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
@@ -190,6 +190,16 @@ fun SettingsScreen(vm: GameViewModel) {
                     color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 )
             }
+            Spacer(Modifier.height(20.dp))
+            val latest = vm.latest
+            if (latest != null) {
+                GButton({ vm.showUpdate() }, Modifier.fillMaxWidth()) { Text(tr("Update to version ${latest.versionName}", "Оновити до версії ${latest.versionName}", "Обновить до версии ${latest.versionName}", "Auf Version ${latest.versionName} aktualisieren", "Actualizar a la versión ${latest.versionName}", "Aggiorna alla versione ${latest.versionName}", "Atualizar para a versão ${latest.versionName}")) }
+            } else {
+                GOutlinedButton({ vm.checkUpdateNow() }, Modifier.fillMaxWidth(), enabled = !vm.checking) {
+                    Text(tr("Check for updates", "Перевірити оновлення", "Проверить обновления", "Nach Updates suchen", "Buscar actualizaciones", "Cerca aggiornamenti", "Verificar atualizações"))
+                }
+            }
+            vm.manualCheck?.let { Text(it, color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center) }
             Spacer(Modifier.height(20.dp))
             RulesCard()
             Text(
@@ -414,10 +424,10 @@ fun GameScreen(vm: GameViewModel, room: Room) {
 
     val classic = vm.classicLayout
     val header: @Composable () -> Unit = if (classic) { {
-        // Класична шапка: великий раунд і три рядки під ним
+        // Класична шапка (як у 1.10)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(tr("ROUND ${g.round} / ${Logic.ROUNDS}", "РАУНД ${g.round} / ${Logic.ROUNDS}", "РАУНД ${g.round} / ${Logic.ROUNDS}", "RUNDE ${g.round} / ${Logic.ROUNDS}", "RONDA ${g.round} / ${Logic.ROUNDS}", "ROUND ${g.round} / ${Logic.ROUNDS}", "RODADA ${g.round} / ${Logic.ROUNDS}"), fontSize = 26.sp, fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, color = Orange, letterSpacing = 1.sp)
+                Text(tr("Round ${g.round} of ${Logic.ROUNDS}", "Раунд ${g.round} з ${Logic.ROUNDS}", "Раунд ${g.round} из ${Logic.ROUNDS}", "Runde ${g.round} von ${Logic.ROUNDS}", "Ronda ${g.round} de ${Logic.ROUNDS}", "Round ${g.round} di ${Logic.ROUNDS}", "Rodada ${g.round} de ${Logic.ROUNDS}"), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(tr("Places: ${g.seats} · In play: ${room.alive.size} of ${g.total} · Goal: ${Logic.goalTitle(g.goal)}", "Місць: ${g.seats} · У грі: ${room.alive.size} з ${g.total} · Ціль: ${Logic.goalTitle(g.goal)}", "Мест: ${g.seats} · В игре: ${room.alive.size} из ${g.total} · Цель: ${Logic.goalTitle(g.goal)}", "Plätze: ${g.seats} · Im Spiel: ${room.alive.size} von ${g.total} · Ziel: ${Logic.goalTitle(g.goal)}", "Plazas: ${g.seats} · En juego: ${room.alive.size} de ${g.total} · Objetivo: ${Logic.goalTitle(g.goal)}", "Posti: ${g.seats} · In gioco: ${room.alive.size} di ${g.total} · Obiettivo: ${Logic.goalTitle(g.goal)}", "Vagas: ${g.seats} · No jogo: ${room.alive.size} de ${g.total} · Objetivo: ${Logic.goalTitle(g.goal)}"), color = Pal.Muted, fontSize = 13.sp)
                 Text(room.title.ifBlank { tr("Room", "Кімната", "Комната", "Raum", "Sala", "Stanza", "Sala") } + " · ${room.code}", color = Pal.Muted, fontSize = 12.sp)
             }
@@ -497,7 +507,10 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     if (classic) {
         ClassicGameBody(
             vm, room, g, me, isHost, header,
-            catastrophe = catastrophe, bunker = bunker,
+            catastrophe = { ClassicInfoCard("☢ ${g.catastrophe}", g.catastropheText, startOpen = g.round == 1) },
+            bunker = {
+                ClassicInfoCard(tr("🏠 Shelter", "🏠 Укриття", "🏠 Укрытие", "🏠 Unterschlupf", "🏠 Refugio", "🏠 Rifugio", "🏠 Abrigo"), bunkerText(g, owners = room.players.associate { it.id to it.name + if (it.alive) "" else tr(", took it into exile", ", забрав у вигнання", ", забрал в изгнание", ", mit in die Verbannung genommen", ", se la llevó al destierro", ", l'ha portata in esilio", ", levou para o exílio") }), startOpen = true)
+            },
             myHeader = { c -> ClassicMyHeader(c, titleOf(c)) },
             myCards = { c -> ClassicMyCards(c, g, onPlay = { playing = c }) { confirmReveal = c to it } }, // як раніше: кнопка «Відкрити» завжди питає
             playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p)) { askVote(p) } },
@@ -1081,9 +1094,9 @@ fun ExileBanner(vm: GameViewModel) {
     }
 }
 
-// ---------------- Класичний екран гри (як до 1.15) ----------------
+// ---------------- Класичний екран гри (як у 1.10) ----------------
 
-/** Старе компонування: великі блоки один під одним; на широкому екрані — гравці | хід гри | мої картки. */
+/** Старе компонування: блоки один під одним; на широкому екрані — гравці | хід гри | мої картки. */
 @Composable
 fun ClassicGameBody(
     vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boolean,
@@ -1096,6 +1109,10 @@ fun ClassicGameBody(
 ) {
     val myChars = room.charsOf(vm.myId)
     val gap = Arrangement.spacedBy(10.dp)
+    val playersTitle: @Composable () -> Unit = { Text(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores"), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+    val log: @Composable () -> Unit = {
+        if (g.log.isNotEmpty()) ClassicInfoCard(tr("📜 Game log", "📜 Хід гри", "📜 Ход игры", "📜 Spielverlauf", "📜 Desarrollo de la partida", "📜 Andamento della partita", "📜 Andamento do jogo"), g.log.reversed().joinToString("\n"), startOpen = false)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 1000.dp) {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -1106,14 +1123,14 @@ fun ClassicGameBody(
                         GridCells.Adaptive(320.dp), Modifier.weight(1.5f).fillMaxHeight(),
                         verticalArrangement = gap, horizontalArrangement = gap,
                     ) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores")) }
+                        item(span = { GridItemSpan(maxLineSpan) }) { playersTitle() }
                         gridItems(room.players, key = { it.id }) { playerCard(it) }
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
-                        item { PhaseCard(vm, room, g, me, isHost, big = true) }
+                        item { ClassicPhaseCard(vm, room, g, me, isHost) }
                         item { catastrophe() }
                         item { bunker() }
-                        item { LogCard(room.logLines()) }
+                        item { log() }
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
                         myChars.forEach { c ->
@@ -1126,16 +1143,68 @@ fun ClassicGameBody(
         } else {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = gap) {
                 item { header() }
-                item { PhaseCard(vm, room, g, me, isHost, big = true) }
+                item { ClassicPhaseCard(vm, room, g, me, isHost) }
                 item { catastrophe() }
                 item { bunker() }
                 myChars.forEach { c ->
                     item(key = "my-" + c.id) { myHeader(c) }
                     item(key = "cards-" + c.id) { myCards(c) }
                 }
-                item { SectionTitle(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores")) }
+                item { playersTitle() }
                 items(room.players, key = { it.id }) { playerCard(it) }
-                item { LogCard(room.logLines()) }
+                item { log() }
+            }
+        }
+    }
+}
+
+/** Проста картка, що розгортається по натиску (катастрофа, укриття, хід гри). */
+@Composable
+fun ClassicInfoCard(title: String, text: String, startOpen: Boolean) {
+    var open by remember { mutableStateOf(startOpen) }
+    Card(Modifier.fillMaxWidth().clickable { open = !open }) {
+        Column(Modifier.padding(14.dp)) {
+            Row { Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text(if (open) "▲" else "▼") }
+            if (open) { Spacer(Modifier.height(6.dp)); Text(text, fontSize = 14.sp) }
+        }
+    }
+}
+
+@Composable
+fun ClassicPhaseCard(vm: GameViewModel, room: Room, g: Game, me: Player?, isHost: Boolean) {
+    val myChars = room.charsOf(vm.myId)
+    val (title, hint, waitingFor) = Texts.phase(room, g)
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2A10)), border = BorderStroke(1.dp, Orange)) {
+        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Orange)
+            Spacer(Modifier.height(4.dp))
+            Text(hint)
+            specialBanners(room, g).forEach { Text(it, color = Color(0xFFB39DDB), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
+            TimerRow(vm, g, big = true)
+            if (g.phase == "result" && g.tally.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                g.tally.entries.sortedByDescending { it.value }.forEach { (id, n) ->
+                    Text("${room.player(id)?.name}: ${Logic.votesText(n)}", fontSize = 14.sp)
+                }
+            }
+            if (g.phase == "vote") {
+                myChars.mapNotNull { c -> g.votes[c.id] }.distinct().forEach {
+                    Text(tr("Your vote: against ${room.player(it)?.name}", "Твій голос: проти ${room.player(it)?.name}", "Твой голос: против ${room.player(it)?.name}", "Deine Stimme: gegen ${room.player(it)?.name}", "Tu voto: contra ${room.player(it)?.name}", "Il tuo voto: contro ${room.player(it)?.name}", "Seu voto: contra ${room.player(it)?.name}"), color = Orange, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+            if (waitingFor.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(tr("Waiting for: ${waitingFor.joinToString { it.name }}", "Чекаємо: ${waitingFor.joinToString { it.name }}", "Ждём: ${waitingFor.joinToString { it.name }}", "Warten auf: ${waitingFor.joinToString { it.name }}", "Esperando a: ${waitingFor.joinToString { it.name }}", "In attesa di: ${waitingFor.joinToString { it.name }}", "Aguardando: ${waitingFor.joinToString { it.name }}"), color = Pal.Muted, fontSize = 13.sp)
+            }
+            if ((g.phase == "discuss" || g.phase == "result") && me != null) {
+                Spacer(Modifier.height(10.dp))
+                val done = me.id in g.ready
+                Button({ vm.ready() }, enabled = !done && !vm.busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (done) tr("You're ready ✓", "Ти готовий ✓", "Ты готов ✓", "Du bist bereit ✓", "Estás listo ✓", "Sei pronto ✓", "Você está pronto ✓") else if (g.phase == "result") tr("Next", "Далі", "Дальше", "Weiter", "Siguiente", "Avanti", "Próximo") else tr("Ready", "Готовий", "Готов", "Bereit", "Listo", "Pronto", "Pronto"))
+                }
+            }
+            if (isHost && waitingFor.isNotEmpty()) {
+                TextButton({ vm.skip() }, enabled = !vm.busy) { Text(tr("Don't wait (host)", "Не чекати (ведучий)", "Не ждать (ведущий)", "Nicht warten (Spielleiter)", "No esperar (anfitrión)", "Non aspettare (host)", "Não esperar (anfitrião)")) }
             }
         }
     }
@@ -1147,46 +1216,49 @@ fun ClassicMyHeader(c: Player, title: String) {
         Avatar(c.look, c.cards, c.revealed, 64.dp, c.alive)
         Spacer(Modifier.width(12.dp))
         Column {
-            SectionTitle(title + if (!c.alive) tr(" (exiled)", " (вигнанець)", " (изгнанник)", " (verbannt)", " (desterrado)", " (esiliato)", " (exilado)") else "")
+            Text(title + if (!c.alive) tr(" (exiled)", " (вигнанець)", " (изгнанник)", " (verbannt)", " (desterrado)", " (esiliato)", " (exilado)") else "", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(tr("This is how others see them", "Так його бачать інші", "Так его видят другие", "So sehen ihn die anderen", "Así lo ven los demás", "Così lo vedono gli altri", "É assim que os outros o veem"), color = Pal.Muted, fontSize = 12.sp)
         }
     }
 }
 
-/** Усі мої картки сіткою; ті, що можна відкрити зараз, — з кнопкою «Відкрити». */
+/** Мої картки списком «категорія · значення»; ті, що можна відкрити зараз, — з кнопкою «Відкрити». */
 @Composable
 fun ClassicMyCards(me: Player, g: Game, onPlay: () -> Unit, onReveal: (String) -> Unit) {
     val allowed = if (g.phase == "reveal" && me.alive) Logic.allowedToReveal(me, g) else emptyList()
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        CardGrid(me.shownCards(), minWidth = 150.dp) { (key, _, value), w ->
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        me.shownCards().forEach { (key, label, value) ->
             val open = key in me.revealed
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                GameCard(
-                    baseKey(key), value, w,
-                    tag = if (open) tr("revealed", "відкрито", "открыто", "aufgedeckt", "revelada", "scoperta", "revelada") else tr("only you", "тільки ти", "только ты", "nur du", "solo tú", "solo tu", "só você"),
-                    tagIcon = if (open) Icons.Default.Visibility else Icons.Default.Lock,
-                )
-                if (key in allowed) {
-                    Spacer(Modifier.height(6.dp))
-                    GButton({ onReveal(key) }, Modifier.width(w), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(tr("Reveal", "Відкрити", "Открыть", "Aufdecken", "Revelar", "Scopri", "Revelar")) }
+            Card(colors = CardDefaults.cardColors(containerColor = if (open) Color(0xFF263238) else MaterialTheme.colorScheme.surfaceVariant)) {
+                Row(Modifier.padding(12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label + if (open) tr(" · revealed", " · відкрито", " · открыто", " · aufgedeckt", " · revelada", " · scoperta", " · revelada") else tr(" · hidden", " · приховано", " · скрыто", " · verdeckt", " · oculta", " · nascosta", " · oculta"), color = if (open) Good else Pal.Muted, fontSize = 12.sp)
+                        Text(value, fontSize = 16.sp)
+                    }
+                    if (key in allowed) {
+                        Button({ onReveal(key) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(tr("Reveal", "Відкрити", "Открыть", "Aufdecken", "Revelar", "Scopri", "Revelar")) }
+                    }
                 }
             }
         }
         Specials.card(me.special)?.let { sc ->
-            WideCard("special", sc.title, header = tr("Special conditions · ", "Особливі умови · ", "Особые условия · ", "Sonderbedingungen · ", "Condiciones especiales · ", "Condizioni speciali · ", "Condições especiais · ") + if (me.specialUsed) tr("played", "зіграно", "сыграно", "gespielt", "jugada", "giocata", "jogada") else tr("only you", "тільки ти", "только ты", "nur du", "solo tú", "solo tu", "só você")) {
-                Spacer(Modifier.height(4.dp))
-                Text(sc.text, fontSize = 14.sp, color = Pal.Text)
-                if (!me.specialUsed) {
-                    Spacer(Modifier.height(8.dp))
-                    GButton(onPlay) { Text(tr("Play", "Зіграти", "Сыграть", "Spielen", "Jugar", "Gioca", "Jogar")) }
-                    Text(tr("Any time, even after exile", "Можна будь-коли, навіть після вигнання", "Можно когда угодно, даже после изгнания", "Jederzeit, sogar nach der Verbannung", "Cuando quieras, incluso tras el destierro", "In qualsiasi momento, anche dopo l'esilio", "A qualquer momento, até depois do exílio"), color = Pal.Muted, fontSize = 12.sp)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF2A2140)), border = BorderStroke(1.dp, Color(0xFF9575CD))) {
+                Column(Modifier.padding(12.dp).fillMaxWidth()) {
+                    Text(tr("Special conditions · ", "Особливі умови · ", "Особые условия · ", "Sonderbedingungen · ", "Condiciones especiales · ", "Condizioni speciali · ", "Condições especiais · ") + if (me.specialUsed) tr("played", "зіграно", "сыграно", "gespielt", "jugada", "giocata", "jogada") else tr("only you see it", "тільки ти бачиш", "видишь только ты", "nur du siehst sie", "solo la ves tú", "la vedi solo tu", "só você vê"), color = Color(0xFFB39DDB), fontSize = 12.sp)
+                    Text(sc.title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(sc.text, fontSize = 14.sp)
+                    if (!me.specialUsed) {
+                        Spacer(Modifier.height(6.dp))
+                        Button(onPlay) { Text(tr("Play", "Зіграти", "Сыграть", "Spielen", "Jugar", "Gioca", "Jogar")) }
+                        Text(tr("Any time, even after exile", "Можна будь-коли, навіть після вигнання", "Можно когда угодно, даже после изгнания", "Jederzeit, sogar nach der Verbannung", "Cuando quieras, incluso tras el destierro", "In qualsiasi momento, anche dopo l'esilio", "A qualquer momento, mesmo após o exílio"), color = Pal.Muted, fontSize = 12.sp)
+                    }
                 }
             }
         }
     }
 }
 
-/** Гравець великою панеллю: аватар, відкриті картки, статус і кнопка «Проти». */
+/** Гравець: аватар, відкриті картки рядками «категорія: значення», статус і кнопка «Проти». */
 @Composable
 fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean, onVote: () -> Unit) {
     val status = when {
@@ -1197,9 +1269,9 @@ fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted:
         (g.phase == "discuss" || g.phase == "result") && p.id in g.ready -> tr("✓ ready", "✓ готовий", "✓ готов", "✓ bereit", "✓ listo", "✓ pronto", "✓ pronto")
         else -> ""
     }
-    Panel(
-        color = if (p.alive) Pal.Panel else Color(0xFF2A1714),
-        border = when { !p.alive -> Pal.Red.copy(alpha = 0.6f); p.owner == myId -> Orange.copy(alpha = 0.7f); else -> Pal.Line },
+    Card(
+        colors = CardDefaults.cardColors(containerColor = if (p.alive) MaterialTheme.colorScheme.surface else Color(0xFF2A1A1A)),
+        border = if (p.owner == myId) BorderStroke(1.dp, Pal.Muted) else null,
     ) {
         Row(Modifier.padding(12.dp).fillMaxWidth()) {
             Avatar(p.look, p.cards, p.revealed, 84.dp, p.alive)
@@ -1208,20 +1280,20 @@ fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted:
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         p.name + if (p.owner == myId) tr(" (you)", " (ти)", " (ты)", " (du)", " (tú)", " (tu)", " (você)") else "",
-                        fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp,
                         color = if (p.alive) Pal.Text else Bad, modifier = Modifier.weight(1f),
                     )
                     Text(status, color = if (p.alive) Pal.Muted else Bad, fontSize = 12.sp)
                 }
                 val shown = p.shownCards().filter { it.first in p.revealed }
                 if (shown.isEmpty()) Text(tr("Hasn't revealed anything yet", "Ще нічого не відкрив", "Ещё ничего не открыл", "Hat noch nichts aufgedeckt", "Aún no ha revelado nada", "Non ha ancora scoperto nulla", "Ainda não revelou nada"), color = Pal.Muted, fontSize = 13.sp)
-                shown.forEach { (key, label, value) -> CardChip(baseKey(key), label, value) }
+                shown.forEach { (_, label, value) -> Text("$label: $value", fontSize = 14.sp) }
                 if (p.specialUsed) Specials.card(p.special)?.let {
-                    Text(tr("🃏 Played «${it.title}»", "🃏 Зіграв «${it.title}»", "🃏 Сыграл «${it.title}»", "🃏 Hat „${it.title}“ gespielt", "🃏 Jugó «${it.title}»", "🃏 Ha giocato «${it.title}»", "🃏 Jogou «${it.title}»"), fontSize = 13.sp, color = Pal.Band)
+                    Text(tr("🃏 Played «${it.title}»", "🃏 Зіграв «${it.title}»", "🃏 Сыграл «${it.title}»", "🃏 Hat „${it.title}“ gespielt", "🃏 Jugó «${it.title}»", "🃏 Ha giocato «${it.title}»", "🃏 Jogou «${it.title}»"), fontSize = 13.sp, color = Color(0xFFB39DDB))
                 }
                 if (canVote) {
                     Spacer(Modifier.height(6.dp))
-                    GOutlinedButton(onVote, border = BorderStroke(1.dp, Bad)) {
+                    OutlinedButton(onVote, border = BorderStroke(1.dp, Bad)) {
                         Text(if (voted) tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓") else tr("Against", "Проти", "Против", "Dagegen", "En contra", "Contro", "Contra"), color = Bad)
                     }
                 }
