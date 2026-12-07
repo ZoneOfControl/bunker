@@ -64,7 +64,7 @@ fun BunkerApp(vm: GameViewModel) {
                 ExileBanner(vm)
                 if (vm.settingsOpen) SettingsScreen(vm)
                 val upd = vm.update
-                if (upd != null && room?.status != "game") {
+                if (upd != null && (room?.status != "game" || vm.settingsOpen)) {
                     UpdateDialog(vm, upd)
                 }
                 vm.error?.let { msg ->
@@ -171,6 +171,16 @@ fun SettingsScreen(vm: GameViewModel) {
                     color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                 )
             }
+            Spacer(Modifier.height(20.dp))
+            val latest = vm.latest
+            if (latest != null) {
+                GButton({ vm.showUpdate() }, Modifier.fillMaxWidth()) { Text("Оновити до версії ${latest.versionName}") }
+            } else {
+                GOutlinedButton({ vm.checkUpdateNow() }, Modifier.fillMaxWidth(), enabled = vm.manualCheck != "Перевіряю…") {
+                    Text("Перевірити оновлення")
+                }
+            }
+            vm.manualCheck?.let { Text(it, color = Pal.Muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center) }
             Spacer(Modifier.height(20.dp))
             RulesCard()
             Text(
