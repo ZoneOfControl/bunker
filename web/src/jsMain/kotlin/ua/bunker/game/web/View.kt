@@ -720,6 +720,16 @@ object View {
             append("<h4 class='set-sec'>${tr("Protection from accidental actions", "Захист від випадкових дій", "Защита от случайных действий", "Schutz vor versehentlichen Aktionen", "Protección contra acciones accidentales", "Protezione dalle azioni accidentali", "Proteção contra ações acidentais")}</h4>")
             append(toggle("${tr("Confirm revealing a card", "Підтверджувати відкриття картки", "Подтверждать открытие карты", "Aufdecken einer Karte bestätigen", "Confirmar al revelar una carta", "Conferma prima di scoprire una carta", "Confirmar ao revelar uma carta")}", "${tr("After a swipe up it will first ask «Reveal?»", "Після свайпу вгору спершу спитає «Відкрити?»", "После свайпа вверх сначала спросит «Открыть?»", "Nach dem Wischen nach oben wird zuerst „Aufdecken?“ gefragt", "Tras deslizar hacia arriba, primero preguntará «¿Revelar?»", "Dopo lo scorrimento in alto chiederà prima «Scoprire?»", "Depois de deslizar para cima, vai perguntar «Revelar?»")}", App.askReveal, "set-ask-reveal"))
             append(toggle("${tr("Confirm your vote", "Підтверджувати голос", "Подтверждать голос", "Stimme bestätigen", "Confirmar el voto", "Conferma il voto", "Confirmar o voto")}", "${tr("Before voting against a player it will ask «Vote?»", "Перед голосом проти гравця спитає «Голосувати?»", "Перед голосом против игрока спросит «Голосовать?»", "Vor einer Stimme gegen einen Spieler wird „Abstimmen?“ gefragt", "Antes de votar contra un jugador preguntará «¿Votar?»", "Prima di votare contro un giocatore chiederà «Votare?»", "Antes de votar contra um jogador vai perguntar «Votar?»")}", App.askVote, "set-ask-vote"))
+            append("<h4 class='set-sec'>${tr("Feedback", "Відгук", "Отзыв", "Feedback", "Opinión", "Feedback", "Feedback")}</h4>")
+            if (App.fbSent) {
+                append("<p class='good'><b>${tr("Thanks! Your feedback has been sent.", "Дякуємо! Відгук надіслано.", "Спасибо! Отзыв отправлен.", "Danke! Dein Feedback wurde gesendet.", "¡Gracias! Tu opinión se ha enviado.", "Grazie! Il tuo feedback è stato inviato.", "Obrigado! Seu feedback foi enviado.")}</b></p>")
+                append("<button class='text' data-a='fb-again'>${tr("Write more", "Написати ще", "Написать ещё", "Noch etwas schreiben", "Escribir más", "Scrivi ancora", "Escrever mais")}</button>")
+            } else {
+                append("<p class='hint small'>${tr("Found a bug or have an idea? Write to the developer. The app version and your device type are attached automatically.", "Знайшов помилку чи маєш ідею? Напиши розробнику. Версія гри й тип пристрою додадуться самі.", "Нашёл ошибку или есть идея? Напиши разработчику. Версия игры и тип устройства добавятся сами.", "Einen Fehler gefunden oder eine Idee? Schreib dem Entwickler. App-Version und Gerätetyp werden automatisch angehängt.", "¿Has encontrado un error o tienes una idea? Escribe al desarrollador. La versión y el tipo de dispositivo se añaden solos.", "Hai trovato un errore o hai un'idea? Scrivi allo sviluppatore. Versione e tipo di dispositivo si aggiungono da soli.", "Achou um erro ou tem uma ideia? Escreva para o desenvolvedor. A versão e o tipo de aparelho são enviados automaticamente.")}</p>")
+                append("<label class='field'><span>${tr("Your feedback", "Твій відгук", "Твой отзыв", "Dein Feedback", "Tu opinión", "Il tuo feedback", "Seu feedback")}</span><textarea id='fb-text' rows='4' maxlength='${Feedback.MAX_TEXT}'>${esc(App.fbText)}</textarea></label>")
+                append("<label class='field'><span>${tr("Contact for a reply (optional)", "Контакт для відповіді (необов'язково)", "Контакт для ответа (необязательно)", "Kontakt für eine Antwort (optional)", "Contacto para responder (opcional)", "Contatto per la risposta (facoltativo)", "Contato para resposta (opcional)")}</span><input id='fb-contact' maxlength='${Feedback.MAX_CONTACT}' value='${esc(App.fbContact).replace("'", "&#39;")}' placeholder='@telegram, e-mail'></label>")
+                append("<button class='primary' data-a='fb-send'${if (App.fbText.isBlank() || App.busy) " disabled" else ""}>${tr("Send", "Надіслати", "Отправить", "Senden", "Enviar", "Invia", "Enviar")}</button>")
+            }
             append("<h4 class='set-sec'>${tr("Server", "Сервер", "Сервер", "Server", "Servidor", "Server", "Servidor")}</h4>")
             append("<label class='field'><span>${tr("Server address (Firebase)", "Адреса сервера (Firebase)", "Адрес сервера (Firebase)", "Serveradresse (Firebase)", "Dirección del servidor (Firebase)", "Indirizzo del server (Firebase)", "Endereço do servidor (Firebase)")}</span><input id='server' value='${esc(App.server)}' placeholder='https://….firebaseio.com'></label>")
             append("<p class='hint small'>${tr("All players must enter the same address.", "Усі гравці мають вказати однакову адресу.", "Все игроки должны указать одинаковый адрес.", "Alle Spieler müssen dieselbe Adresse eingeben.", "Todos los jugadores deben poner la misma dirección.", "Tutti i giocatori devono inserire lo stesso indirizzo.", "Todos os jogadores devem informar o mesmo endereço.")}</p>")
@@ -843,6 +853,8 @@ object View {
             "set-classic" -> { App.toggleClassicLayout(); last = "" }
             "set-text" -> App.updateTextScale(parts[1].toDouble())
             "set-lang" -> App.updateLang(parts.getOrElse(1) { "" })
+            "fb-send" -> App.sendFeedback()
+            "fb-again" -> App.fbSent = false
             "set-ask-reveal" -> App.toggleAskReveal()
             "set-ask-vote" -> App.toggleAskVote()
             "reveal" -> App.dialog = Dialog.Reveal(parts[1], parts[2])
@@ -885,11 +897,13 @@ object View {
             handle(a)
         })
         document.addEventListener("input", { e ->
+            (e.target as? org.w3c.dom.HTMLTextAreaElement)?.takeIf { it.id == "fb-text" }?.let { App.fbText = it.value.take(Feedback.MAX_TEXT); render(); return@addEventListener }
             val el = e.target as? HTMLInputElement ?: return@addEventListener
             when (el.id) {
                 "name" -> App.updateName(el.value)
                 "code" -> App.joinCode = el.value.filter { it.isDigit() }
                 "server" -> App.updateServer(el.value)
+                "fb-contact" -> App.fbContact = el.value.take(Feedback.MAX_CONTACT)
             }
         })
         document.addEventListener("keydown", { e ->

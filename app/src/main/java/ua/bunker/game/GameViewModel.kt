@@ -345,6 +345,21 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     fun toggleAskVote() { askVote = !askVote; pf.save("askVote", if (askVote) null else "off") }
 
+    // ---- відгук ----
+    var feedbackSent by mutableStateOf(false)
+        private set
+
+    /** Надіслати відгук у Firebase. Версія, платформа й мова додаються самі. */
+    fun sendFeedback(text: String, contact: String) {
+        if (text.isBlank()) return
+        if (server.isBlank()) { error = tr("Enter the server (Firebase) address in settings", "Вкажи адресу сервера (Firebase) у налаштуваннях", "Укажи адрес сервера (Firebase) в настройках", "Gib die Serveradresse (Firebase) in den Einstellungen ein", "Indica la dirección del servidor (Firebase) en los ajustes", "Inserisci l'indirizzo del server (Firebase) nelle impostazioni", "Informe o endereço do servidor (Firebase) nas configurações"); return }
+        launchBusy {
+            repo().postFeedback(Feedback.entry(text, contact, name, pf.versionName, pf.updateKey, lang.code))
+            feedbackSent = true
+        }
+    }
+    fun feedbackAgain() { feedbackSent = false }
+
     fun sound(s: Sound) {
         if (soundOn) runCatching { pf.sound(s) }
         if (vibrateOn) runCatching { pf.vibrate(s) }

@@ -33,6 +33,13 @@ class Repo(rawBase: String) {
         Unit
     }
 
+    /** Відгук гравця: додається новим записом у feedback/ (прочитати можна лише в консолі Firebase). */
+    suspend fun postFeedback(value: Map<String, Any?>) = withContext(Dispatchers.IO) {
+        val b = toJson(value).toString().toRequestBody(json)
+        call(Request.Builder().url(url("feedback")).post(b).build())
+        Unit
+    }
+
     suspend fun deleteRoom(code: String) = withContext(Dispatchers.IO) {
         call(Request.Builder().url(url("rooms/$code")).delete().build())
         Unit
