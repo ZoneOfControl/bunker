@@ -2,6 +2,6 @@
   "versionCode": 20,
   "versionName": "1.20",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Мови! У налаштуваннях (шестерня → Мова) можна вибрати English, Українська, Русский, Deutsch, Español, Italiano, Português — і, по приколу, ельфійську (тенгвар). Картки кожен бачить своєю мовою. Оновіться всі: старі версії в нових кімнатах показуватимуть коди замість карток.",
+  "notes": "Відгуки прямо з налаштувань, стабільніша гра при обривах зв'язку. Далі оновлення лише з Google Play.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }
