@@ -34,6 +34,21 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     var offline by mutableStateOf(false)
         private set
+    /** Щойно відновився зв'язок — коротко показуємо «Зв'язок відновлено». */
+    var reconnected by mutableStateOf(false)
+        private set
+
+    // ---- хто на зв'язку ----
+    private val presence = Presence()
+    private var lastBeat = 0L
+    /** Змінюється з кожним читанням кімнати, щоб перемальовувати позначки «без зв'язку». */
+    private var presenceTick by mutableStateOf(0L)
+
+    /** Пристрій власника персонажа [p] давно не виходив на зв'язок. */
+    fun isAway(p: Player): Boolean {
+        val now = presenceTick
+        return p.owner != myId && presence.isAway(p.owner, now)
+    }
 
     // ---- автооновлення ----
     var update by mutableStateOf<UpdateInfo?>(null)
@@ -183,7 +198,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                     val others = rm.players.filter { it.id != myId }
                     if (others.isEmpty()) repo().deleteRoom(c)
                     else {
-                        val patch = mutableMapOf<String, Any?>("players/$myId" to null)
+                        val patch = mutableMapOf<String, Any?>("players/$myId" to null, "seen/$myId" to null)
                         if (rm.host == myId) patch["host"] = others.first().id
                         repo().patchRoom(c, patch)
                     }
@@ -204,7 +219,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         }
     }
 
-    private fun stopPolling() { poll?.cancel(); poll = null }
+    private fun stopPolling() { poll?.cancel(); poll = null; presence.reset(); lastBeat = 0L; offline = false; reconnected = false }
 
     private fun startPolling() {
         stopPolling()
@@ -212,13 +227,29 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
             while (isActive) {
                 val c = code ?: break
                 try {
-                    val r = repo().getRoom(c)
-                    offline = false
+                    var r = repo().getRoom(c)
+                    if (offline) {
+                        offline = false
+                        reconnected = true
+                        viewModelScope.launch { delay(3000); reconnected = false }
+                    }
                     if (r == null) {
                         error = tr("The room was closed", "Кімнату закрито", "Комната закрыта", "Der Raum wurde geschlossen", "La sala se ha cerrado", "La stanza è stata chiusa", "A sala foi fechada")
                         code = null; room = null
                         pf.save("room", null)
                         break
+                    }
+                    val now = System.currentTimeMillis()
+                    presence.observe(r.seen, now)
+                    presenceTick = now
+                    if (now - lastBeat >= Presence.BEAT_MS) {
+                        repo().patchRoom(c, mapOf("seen/$myId" to Presence.SERVER_TIME))
+                        lastBeat = now
+                    }
+                    // Ведучий давно без зв'язку — підхоплюємо гру, щоб вона не зависла
+                    if (presence.shouldTakeHost(r, myId, now)) {
+                        repo().patchRoom(c, mapOf("host" to myId))
+                        r = r.copy(host = myId)
                     }
                     room = r
                     trackStatus(r)
