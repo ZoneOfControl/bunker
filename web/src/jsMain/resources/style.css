@@ -61,12 +61,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 
 .field { display: block; margin: 12px 0; }
 .field span { display: block; font-size: calc(13px * var(--fs, 1)); color: var(--gray); margin-bottom: 4px; }
-input {
+input, textarea {
   width: 100%; padding: 14px; font: calc(17px * var(--fs, 1)) "Tengwar", "Rubik", sans-serif; color: var(--text); background: rgba(0,0,0,.25);
   border: 1px solid var(--line); border-radius: 0; outline: none; -webkit-appearance: none;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
 }
-input:focus { border-color: var(--orange); }
+input:focus, textarea:focus { border-color: var(--orange); }
 
 /* Кнопки: прямокутні, скошений кут, трафаретний шрифт */
 button {
@@ -346,3 +346,4 @@ button.icon.gear { font-size: calc(24px * var(--fs, 1)); }
 .lang { padding: 9px 10px; background: var(--variant); color: inherit; border: 0; text-align: left; font: inherit; cursor: pointer;
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .lang.on { background: var(--orange); color: var(--ink); font-weight: 700; }
+textarea { resize: vertical; }

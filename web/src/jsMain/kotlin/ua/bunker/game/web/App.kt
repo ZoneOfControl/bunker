@@ -103,6 +103,19 @@ object App {
         val c = code ?: return
         launchBusy { repo().patchRoom(c, mapOf("players/$myId/look" to l.encode())) }
     }
+    // ---------- відгук ----------
+    var fbText = ""
+    var fbContact = ""
+    var fbSent = false
+    fun sendFeedback() {
+        if (fbText.isBlank()) return
+        if (server.isBlank()) { error = "${tr("Enter the server (Firebase) address in settings", "Вкажи адресу сервера (Firebase) у налаштуваннях", "Укажи адрес сервера (Firebase) в настройках", "Gib die Serveradresse (Firebase) in den Einstellungen ein", "Indica la dirección del servidor (Firebase) en los ajustes", "Inserisci l'indirizzo del server (Firebase) nelle impostazioni", "Informe o endereço do servidor (Firebase) nas configurações")}"; changed(); return }
+        launchBusy {
+            repo().postFeedback(Feedback.entry(fbText, fbContact, name, WebBuild.VERSION_NAME, "web", I18n.lang.code))
+            fbSent = true; fbText = ""; fbContact = ""
+        }
+    }
+
     fun toggleSound() { soundOn = !soundOn; save("sound", if (soundOn) null else "off"); changed() }
 
     // ---------- налаштування ----------
