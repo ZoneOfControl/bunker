@@ -361,7 +361,7 @@ private val RoundedCornerShapeSmall = androidx.compose.foundation.shape.RoundedC
 @Composable
 fun PlayerTile(
     p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean,
-    onOpen: () -> Unit, onVote: () -> Unit,
+    onOpen: () -> Unit, onVote: () -> Unit, away: Boolean = false,
 ) {
     val mine = p.owner == myId
     Panel(
@@ -376,7 +376,8 @@ fun PlayerTile(
                 fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (p.alive) Pal.Text else Bad,
             )
             val st = playerStatus(p, g)
-            Text(st.ifEmpty { tr("${p.revealed.size} open", "${p.revealed.size} відкр.", "${p.revealed.size} откр.", "${p.revealed.size} offen", "${p.revealed.size} rev.", "${p.revealed.size} scop.", "${p.revealed.size} rev.") }, fontSize = 11.sp, color = Pal.Muted, maxLines = 1)
+            if (away) Text(tr("📵 offline", "📵 без зв'язку", "📵 без связи", "📵 offline", "📵 sin conexión", "📵 offline", "📵 sem conexão"), fontSize = 11.sp, color = Bad, maxLines = 1)
+            else Text(st.ifEmpty { tr("${p.revealed.size} open", "${p.revealed.size} відкр.", "${p.revealed.size} откр.", "${p.revealed.size} offen", "${p.revealed.size} rev.", "${p.revealed.size} scop.", "${p.revealed.size} rev.") }, fontSize = 11.sp, color = Pal.Muted, maxLines = 1)
             if (canVote) {
                 Spacer(Modifier.height(4.dp))
                 Text(

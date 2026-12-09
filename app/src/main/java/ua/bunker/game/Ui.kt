@@ -66,6 +66,7 @@ fun BunkerApp(vm: GameViewModel) {
                 }
                 if (room != null) GameEvents(vm, room)
                 ExileBanner(vm)
+                if (room != null) ConnectionBanner(vm)
                 if (vm.settingsOpen) SettingsScreen(vm)
                 val upd = vm.update
                 if (upd != null && room?.status != "game") {
@@ -82,6 +83,23 @@ fun BunkerApp(vm: GameViewModel) {
         }
         }
     }
+    }
+}
+
+/** Смужка вгорі: «Немає зв'язку, перепідключаюсь…», а потім коротко «Зв'язок відновлено». */
+@Composable
+fun ConnectionBanner(vm: GameViewModel) {
+    val text = when {
+        vm.offline -> tr("No connection, reconnecting…", "Немає зв'язку, перепідключаюсь…", "Нет связи, переподключаюсь…", "Keine Verbindung, verbinde neu…", "Sin conexión, reconectando…", "Nessuna connessione, mi ricollego…", "Sem conexão, reconectando…")
+        vm.reconnected -> tr("Connection restored", "Зв'язок відновлено", "Связь восстановлена", "Verbindung wiederhergestellt", "Conexión restablecida", "Connessione ripristinata", "Conexão restabelecida")
+        else -> return
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Text(
+            text,
+            Modifier.padding(top = 4.dp).clip(chamfer(6.dp)).background(if (vm.offline) Bad else Good).padding(horizontal = 14.dp, vertical = 6.dp),
+            color = Pal.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -364,6 +382,7 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
                         Avatar(if (mine) vm.look else p.look, emptyMap(), emptySet(), 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(p.name + if (mine) tr(" (you)", " (ти)", " (ты)", " (du)", " (tú)", " (tu)", " (você)") else "", Modifier.weight(1f))
+                        if (!mine && vm.isAway(p)) Icon(Icons.Default.CloudOff, null, tint = Bad, modifier = Modifier.padding(end = 6.dp).size(18.dp))
                         if (mine) Text(tr("change look", "змінити вигляд", "изменить вид", "Aussehen ändern", "cambiar aspecto", "cambia aspetto", "mudar visual"), color = Pal.Muted, fontSize = 12.sp)
                         if (p.id == room.host) Icon(Icons.Default.Star, null, tint = Orange)
                     }
@@ -462,7 +481,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             SectionTitle(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores"))
             CardGrid(room.players, minWidth = 100.dp, gap = 8.dp) { p, w ->
                 Box(Modifier.width(w)) {
-                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }) { askVote(p) }
+                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }, onVote = { askVote(p) }, away = vm.isAway(p))
                 }
             }
         }
@@ -500,7 +519,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             catastrophe = catastrophe, bunker = bunker,
             myHeader = { c -> ClassicMyHeader(c, titleOf(c)) },
             myCards = { c -> ClassicMyCards(c, g, onPlay = { playing = c }) { confirmReveal = c to it } }, // як раніше: кнопка «Відкрити» завжди питає
-            playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p)) { askVote(p) } },
+            playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p), onVote = { askVote(p) }, away = vm.isAway(p)) },
         )
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 1000.dp) {
@@ -1188,8 +1207,9 @@ fun ClassicMyCards(me: Player, g: Game, onPlay: () -> Unit, onReveal: (String) -
 
 /** Гравець великою панеллю: аватар, відкриті картки, статус і кнопка «Проти». */
 @Composable
-fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean, onVote: () -> Unit) {
+fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean, onVote: () -> Unit, away: Boolean = false) {
     val status = when {
+        away -> tr("📵 offline", "📵 без зв'язку", "📵 без связи", "📵 offline", "📵 sin conexión", "📵 offline", "📵 sem conexão")
         g.phase == "vote" && p.id in g.votes -> tr("✓ voted", "✓ проголосував", "✓ проголосовал", "✓ abgestimmt", "✓ ha votado", "✓ ha votato", "✓ votou")
         !p.alive -> tr("exiled", "вигнанець", "изгнанник", "verbannt", "desterrado", "esiliato", "exilado")
         g.phase == "reveal" && Logic.mustReveal(p, g) -> tr("revealing…", "відкриває…", "открывает…", "deckt auf…", "revelando…", "sta scoprendo…", "revelando…")

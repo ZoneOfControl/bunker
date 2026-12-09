@@ -106,6 +106,8 @@ data class Room(
     val status: String, // lobby | game | end
     val players: List<Player>,
     val game: Game?,
+    /** Коли пристрій кожного гравця востаннє відзначився (час сервера), див. [Presence]. */
+    val seen: Map<String, Long> = emptyMap(),
 ) {
     fun player(id: String?) = players.firstOrNull { it.id == id }
     /** Назва кімнати поточною мовою. */
@@ -196,7 +198,8 @@ fun parseRoom(code: String, o: JsonObject): Room {
     val opts = o.optJSONObject("opts")
     return Room(code, o.optString("name", ""), o.optString("host"),
         opts?.optBoolean("phobia", true) ?: true, opts?.optBoolean("special", true) ?: true,
-        o.optJSONObject("used").strMap(), o.optString("status", "lobby"), players, game)
+        o.optJSONObject("used").strMap(), o.optString("status", "lobby"), players, game,
+        o.optJSONObject("seen").let { s -> s.keysList().associateWith { k -> s!!.optLong(k) } })
 }
 
 
