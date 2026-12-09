@@ -34,6 +34,21 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     var offline by mutableStateOf(false)
         private set
+    /** Щойно відновився зв'язок — коротко показуємо «Зв'язок відновлено». */
+    var reconnected by mutableStateOf(false)
+        private set
+
+    // ---- хто на зв'язку ----
+    private val presence = Presence()
+    private var lastBeat = 0L
+    /** Змінюється з кожним читанням кімнати, щоб перемальовувати позначки «без зв'язку». */
+    private var presenceTick by mutableStateOf(0L)
+
+    /** Пристрій власника персонажа [p] давно не виходив на зв'язок. */
+    fun isAway(p: Player): Boolean {
+        val now = presenceTick
+        return p.owner != myId && presence.isAway(p.owner, now)
+    }
 
     // ---- автооновлення ----
     var update by mutableStateOf<UpdateInfo?>(null)
@@ -43,7 +58,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     private var updateDismissed = false
 
     fun checkUpdate() {
-        if (update != null || updateDismissed) return
+        if (!pf.selfUpdate || update != null || updateDismissed) return
         viewModelScope.launch { try { update = UpdateCheck.check(pf) } catch (_: Exception) { } }
     }
 
@@ -65,8 +80,43 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         }
     }
 
+    // ---- запит оцінки в Google Play ----
+    /** true — пора показати системне вікно оцінки (його показує MainActivity). */
+    var askReview by mutableStateOf(false)
+        private set
+    private var reviewLastStatus: String? = null
+
+    /** Кімната перейшла з гри у фінал: рахуємо догравану партію і, можливо, просимо оцінку. */
+    private fun onStatus(status: String) {
+        val prev = reviewLastStatus
+        reviewLastStatus = status
+        if (prev != "game" || status != "end") return
+        val finished = (pf.load(ReviewPrompt.KEY_FINISHED)?.toIntOrNull() ?: 0) + 1
+        pf.save(ReviewPrompt.KEY_FINISHED, finished.toString())
+        val now = System.currentTimeMillis()
+        if (pf.playReview && ReviewPrompt.shouldAsk(finished, pf.load(ReviewPrompt.KEY_ASKED)?.toLongOrNull(), now)) {
+            pf.save(ReviewPrompt.KEY_ASKED, now.toString())
+            askReview = true
+        }
+    }
+    fun reviewShown() { askReview = false }
+
     private var poll: Job? = null
     private var lastAdvanceKey: String? = null
+    /** Попередній статус кімнати — щоб помітити початок і кінець партії для аналітики. */
+    private var lastStatus: String? = null
+
+    /** Аналітика переходів: lobby → game («почав партію»), game → end («дограв»). */
+    private fun trackStatus(r: Room) {
+        val prev = lastStatus
+        lastStatus = r.status
+        if (prev == null || prev == r.status) return
+        val players = r.humans.size
+        when (r.status) {
+            "game" -> pf.track("game_start", mapOf("players" to players, "host" to (r.host == myId).toString()))
+            "end" -> pf.track("game_finish", mapOf("players" to players))
+        }
+    }
 
     init {
         checkUpdate()
@@ -122,6 +172,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                 "created" to System.currentTimeMillis(),
                 "players" to mapOf(myId to me()),
             ))
+            pf.track("room_create", mapOf("phobias" to phobias.toString(), "specials" to specials.toString()))
             enter(c)
         }
     }
@@ -140,11 +191,13 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                 existing.players.size >= 16 -> throw Exception(tr("The room is full (max 16)", "Кімната заповнена (макс. 16)", "Комната заполнена (макс. 16)", "Der Raum ist voll (max. 16)", "La sala está llena (máx. 16)", "La stanza è piena (max 16)", "A sala está cheia (máx. 16)"))
                 else -> r.patchRoom(c, mapOf("players/$myId" to me()))
             }
+            pf.track("room_join", mapOf("rejoin" to (already != null).toString()))
             enter(c)
         }
     }
 
     private suspend fun enter(c: String) {
+        lastStatus = null
         code = c
         pf.save("room", c)
         room = repo().getRoom(c)
@@ -155,6 +208,9 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         val c = code
         val rm = room
         stopPolling()
+        // «Вийшов»: на якому етапі гравець покинув кімнату (lobby | game | end)
+        if (rm != null) pf.track("room_leave", mapOf("stage" to rm.status, "players" to rm.humans.size))
+        lastStatus = null
         code = null; room = null
         pf.save("room", null)
         if (c != null && rm != null && rm.status == "lobby") {
@@ -163,7 +219,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                     val others = rm.players.filter { it.id != myId }
                     if (others.isEmpty()) repo().deleteRoom(c)
                     else {
-                        val patch = mutableMapOf<String, Any?>("players/$myId" to null)
+                        val patch = mutableMapOf<String, Any?>("players/$myId" to null, "seen/$myId" to null)
                         if (rm.host == myId) patch["host"] = others.first().id
                         repo().patchRoom(c, patch)
                     }
@@ -184,7 +240,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         }
     }
 
-    private fun stopPolling() { poll?.cancel(); poll = null }
+    private fun stopPolling() { poll?.cancel(); poll = null; presence.reset(); lastBeat = 0L; offline = false; reconnected = false; reviewLastStatus = null }
 
     private fun startPolling() {
         stopPolling()
@@ -192,15 +248,33 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
             while (isActive) {
                 val c = code ?: break
                 try {
-                    val r = repo().getRoom(c)
-                    offline = false
+                    var r = repo().getRoom(c)
+                    if (offline) {
+                        offline = false
+                        reconnected = true
+                        viewModelScope.launch { delay(3000); reconnected = false }
+                    }
                     if (r == null) {
                         error = tr("The room was closed", "Кімнату закрито", "Комната закрыта", "Der Raum wurde geschlossen", "La sala se ha cerrado", "La stanza è stata chiusa", "A sala foi fechada")
                         code = null; room = null
                         pf.save("room", null)
                         break
                     }
+                    val now = System.currentTimeMillis()
+                    presence.observe(r.seen, now)
+                    presenceTick = now
+                    if (now - lastBeat >= Presence.BEAT_MS) {
+                        repo().patchRoom(c, mapOf("seen/$myId" to Presence.SERVER_TIME))
+                        lastBeat = now
+                    }
+                    // Ведучий давно без зв'язку — підхоплюємо гру, щоб вона не зависла
+                    if (presence.shouldTakeHost(r, myId, now)) {
+                        repo().patchRoom(c, mapOf("host" to myId))
+                        r = r.copy(host = myId)
+                    }
                     room = r
+                    trackStatus(r)
+                    onStatus(r.status)
                     if (r.host == myId) hostTick(r, force = false)
                 } catch (e: Exception) {
                     offline = true
@@ -292,6 +366,21 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     var askVote by mutableStateOf(pf.load("askVote") != "off")
         private set
     fun toggleAskVote() { askVote = !askVote; pf.save("askVote", if (askVote) null else "off") }
+
+    // ---- відгук ----
+    var feedbackSent by mutableStateOf(false)
+        private set
+
+    /** Надіслати відгук у Firebase. Версія, платформа й мова додаються самі. */
+    fun sendFeedback(text: String, contact: String) {
+        if (text.isBlank()) return
+        if (server.isBlank()) { error = tr("Enter the server (Firebase) address in settings", "Вкажи адресу сервера (Firebase) у налаштуваннях", "Укажи адрес сервера (Firebase) в настройках", "Gib die Serveradresse (Firebase) in den Einstellungen ein", "Indica la dirección del servidor (Firebase) en los ajustes", "Inserisci l'indirizzo del server (Firebase) nelle impostazioni", "Informe o endereço do servidor (Firebase) nas configurações"); return }
+        launchBusy {
+            repo().postFeedback(Feedback.entry(text, contact, name, pf.versionName, pf.updateKey, lang.code))
+            feedbackSent = true
+        }
+    }
+    fun feedbackAgain() { feedbackSent = false }
 
     fun sound(s: Sound) {
         if (soundOn) runCatching { pf.sound(s) }

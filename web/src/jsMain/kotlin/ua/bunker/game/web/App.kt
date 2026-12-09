@@ -62,6 +62,15 @@ object App {
     var error: String? = null
     var busy = false
     var offline = false
+    /** Щойно відновився зв'язок — коротко показуємо «Зв'язок відновлено». */
+    var reconnected = false
+
+    // ---------- хто на зв'язку ----------
+    private val presence = Presence()
+    private var lastBeat = 0L
+    private var awayNow: Set<String> = emptySet()
+    /** Пристрій власника персонажа [p] давно не виходив на зв'язок. */
+    fun isAway(p: Player): Boolean = p.owner in awayNow
     var soundOn = load("sound") != "off"
 
     /** Мова гри: "" — як у браузері (якщо такої мови в грі немає — українська). */
@@ -103,6 +112,19 @@ object App {
         val c = code ?: return
         launchBusy { repo().patchRoom(c, mapOf("players/$myId/look" to l.encode())) }
     }
+    // ---------- відгук ----------
+    var fbText = ""
+    var fbContact = ""
+    var fbSent = false
+    fun sendFeedback() {
+        if (fbText.isBlank()) return
+        if (server.isBlank()) { error = "${tr("Enter the server (Firebase) address in settings", "Вкажи адресу сервера (Firebase) у налаштуваннях", "Укажи адрес сервера (Firebase) в настройках", "Gib die Serveradresse (Firebase) in den Einstellungen ein", "Indica la dirección del servidor (Firebase) en los ajustes", "Inserisci l'indirizzo del server (Firebase) nelle impostazioni", "Informe o endereço do servidor (Firebase) nas configurações")}"; changed(); return }
+        launchBusy {
+            repo().postFeedback(Feedback.entry(fbText, fbContact, name, WebBuild.VERSION_NAME, "web", I18n.lang.code))
+            fbSent = true; fbText = ""; fbContact = ""
+        }
+    }
+
     fun toggleSound() { soundOn = !soundOn; save("sound", if (soundOn) null else "off"); changed() }
 
     // ---------- налаштування ----------
@@ -206,7 +228,7 @@ object App {
                 val others = rm.players.filter { it.id != myId }
                 if (others.isEmpty()) repo().deleteRoom(c)
                 else {
-                    val patch = mutableMapOf<String, Any?>("players/$myId" to null)
+                    val patch = mutableMapOf<String, Any?>("players/$myId" to null, "seen/$myId" to null)
                     if (rm.host == myId) patch["host"] = others.first().id
                     repo().patchRoom(c, patch)
                 }
@@ -225,11 +247,16 @@ object App {
     }
 
     // ---------- опитування сервера ----------
-    private fun stopPolling() { poll?.cancel(); poll = null }
+    private fun stopPolling() { poll?.cancel(); poll = null; presence.reset(); lastBeat = 0L; awayNow = emptySet(); offline = false; reconnected = false }
 
     private suspend fun refresh(c: String): Room? {
         val text = repo().getRaw(c)
-        offline = false
+        if (offline) {
+            offline = false
+            reconnected = true
+            scope.launch { delay(3000); reconnected = false; changed() }
+            changed()
+        }
         if (text == null) {
             error = "${tr("The room was closed", "Кімнату закрито", "Комната закрыта", "Der Raum wurde geschlossen", "La sala se ha cerrado", "La stanza è stata chiusa", "A sala foi fechada")}"; code = null; room = null; raw = null; save("room", null); stopPolling(); changed()
             return null
@@ -256,7 +283,20 @@ object App {
             while (isActive) {
                 val c = code ?: break
                 try {
-                    val r = refresh(c) ?: break
+                    var r = refresh(c) ?: break
+                    val t = now()
+                    presence.observe(r.seen, t)
+                    val away = r.humans.filter { it.id != myId && presence.isAway(it.id, t) }.map { it.id }.toSet()
+                    if (away != awayNow) { awayNow = away; changed() }
+                    if (t - lastBeat >= Presence.BEAT_MS) {
+                        repo().patchRoom(c, mapOf("seen/$myId" to Presence.SERVER_TIME))
+                        lastBeat = t
+                    }
+                    // Ведучий давно без зв'язку — підхоплюємо гру, щоб вона не зависла
+                    if (presence.shouldTakeHost(r, myId, t)) {
+                        repo().patchRoom(c, mapOf("host" to myId))
+                        r = refresh(c) ?: break
+                    }
                     if (r.host == myId) hostTick(r, false)
                 } catch (e: Throwable) {
                     if (!offline) { offline = true; changed() }

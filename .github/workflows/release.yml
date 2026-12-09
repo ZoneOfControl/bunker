@@ -39,7 +39,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Відновити ключ підпису
         env:
@@ -48,6 +48,17 @@ jobs:
           if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Немає секрету BUNKER_KEYSTORE_BASE64"; exit 1; fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bunker.jks"
 
+      - name: Підставити google-services.json (Crashlytics і Analytics)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::Немає секрету GOOGLE_SERVICES_JSON — APK збереться без Crashlytics і Analytics"
+          else
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            jq -e . app/google-services.json >/dev/null || { echo "::error::GOOGLE_SERVICES_JSON — не JSON. Встав увесь вміст файлу google-services.json"; exit 1; }
+          fi
+
       - name: Зібрати й підписати
         env:
           BUNKER_KEYSTORE_FILE: ${{ runner.temp }}/bunker.jks
@@ -55,7 +66,18 @@ jobs:
           BUNKER_KEY_PASSWORD: ${{ secrets.BUNKER_KEY_PASSWORD }}
           BUNKER_KEY_ALIAS: bunker
           BUNKER_SERVER: ${{ secrets.BUNKER_SERVER }}
-        run: gradle :app:assembleRelease -PbunkerServer="$BUNKER_SERVER" --no-daemon
+        run: |
+          gradle :app:assembleRelease -PbunkerServer="$BUNKER_SERVER" --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-release.apk"
+          # Окремо — файл .aab для Google Play (без оновлення через APK)
+          gradle :app:bundleRelease -PbunkerServer="$BUNKER_SERVER" -Pplay=true --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/Ukryttia-17.aab"
+
+      - name: Файл для Google Play (.aab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: google-play-aab
+          path: ${{ runner.temp }}/Ukryttia-17.aab
 
       - name: Оновити update/
         env:
@@ -63,7 +85,7 @@ jobs:
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
           name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk update/Bunker.apk
+          cp "$RUNNER_TEMP/app-release.apk" update/Bunker.apk
           jq --argjson c "$code" --arg n "$name" --arg notes "$NOTES" \
              '.versionCode=$c | .versionName=$n | (if $notes != "" then .notes=$notes else . end)' \
              update/version.json > "$RUNNER_TEMP/v.json" && mv "$RUNNER_TEMP/v.json" update/version.json
@@ -71,7 +93,7 @@ jobs:
 
       - name: Опублікувати
         run: |
-          rm -f "$RUNNER_TEMP/bunker.jks"
+          rm -f "$RUNNER_TEMP/bunker.jks" app/google-services.json
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add update/
@@ -92,7 +114,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Зібрати застосунок
         env:
@@ -142,7 +164,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Зібрати сайт
         env:

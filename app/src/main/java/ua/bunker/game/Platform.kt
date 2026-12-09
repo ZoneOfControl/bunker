@@ -33,6 +33,14 @@ interface Platform {
     /** Коротка вібрація події. */
     fun vibrate(s: Sound) {}
 
+    /** Чи шукати оновлення самостійно (у версії з Google Play — ні, оновлює Play). */
+    val selfUpdate: Boolean get() = true
+    /** Подія для аналітики («створив кімнату», «почав партію»…). На Mac і без Firebase — нічого. */
+    fun track(event: String, params: Map<String, Any> = emptyMap()) {}
+
+    /** Чи можна просити оцінку в Google Play (лише версія з Play). */
+    val playReview: Boolean get() = false
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }

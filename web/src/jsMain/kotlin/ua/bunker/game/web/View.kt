@@ -37,7 +37,7 @@ object View {
 
     fun render() {
         val app = document.getElementById("app") ?: return
-        val html = screen() + dialog() + banner() + errorBox()
+        val html = screen() + dialog() + banner() + connectionBanner() + errorBox()
         if (html == last) return
         last = html
         // Оновлюємо лише змінене: кнопки під пальцем не зникають, фокус у полях лишається
@@ -82,6 +82,14 @@ object View {
     private val openState = mutableMapOf<String, Boolean>()
     private fun details(id: String, defaultOpen: Boolean, summary: String, body: String) =
         "<details class='card' id='$id'${if (openState[id] ?: defaultOpen) " open" else ""}><summary>$summary</summary>$body</details>"
+
+    /** Смужка вгорі: «Немає зв'язку, перепідключаюсь…», а потім коротко «Зв'язок відновлено». */
+    private fun connectionBanner(): String = when {
+        App.room == null -> ""
+        App.offline -> "<div class='conn-banner bad-bg'>${tr("No connection, reconnecting…", "Немає зв'язку, перепідключаюсь…", "Нет связи, переподключаюсь…", "Keine Verbindung, verbinde neu…", "Sin conexión, reconectando…", "Nessuna connessione, mi ricollego…", "Sem conexão, reconectando…")}</div>"
+        App.reconnected -> "<div class='conn-banner good-bg'>${tr("Connection restored", "Зв'язок відновлено", "Связь восстановлена", "Verbindung wiederhergestellt", "Conexión restablecida", "Connessione ripristinata", "Conexão restabelecida")}</div>"
+        else -> ""
+    }
 
     private fun screen(): String {
         val r = App.room
@@ -133,6 +141,7 @@ object View {
             append("<div class='card row${if (mine) " clickable" else ""}'${if (mine) " data-a='look'" else ""}>")
             append(AvatarSvg.svg(if (mine) App.look else p.look, emptyMap(), emptySet(), 48))
             append("<div class='grow'>${esc(p.name)}${if (mine) " ${tr("(you)", "(ти)", "(ты)", "(du)", "(tú)", "(tu)", "(você)")}" else ""}</div>")
+            if (!mine && App.isAway(p)) append("<span class='bad' title='offline'>📵</span>")
             if (mine) append("<span class='hint'>${tr("change look", "змінити вигляд", "изменить вид", "Aussehen ändern", "cambiar aspecto", "cambia aspetto", "mudar visual")}</span>")
             if (p.id == r.host) append("<span class='star'>★</span>")
             append("</div>")
@@ -261,7 +270,7 @@ object View {
     }
 
     private fun classicPlayerCard(p: Player, r: Room, g: Game, myChars: List<Player>): String = buildString {
-        val status = playerStatus(p, g)
+        val status = if (App.isAway(p)) "<span class='bad'>${tr("📵 offline", "📵 без зв'язку", "📵 без связи", "📵 offline", "📵 sin conexión", "📵 offline", "📵 sem conexão")}</span>" else playerStatus(p, g)
         val canVote = canVoteOn(p, g, myChars)
         append("<div class='card row player${if (!p.alive) " out" else ""}${if (p.owner == App.myId) " mine" else ""}'>${avatar(p, 84)}<div class='grow'>")
         append("<div class='row'><b class='pname grow${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (p.owner == App.myId) " ${tr("(you)", "(ти)", "(ты)", "(du)", "(tú)", "(tu)", "(você)")}" else ""}</b><span class='hint small'>$status</span></div>")
@@ -402,7 +411,8 @@ object View {
             append("<div class='tile clickable${if (!p.alive) " out" else ""}${if (mine) " mine" else ""}${if (voted) " voted" else ""}' data-a='dossier:${p.id}'>")
             append(avatar(p, 56))
             append("<b class='tname${if (!p.alive) " bad" else ""}'>${esc(p.name)}${if (mine) " ${tr("(you)", "(ти)", "(ты)", "(du)", "(tú)", "(tu)", "(você)")}" else ""}</b>")
-            append("<span class='tstat'>${esc(playerStatus(p, g).ifEmpty { "${tr("${p.revealed.size} open", "${p.revealed.size} відкр.", "${p.revealed.size} откр.", "${p.revealed.size} offen", "${p.revealed.size} rev.", "${p.revealed.size} scop.", "${p.revealed.size} rev.")}" })}</span>")
+            if (App.isAway(p)) append("<span class='tstat bad'>${tr("📵 offline", "📵 без зв'язку", "📵 без связи", "📵 offline", "📵 sin conexión", "📵 offline", "📵 sem conexão")}</span>")
+            else append("<span class='tstat'>${esc(playerStatus(p, g).ifEmpty { "${tr("${p.revealed.size} open", "${p.revealed.size} відкр.", "${p.revealed.size} откр.", "${p.revealed.size} offen", "${p.revealed.size} rev.", "${p.revealed.size} scop.", "${p.revealed.size} rev.")}" })}</span>")
             if (canVoteOn(p, g, myChars)) append("<button class='tvote${if (voted) " on" else ""}' data-a='vote:${p.id}'>${if (voted) "${tr("Your vote ✓", "Твій голос ✓", "Твой голос ✓", "Deine Stimme ✓", "Tu voto ✓", "Il tuo voto ✓", "Seu voto ✓")}" else "${tr("Against", "Проти", "Против", "Dagegen", "En contra", "Contro", "Contra")}"}</button>")
             append("</div>")
         }
@@ -710,6 +720,16 @@ object View {
             append("<h4 class='set-sec'>${tr("Protection from accidental actions", "Захист від випадкових дій", "Защита от случайных действий", "Schutz vor versehentlichen Aktionen", "Protección contra acciones accidentales", "Protezione dalle azioni accidentali", "Proteção contra ações acidentais")}</h4>")
             append(toggle("${tr("Confirm revealing a card", "Підтверджувати відкриття картки", "Подтверждать открытие карты", "Aufdecken einer Karte bestätigen", "Confirmar al revelar una carta", "Conferma prima di scoprire una carta", "Confirmar ao revelar uma carta")}", "${tr("After a swipe up it will first ask «Reveal?»", "Після свайпу вгору спершу спитає «Відкрити?»", "После свайпа вверх сначала спросит «Открыть?»", "Nach dem Wischen nach oben wird zuerst „Aufdecken?“ gefragt", "Tras deslizar hacia arriba, primero preguntará «¿Revelar?»", "Dopo lo scorrimento in alto chiederà prima «Scoprire?»", "Depois de deslizar para cima, vai perguntar «Revelar?»")}", App.askReveal, "set-ask-reveal"))
             append(toggle("${tr("Confirm your vote", "Підтверджувати голос", "Подтверждать голос", "Stimme bestätigen", "Confirmar el voto", "Conferma il voto", "Confirmar o voto")}", "${tr("Before voting against a player it will ask «Vote?»", "Перед голосом проти гравця спитає «Голосувати?»", "Перед голосом против игрока спросит «Голосовать?»", "Vor einer Stimme gegen einen Spieler wird „Abstimmen?“ gefragt", "Antes de votar contra un jugador preguntará «¿Votar?»", "Prima di votare contro un giocatore chiederà «Votare?»", "Antes de votar contra um jogador vai perguntar «Votar?»")}", App.askVote, "set-ask-vote"))
+            append("<h4 class='set-sec'>${tr("Feedback", "Відгук", "Отзыв", "Feedback", "Opinión", "Feedback", "Feedback")}</h4>")
+            if (App.fbSent) {
+                append("<p class='good'><b>${tr("Thanks! Your feedback has been sent.", "Дякуємо! Відгук надіслано.", "Спасибо! Отзыв отправлен.", "Danke! Dein Feedback wurde gesendet.", "¡Gracias! Tu opinión se ha enviado.", "Grazie! Il tuo feedback è stato inviato.", "Obrigado! Seu feedback foi enviado.")}</b></p>")
+                append("<button class='text' data-a='fb-again'>${tr("Write more", "Написати ще", "Написать ещё", "Noch etwas schreiben", "Escribir más", "Scrivi ancora", "Escrever mais")}</button>")
+            } else {
+                append("<p class='hint small'>${tr("Found a bug or have an idea? Write to the developer. The app version and your device type are attached automatically.", "Знайшов помилку чи маєш ідею? Напиши розробнику. Версія гри й тип пристрою додадуться самі.", "Нашёл ошибку или есть идея? Напиши разработчику. Версия игры и тип устройства добавятся сами.", "Einen Fehler gefunden oder eine Idee? Schreib dem Entwickler. App-Version und Gerätetyp werden automatisch angehängt.", "¿Has encontrado un error o tienes una idea? Escribe al desarrollador. La versión y el tipo de dispositivo se añaden solos.", "Hai trovato un errore o hai un'idea? Scrivi allo sviluppatore. Versione e tipo di dispositivo si aggiungono da soli.", "Achou um erro ou tem uma ideia? Escreva para o desenvolvedor. A versão e o tipo de aparelho são enviados automaticamente.")}</p>")
+                append("<label class='field'><span>${tr("Your feedback", "Твій відгук", "Твой отзыв", "Dein Feedback", "Tu opinión", "Il tuo feedback", "Seu feedback")}</span><textarea id='fb-text' rows='4' maxlength='${Feedback.MAX_TEXT}'>${esc(App.fbText)}</textarea></label>")
+                append("<label class='field'><span>${tr("Contact for a reply (optional)", "Контакт для відповіді (необов'язково)", "Контакт для ответа (необязательно)", "Kontakt für eine Antwort (optional)", "Contacto para responder (opcional)", "Contatto per la risposta (facoltativo)", "Contato para resposta (opcional)")}</span><input id='fb-contact' maxlength='${Feedback.MAX_CONTACT}' value='${esc(App.fbContact).replace("'", "&#39;")}' placeholder='@telegram, e-mail'></label>")
+                append("<button class='primary' data-a='fb-send'${if (App.fbText.isBlank() || App.busy) " disabled" else ""}>${tr("Send", "Надіслати", "Отправить", "Senden", "Enviar", "Invia", "Enviar")}</button>")
+            }
             append("<h4 class='set-sec'>${tr("Server", "Сервер", "Сервер", "Server", "Servidor", "Server", "Servidor")}</h4>")
             append("<label class='field'><span>${tr("Server address (Firebase)", "Адреса сервера (Firebase)", "Адрес сервера (Firebase)", "Serveradresse (Firebase)", "Dirección del servidor (Firebase)", "Indirizzo del server (Firebase)", "Endereço do servidor (Firebase)")}</span><input id='server' value='${esc(App.server)}' placeholder='https://….firebaseio.com'></label>")
             append("<p class='hint small'>${tr("All players must enter the same address.", "Усі гравці мають вказати однакову адресу.", "Все игроки должны указать одинаковый адрес.", "Alle Spieler müssen dieselbe Adresse eingeben.", "Todos los jugadores deben poner la misma dirección.", "Tutti i giocatori devono inserire lo stesso indirizzo.", "Todos os jogadores devem informar o mesmo endereço.")}</p>")
@@ -833,6 +853,8 @@ object View {
             "set-classic" -> { App.toggleClassicLayout(); last = "" }
             "set-text" -> App.updateTextScale(parts[1].toDouble())
             "set-lang" -> App.updateLang(parts.getOrElse(1) { "" })
+            "fb-send" -> App.sendFeedback()
+            "fb-again" -> App.fbSent = false
             "set-ask-reveal" -> App.toggleAskReveal()
             "set-ask-vote" -> App.toggleAskVote()
             "reveal" -> App.dialog = Dialog.Reveal(parts[1], parts[2])
@@ -875,11 +897,13 @@ object View {
             handle(a)
         })
         document.addEventListener("input", { e ->
+            (e.target as? org.w3c.dom.HTMLTextAreaElement)?.takeIf { it.id == "fb-text" }?.let { App.fbText = it.value.take(Feedback.MAX_TEXT); render(); return@addEventListener }
             val el = e.target as? HTMLInputElement ?: return@addEventListener
             when (el.id) {
                 "name" -> App.updateName(el.value)
                 "code" -> App.joinCode = el.value.filter { it.isDigit() }
                 "server" -> App.updateServer(el.value)
+                "fb-contact" -> App.fbContact = el.value.take(Feedback.MAX_CONTACT)
             }
         })
         document.addEventListener("keydown", { e ->

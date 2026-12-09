@@ -66,6 +66,7 @@ fun BunkerApp(vm: GameViewModel) {
                 }
                 if (room != null) GameEvents(vm, room)
                 ExileBanner(vm)
+                if (room != null) ConnectionBanner(vm)
                 if (vm.settingsOpen) SettingsScreen(vm)
                 val upd = vm.update
                 if (upd != null && room?.status != "game") {
@@ -82,6 +83,23 @@ fun BunkerApp(vm: GameViewModel) {
         }
         }
     }
+    }
+}
+
+/** Смужка вгорі: «Немає зв'язку, перепідключаюсь…», а потім коротко «Зв'язок відновлено». */
+@Composable
+fun ConnectionBanner(vm: GameViewModel) {
+    val text = when {
+        vm.offline -> tr("No connection, reconnecting…", "Немає зв'язку, перепідключаюсь…", "Нет связи, переподключаюсь…", "Keine Verbindung, verbinde neu…", "Sin conexión, reconectando…", "Nessuna connessione, mi ricollego…", "Sem conexão, reconectando…")
+        vm.reconnected -> tr("Connection restored", "Зв'язок відновлено", "Связь восстановлена", "Verbindung wiederhergestellt", "Conexión restablecida", "Connessione ripristinata", "Conexão restabelecida")
+        else -> return
+    }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Text(
+            text,
+            Modifier.padding(top = 4.dp).clip(chamfer(6.dp)).background(if (vm.offline) Bad else Good).padding(horizontal = 14.dp, vertical = 6.dp),
+            color = Pal.Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -178,6 +196,9 @@ fun SettingsScreen(vm: GameViewModel) {
                 Opt(tr("Confirm revealing a card", "Підтверджувати відкриття картки", "Подтверждать открытие карты", "Aufdecken einer Karte bestätigen", "Confirmar al revelar una carta", "Conferma prima di scoprire una carta", "Confirmar ao revelar uma carta"), tr("After a swipe up it will first ask «Reveal?»", "Після свайпу вгору спершу спитає «Відкрити?»", "После свайпа вверх сначала спросит «Открыть?»", "Nach dem Wischen nach oben wird zuerst „Aufdecken?“ gefragt", "Tras deslizar hacia arriba, primero preguntará «¿Revelar?»", "Dopo lo scorrimento in alto chiederà prima «Scoprire?»", "Depois de deslizar para cima, vai perguntar «Revelar?»"), vm.askReveal) { vm.toggleAskReveal() }
                 Opt(tr("Confirm your vote", "Підтверджувати голос", "Подтверждать голос", "Stimme bestätigen", "Confirmar el voto", "Conferma il voto", "Confirmar o voto"), tr("Before voting against a player it will ask «Vote?»", "Перед голосом проти гравця спитає «Голосувати?»", "Перед голосом против игрока спросит «Голосовать?»", "Vor einer Stimme gegen einen Spieler wird „Abstimmen?“ gefragt", "Antes de votar contra un jugador preguntará «¿Votar?»", "Prima di votare contro un giocatore chiederà «Votare?»", "Antes de votar contra um jogador vai perguntar «Votar?»"), vm.askVote) { vm.toggleAskVote() }
             }
+            Section(tr("Feedback", "Відгук", "Отзыв", "Feedback", "Opinión", "Feedback", "Feedback")) {
+                FeedbackForm(vm)
+            }
             Section(tr("Server", "Сервер", "Сервер", "Server", "Servidor", "Server", "Servidor")) {
                 OutlinedTextField(
                     value = vm.server, onValueChange = vm::updateServer,
@@ -198,6 +219,37 @@ fun SettingsScreen(vm: GameViewModel) {
             )
         }
     }
+}
+
+/** Поле відгуку в налаштуваннях: текст, необов'язковий контакт і кнопка «Надіслати». */
+@Composable
+fun FeedbackForm(vm: GameViewModel) {
+    if (vm.feedbackSent) {
+        Text(tr("Thanks! Your feedback has been sent.", "Дякуємо! Відгук надіслано.", "Спасибо! Отзыв отправлен.", "Danke! Dein Feedback wurde gesendet.", "¡Gracias! Tu opinión se ha enviado.", "Grazie! Il tuo feedback è stato inviato.", "Obrigado! Seu feedback foi enviado."), color = Good, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+        TextButton({ vm.feedbackAgain() }) { Text(tr("Write more", "Написати ще", "Написать ещё", "Noch etwas schreiben", "Escribir más", "Scrivi ancora", "Escrever mais")) }
+        return
+    }
+    var text by remember { mutableStateOf("") }
+    var contact by remember { mutableStateOf("") }
+    Text(
+        tr("Found a bug or have an idea? Write to the developer. The app version and your device type are attached automatically.", "Знайшов помилку чи маєш ідею? Напиши розробнику. Версія гри й тип пристрою додадуться самі.", "Нашёл ошибку или есть идея? Напиши разработчику. Версия игры и тип устройства добавятся сами.", "Einen Fehler gefunden oder eine Idee? Schreib dem Entwickler. App-Version und Gerätetyp werden automatisch angehängt.", "¿Has encontrado un error o tienes una idea? Escribe al desarrollador. La versión y el tipo de dispositivo se añaden solos.", "Hai trovato un errore o hai un'idea? Scrivi allo sviluppatore. Versione e tipo di dispositivo si aggiungono da soli.", "Achou um erro ou tem uma ideia? Escreva para o desenvolvedor. A versão e o tipo de aparelho são enviados automaticamente."),
+        color = Pal.Muted, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp),
+    )
+    OutlinedTextField(
+        value = text, onValueChange = { text = it.take(Feedback.MAX_TEXT) },
+        label = { Text(tr("Your feedback", "Твій відгук", "Твой отзыв", "Dein Feedback", "Tu opinión", "Il tuo feedback", "Seu feedback")) },
+        minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+    )
+    OutlinedTextField(
+        value = contact, onValueChange = { contact = it.take(Feedback.MAX_CONTACT) },
+        label = { Text(tr("Contact for a reply (optional)", "Контакт для відповіді (необов'язково)", "Контакт для ответа (необязательно)", "Kontakt für eine Antwort (optional)", "Contacto para responder (opcional)", "Contatto per la risposta (facoltativo)", "Contato para resposta (opcional)")) },
+        placeholder = { Text("@telegram, e-mail") },
+        singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+    )
+    Button(
+        { vm.sendFeedback(text, contact) }, enabled = text.isNotBlank() && !vm.busy,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    ) { Text(tr("Send", "Надіслати", "Отправить", "Senden", "Enviar", "Invia", "Enviar")) }
 }
 
 @Composable
@@ -364,6 +416,7 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
                         Avatar(if (mine) vm.look else p.look, emptyMap(), emptySet(), 48.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(p.name + if (mine) tr(" (you)", " (ти)", " (ты)", " (du)", " (tú)", " (tu)", " (você)") else "", Modifier.weight(1f))
+                        if (!mine && vm.isAway(p)) Icon(Icons.Default.CloudOff, null, tint = Bad, modifier = Modifier.padding(end = 6.dp).size(18.dp))
                         if (mine) Text(tr("change look", "змінити вигляд", "изменить вид", "Aussehen ändern", "cambiar aspecto", "cambia aspetto", "mudar visual"), color = Pal.Muted, fontSize = 12.sp)
                         if (p.id == room.host) Icon(Icons.Default.Star, null, tint = Orange)
                     }
@@ -462,7 +515,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             SectionTitle(tr("Players", "Гравці", "Игроки", "Spieler", "Jugadores", "Giocatori", "Jogadores"))
             CardGrid(room.players, minWidth = 100.dp, gap = 8.dp) { p, w ->
                 Box(Modifier.width(w)) {
-                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }) { askVote(p) }
+                    PlayerTile(p, g, vm.myId, canVoteOn(p), votedOn(p), onOpen = { dossier = p.id }, onVote = { askVote(p) }, away = vm.isAway(p))
                 }
             }
         }
@@ -500,7 +553,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             catastrophe = catastrophe, bunker = bunker,
             myHeader = { c -> ClassicMyHeader(c, titleOf(c)) },
             myCards = { c -> ClassicMyCards(c, g, onPlay = { playing = c }) { confirmReveal = c to it } }, // як раніше: кнопка «Відкрити» завжди питає
-            playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p)) { askVote(p) } },
+            playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p), onVote = { askVote(p) }, away = vm.isAway(p)) },
         )
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 1000.dp) {
@@ -1188,8 +1241,9 @@ fun ClassicMyCards(me: Player, g: Game, onPlay: () -> Unit, onReveal: (String) -
 
 /** Гравець великою панеллю: аватар, відкриті картки, статус і кнопка «Проти». */
 @Composable
-fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean, onVote: () -> Unit) {
+fun ClassicPlayerCard(p: Player, g: Game, myId: String, canVote: Boolean, voted: Boolean, onVote: () -> Unit, away: Boolean = false) {
     val status = when {
+        away -> tr("📵 offline", "📵 без зв'язку", "📵 без связи", "📵 offline", "📵 sin conexión", "📵 offline", "📵 sem conexão")
         g.phase == "vote" && p.id in g.votes -> tr("✓ voted", "✓ проголосував", "✓ проголосовал", "✓ abgestimmt", "✓ ha votado", "✓ ha votato", "✓ votou")
         !p.alive -> tr("exiled", "вигнанець", "изгнанник", "verbannt", "desterrado", "esiliato", "exilado")
         g.phase == "reveal" && Logic.mustReveal(p, g) -> tr("revealing…", "відкриває…", "открывает…", "deckt auf…", "revelando…", "sta scoprendo…", "revelando…")

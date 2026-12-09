@@ -31,6 +31,8 @@ class WebRepo(raw: String) {
     suspend fun patchRoom(code: String, patch: Map<String, Any?>) { call("PATCH", "rooms/$code", toJson(patch).toString()) }
     suspend fun putRoom(code: String, value: Map<String, Any?>) { call("PUT", "rooms/$code", toJson(value).toString()) }
     suspend fun deleteRoom(code: String) { call("DELETE", "rooms/$code") }
+    /** Відгук гравця: новий запис у feedback/. */
+    suspend fun postFeedback(value: Map<String, Any?>) { call("POST", "feedback", toJson(value).toString()) }
 
     companion object {
         fun normalize(s: String): String {

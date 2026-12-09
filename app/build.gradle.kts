@@ -7,16 +7,32 @@ plugins {
 // Адресу Firebase можна "вшити" в APK: ./gradlew assembleRelease -PbunkerServer=https://...
 val defaultServer = (project.findProperty("bunkerServer") as String?) ?: ""
 
+// Збірка для Google Play: ./gradlew bundleRelease -Pplay=true
+// У ній немає оновлення через APK — Play оновлює гру сам (правило Google Play).
+val playBuild = (project.findProperty("play") as String?) == "true"
+
+// Crashlytics і Analytics працюють, лише коли поруч лежить google-services.json
+// (у GitHub Actions його створює крок збірки із секрету GOOGLE_SERVICES_JSON).
+// Без файлу застосунок збирається й працює як раніше, просто без статистики.
+val firebaseConfigured = file("google-services.json").exists()
+if (firebaseConfigured) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
 android {
     namespace = "ua.bunker.game"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "ua.bunker.game"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 19
-        versionName = "1.19"
+        targetSdk = 36
+        versionCode = 20
+        versionName = "1.20"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
+        // Android-версія оновлюється лише через Google Play: самооновлення APK вимкнено в усіх збірках.
+        buildConfigField("boolean", "SELF_UPDATE", "false")
+        buildConfigField("boolean", "FIREBASE", "$firebaseConfigured")
     }
     signingConfigs {
         // Паролі не зберігаються в коді: беруться зі змінних середовища
@@ -56,4 +72,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-crashlytics")
+    // Вікно оцінки в Google Play (викликається лише у збірці для Play)
+    implementation("com.google.android.play:review:2.0.2")
 }
