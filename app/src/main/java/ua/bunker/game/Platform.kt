@@ -33,6 +33,9 @@ interface Platform {
     /** Коротка вібрація події. */
     fun vibrate(s: Sound) {}
 
+    /** Подія для аналітики («створив кімнату», «почав партію»…). На Mac і без Firebase — нічого. */
+    fun track(event: String, params: Map<String, Any> = emptyMap()) {}
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }

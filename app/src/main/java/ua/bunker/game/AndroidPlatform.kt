@@ -6,6 +6,9 @@ import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import android.net.Uri
+import android.os.Bundle
+import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.FirebaseAnalytics
 
 /** Тримає [GameViewModel] живим при поворотах екрана. */
 class AndroidGame(app: Application) : AndroidViewModel(app) {
@@ -24,6 +27,24 @@ class AndroidPlatform(private val app: Application) : Platform {
     override fun load(key: String): String? = prefs.getString(key, null)
     override fun save(key: String, value: String?) {
         prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+    }
+
+    /** Firebase Analytics — лише якщо збірку зроблено з google-services.json. */
+    private val analytics: FirebaseAnalytics? by lazy {
+        if (!BuildConfig.FIREBASE) return@lazy null
+        runCatching { if (FirebaseApp.getApps(app).isEmpty()) null else FirebaseAnalytics.getInstance(app) }.getOrNull()
+    }
+    override fun track(event: String, params: Map<String, Any>) {
+        val a = analytics ?: return
+        val b = Bundle()
+        params.forEach { (k, v) ->
+            when (v) {
+                is Int -> b.putLong(k, v.toLong())
+                is Long -> b.putLong(k, v)
+                else -> b.putString(k, v.toString())
+            }
+        }
+        runCatching { a.logEvent(event, b) }
     }
 
     override fun share(text: String): String? {
