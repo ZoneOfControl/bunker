@@ -36,6 +36,9 @@ interface Platform {
     /** Чи шукати оновлення самостійно (у версії з Google Play — ні, оновлює Play). */
     val selfUpdate: Boolean get() = true
 
+    /** Чи можна просити оцінку в Google Play (лише версія з Play). */
+    val playReview: Boolean get() = false
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
 }

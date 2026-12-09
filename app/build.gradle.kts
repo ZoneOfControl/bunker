@@ -61,4 +61,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    // Вікно оцінки в Google Play (викликається лише у збірці для Play)
+    implementation("com.google.android.play:review:2.0.2")
 }

@@ -65,6 +65,27 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         }
     }
 
+    // ---- запит оцінки в Google Play ----
+    /** true — пора показати системне вікно оцінки (його показує MainActivity). */
+    var askReview by mutableStateOf(false)
+        private set
+    private var lastStatus: String? = null
+
+    /** Кімната перейшла з гри у фінал: рахуємо догравану партію і, можливо, просимо оцінку. */
+    private fun onStatus(status: String) {
+        val prev = lastStatus
+        lastStatus = status
+        if (prev != "game" || status != "end") return
+        val finished = (pf.load(ReviewPrompt.KEY_FINISHED)?.toIntOrNull() ?: 0) + 1
+        pf.save(ReviewPrompt.KEY_FINISHED, finished.toString())
+        val now = System.currentTimeMillis()
+        if (pf.playReview && ReviewPrompt.shouldAsk(finished, pf.load(ReviewPrompt.KEY_ASKED)?.toLongOrNull(), now)) {
+            pf.save(ReviewPrompt.KEY_ASKED, now.toString())
+            askReview = true
+        }
+    }
+    fun reviewShown() { askReview = false }
+
     private var poll: Job? = null
     private var lastAdvanceKey: String? = null
 
@@ -184,7 +205,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         }
     }
 
-    private fun stopPolling() { poll?.cancel(); poll = null }
+    private fun stopPolling() { poll?.cancel(); poll = null; lastStatus = null }
 
     private fun startPolling() {
         stopPolling()
@@ -201,6 +222,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                         break
                     }
                     room = r
+                    onStatus(r.status)
                     if (r.host == myId) hostTick(r, force = false)
                 } catch (e: Exception) {
                     offline = true
