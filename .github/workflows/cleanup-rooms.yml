@@ -1,0 +1,26 @@
+# Щодня видаляє з Firebase покинуті кімнати, щоб база не росла
+# і не вилізти за безкоштовний ліміт. Правила — у .github/scripts/cleanup_rooms.py.
+name: Cleanup old rooms
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # щодня о 03:17 UTC (05:17 за Києвом узимку)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Лише показати, що видалилося б"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Видалити старі кімнати
+        env:
+          BUNKER_SERVER: ${{ secrets.BUNKER_SERVER }}
+        run: python3 .github/scripts/cleanup_rooms.py ${{ github.event.inputs.dry_run == 'true' && '--dry-run' || '' }}
