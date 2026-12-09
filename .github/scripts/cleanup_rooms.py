@@ -26,6 +26,28 @@ def request(method, url):
         return r.read().decode("utf-8")
 
 
+PAGE = 100  # правила бази дозволяють читати кімнати лише по 100 за запит
+
+
+def fetch_old_rooms(base, cutoff):
+    """Кімнати, створені раніше за cutoff, сторінками по PAGE (за полем created)."""
+    rooms, start = {}, None
+    for _ in range(1000):
+        params = {"orderBy": '"created"', "endAt": str(cutoff), "limitToFirst": str(PAGE)}
+        if start is not None:
+            params["startAt"] = str(start)
+        page = json.loads(request("GET", f"{base}/rooms.json?{urllib.parse.urlencode(params)}") or "null") or {}
+        new = {k: v for k, v in page.items() if k not in rooms}
+        rooms.update(page)
+        if len(page) < PAGE or not new:
+            break
+        start = max((v.get("created") for v in page.values()
+                     if isinstance(v, dict) and isinstance(v.get("created"), (int, float))), default=None)
+        if start is None:
+            break
+    return rooms
+
+
 def last_activity(room):
     times = []
     if isinstance(room.get("created"), (int, float)):
@@ -45,19 +67,9 @@ def main():
     dry = "--dry-run" in sys.argv
 
     now_ms = time.time() * 1000
-    # Лише кімнати, створені понад LOBBY_HOURS тому: суворіші правила бази
-    # дозволяють читати /rooms тільки таким запитом (і він не тягне свіжі кімнати).
     # Запас 10 хв: якщо годинник машини трохи поспішає, база не відхилить запит.
     cutoff = int(now_ms - LOBBY_HOURS * 3_600_000 - 600_000)
-    query = urllib.parse.urlencode({"orderBy": '"created"', "endAt": str(cutoff)})
-    try:
-        rooms = json.loads(request("GET", f"{base}/rooms.json?{query}") or "null") or {}
-    except urllib.error.HTTPError as e:
-        if e.code != 400:
-            raise
-        # Старі правила без ".indexOn": ["created"] — читаємо всі кімнати
-        print("У правилах немає індексу за created, читаю всі кімнати")
-        rooms = json.loads(request("GET", f"{base}/rooms.json") or "null") or {}
+    rooms = fetch_old_rooms(base, cutoff)
     deleted = kept = 0
     for code, room in rooms.items():
         if not isinstance(room, dict):
