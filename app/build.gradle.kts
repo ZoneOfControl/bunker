@@ -30,7 +30,8 @@ android {
         versionCode = 20
         versionName = "1.20"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
-        buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
+        // Android-версія оновлюється лише через Google Play: самооновлення APK вимкнено в усіх збірках.
+        buildConfigField("boolean", "SELF_UPDATE", "false")
         buildConfigField("boolean", "FIREBASE", "$firebaseConfigured")
     }
     signingConfigs {
