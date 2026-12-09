@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import com.google.android.play.core.review.ReviewManagerFactory
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -24,6 +27,18 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(awake) {
                 view.keepScreenOn = awake
                 onDispose { view.keepScreenOn = false }
+            }
+            // Запит оцінки в Google Play після дограної партії (лише у версії з Play)
+            LaunchedEffect(vm.askReview) {
+                if (!vm.askReview) return@LaunchedEffect
+                delay(2500) // спершу гравець бачить результат партії
+                vm.reviewShown()
+                runCatching {
+                    val manager = ReviewManagerFactory.create(this@MainActivity)
+                    manager.requestReviewFlow().addOnCompleteListener { task ->
+                        if (task.isSuccessful) manager.launchReviewFlow(this@MainActivity, task.result)
+                    }
+                }
             }
         }
     }

@@ -23,6 +23,7 @@ class AndroidPlatform(private val app: Application) : Platform {
     override val defaultServer: String = BuildConfig.DEFAULT_SERVER
     override val updateKey = "apk"
     override val selfUpdate: Boolean = BuildConfig.SELF_UPDATE
+    override val playReview: Boolean = !BuildConfig.SELF_UPDATE
     override val updateLabel = tr("Download", "Завантажити", "Скачать", "Herunterladen", "Descargar", "Scarica", "Baixar")
 
     override fun load(key: String): String? = prefs.getString(key, null)
