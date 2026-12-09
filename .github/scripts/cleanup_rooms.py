@@ -12,6 +12,8 @@ import json
 import os
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 
 LOBBY_HOURS = 24
@@ -42,8 +44,19 @@ def main():
         base = "https://" + base
     dry = "--dry-run" in sys.argv
 
-    rooms = json.loads(request("GET", f"{base}/rooms.json") or "null") or {}
     now_ms = time.time() * 1000
+    # Лише кімнати, створені понад LOBBY_HOURS тому: суворіші правила бази
+    # дозволяють читати /rooms тільки таким запитом (і він не тягне свіжі кімнати).
+    cutoff = int(now_ms - LOBBY_HOURS * 3_600_000)
+    query = urllib.parse.urlencode({"orderBy": '"created"', "endAt": str(cutoff)})
+    try:
+        rooms = json.loads(request("GET", f"{base}/rooms.json?{query}") or "null") or {}
+    except urllib.error.HTTPError as e:
+        if e.code != 400:
+            raise
+        # Старі правила без ".indexOn": ["created"] — читаємо всі кімнати
+        print("У правилах немає індексу за created, читаю всі кімнати")
+        rooms = json.loads(request("GET", f"{base}/rooms.json") or "null") or {}
     deleted = kept = 0
     for code, room in rooms.items():
         if not isinstance(room, dict):
