@@ -67,6 +67,20 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
 
     private var poll: Job? = null
     private var lastAdvanceKey: String? = null
+    /** Попередній статус кімнати — щоб помітити початок і кінець партії для аналітики. */
+    private var lastStatus: String? = null
+
+    /** Аналітика переходів: lobby → game («почав партію»), game → end («дограв»). */
+    private fun trackStatus(r: Room) {
+        val prev = lastStatus
+        lastStatus = r.status
+        if (prev == null || prev == r.status) return
+        val players = r.humans.size
+        when (r.status) {
+            "game" -> pf.track("game_start", mapOf("players" to players, "host" to (r.host == myId).toString()))
+            "end" -> pf.track("game_finish", mapOf("players" to players))
+        }
+    }
 
     init {
         checkUpdate()
@@ -122,6 +136,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                 "created" to System.currentTimeMillis(),
                 "players" to mapOf(myId to me()),
             ))
+            pf.track("room_create", mapOf("phobias" to phobias.toString(), "specials" to specials.toString()))
             enter(c)
         }
     }
@@ -140,11 +155,13 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                 existing.players.size >= 16 -> throw Exception(tr("The room is full (max 16)", "Кімната заповнена (макс. 16)", "Комната заполнена (макс. 16)", "Der Raum ist voll (max. 16)", "La sala está llena (máx. 16)", "La stanza è piena (max 16)", "A sala está cheia (máx. 16)"))
                 else -> r.patchRoom(c, mapOf("players/$myId" to me()))
             }
+            pf.track("room_join", mapOf("rejoin" to (already != null).toString()))
             enter(c)
         }
     }
 
     private suspend fun enter(c: String) {
+        lastStatus = null
         code = c
         pf.save("room", c)
         room = repo().getRoom(c)
@@ -155,6 +172,9 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         val c = code
         val rm = room
         stopPolling()
+        // «Вийшов»: на якому етапі гравець покинув кімнату (lobby | game | end)
+        if (rm != null) pf.track("room_leave", mapOf("stage" to rm.status, "players" to rm.humans.size))
+        lastStatus = null
         code = null; room = null
         pf.save("room", null)
         if (c != null && rm != null && rm.status == "lobby") {
@@ -201,6 +221,7 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
                         break
                     }
                     room = r
+                    trackStatus(r)
                     if (r.host == myId) hostTick(r, force = false)
                 } catch (e: Exception) {
                     offline = true
