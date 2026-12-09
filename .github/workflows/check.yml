@@ -30,6 +30,9 @@ jobs:
         with:
           gradle-version: "8.14.3"
 
+      - name: Тести логіки гри
+        run: gradle :shared:jvmTest --no-daemon
+
       - name: Зібрати без Firebase
         run: gradle :app:assembleDebug --no-daemon
 

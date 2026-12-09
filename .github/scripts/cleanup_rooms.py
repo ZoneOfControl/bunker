@@ -47,7 +47,8 @@ def main():
     now_ms = time.time() * 1000
     # Лише кімнати, створені понад LOBBY_HOURS тому: суворіші правила бази
     # дозволяють читати /rooms тільки таким запитом (і він не тягне свіжі кімнати).
-    cutoff = int(now_ms - LOBBY_HOURS * 3_600_000)
+    # Запас 10 хв: якщо годинник машини трохи поспішає, база не відхилить запит.
+    cutoff = int(now_ms - LOBBY_HOURS * 3_600_000 - 600_000)
     query = urllib.parse.urlencode({"orderBy": '"created"', "endAt": str(cutoff)})
     try:
         rooms = json.loads(request("GET", f"{base}/rooms.json?{query}") or "null") or {}

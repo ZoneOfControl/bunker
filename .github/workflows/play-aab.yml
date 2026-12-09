@@ -4,7 +4,7 @@ name: Google Play AAB
 
 on:
   push:
-    branches: [google-play, claude/project-thread-8do7ds]
+    branches: [google-play]
     paths:
       - "app/**"
       - "shared/**"
