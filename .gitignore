@@ -6,3 +6,4 @@ local.properties
 *.keystore
 # Firebase: файл підставляє GitHub Actions із секрету GOOGLE_SERVICES_JSON
 app/google-services.json
+__pycache__/
