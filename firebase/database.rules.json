@@ -1,0 +1,46 @@
+{
+  "rules": {
+    "rooms": {
+      // Усі кімнати разом прочитати не можна. Виняток — запит покинутих кімнат
+      // (створених понад добу тому) для щоденного автоочищення.
+      ".read": "query.orderByChild == 'created' && query.endAt != null && query.endAt <= now - 86400000",
+      ".indexOn": ["created"],
+
+      "$code": {
+        // Кімнату читає й змінює лише той, хто знає її код
+        ".read": "$code.matches(/^[0-9]{5}$/)",
+        // Змінювати можна наявну кімнату, видаляти — цілком,
+        // а нову створити лише повністю (ведучий, статус, гравці)
+        ".write": "$code.matches(/^[0-9]{5}$/) && (data.exists() || !newData.exists() || newData.hasChildren(['host', 'status', 'players']))",
+        ".validate": "!newData.exists() || newData.hasChildren(['host', 'status'])",
+
+        "host": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "status": { ".validate": "newData.isString() && newData.val().matches(/^(lobby|game|end)$/)" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "created": { ".validate": "newData.isNumber()" },
+        "players": {
+          "$pid": {
+            ".validate": "$pid.length <= 40",
+            "name": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "look": { ".validate": "newData.isString() && newData.val().length <= 200" }
+          }
+        },
+        "seen": {
+          "$pid": { ".validate": "$pid.length <= 40 && newData.isNumber() && newData.val() <= now" }
+        }
+      }
+    },
+
+    "feedback": {
+      // Відгуки лише додаються; читати — тільки в консолі Firebase
+      ".read": false,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['text']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000",
+        "contact": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now" }
+      }
+    }
+  }
+}
