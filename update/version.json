@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "1.20",
+  "versionCode": 21,
+  "versionName": "1.21",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Відгуки прямо з налаштувань, стабільніша гра при обривах зв'язку. Далі оновлення лише з Google Play.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
