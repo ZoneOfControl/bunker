@@ -27,8 +27,8 @@ android {
         applicationId = "ua.bunker.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.20"
+        versionCode = 21
+        versionName = "1.21"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
         // Android-версія оновлюється лише через Google Play: самооновлення APK вимкнено в усіх збірках.
         buildConfigField("boolean", "SELF_UPDATE", "false")
@@ -75,6 +75,8 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-crashlytics")
+    // Firebase/Play тягнуть старий androidx.fragment 1.1.0 — Play Console скаржиться на застарілий SDK
+    implementation("androidx.fragment:fragment:1.9.1")
     // Вікно оцінки в Google Play (викликається лише у збірці для Play)
     implementation("com.google.android.play:review:2.0.2")
 }
