@@ -26,6 +26,9 @@ class AndroidPlatform(private val app: Application) : Platform {
     override val playReview: Boolean = !BuildConfig.SELF_UPDATE
     override val updateLabel = tr("Download", "Завантажити", "Скачать", "Herunterladen", "Descargar", "Scarica", "Baixar")
 
+    /** Google Play Billing — лише у збірці для Play (-Pplay=true). */
+    override val store: Store? by lazy { if (BuildConfig.BILLING) PlayStore(app) { e, p -> track(e, p) } else null }
+
     override fun load(key: String): String? = prefs.getString(key, null)
     override fun save(key: String, value: String?) {
         prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()

@@ -196,6 +196,11 @@ fun SettingsScreen(vm: GameViewModel) {
                 Opt(tr("Confirm revealing a card", "Підтверджувати відкриття картки", "Подтверждать открытие карты", "Aufdecken einer Karte bestätigen", "Confirmar al revelar una carta", "Conferma prima di scoprire una carta", "Confirmar ao revelar uma carta"), tr("After a swipe up it will first ask «Reveal?»", "Після свайпу вгору спершу спитає «Відкрити?»", "После свайпа вверх сначала спросит «Открыть?»", "Nach dem Wischen nach oben wird zuerst „Aufdecken?“ gefragt", "Tras deslizar hacia arriba, primero preguntará «¿Revelar?»", "Dopo lo scorrimento in alto chiederà prima «Scoprire?»", "Depois de deslizar para cima, vai perguntar «Revelar?»"), vm.askReveal) { vm.toggleAskReveal() }
                 Opt(tr("Confirm your vote", "Підтверджувати голос", "Подтверждать голос", "Stimme bestätigen", "Confirmar el voto", "Conferma il voto", "Confirmar o voto"), tr("Before voting against a player it will ask «Vote?»", "Перед голосом проти гравця спитає «Голосувати?»", "Перед голосом против игрока спросит «Голосовать?»", "Vor einer Stimme gegen einen Spieler wird „Abstimmen?“ gefragt", "Antes de votar contra un jugador preguntará «¿Votar?»", "Prima di votare contro un giocatore chiederà «Votare?»", "Antes de votar contra um jogador vai perguntar «Votar?»"), vm.askVote) { vm.toggleAskVote() }
             }
+            vm.pf.store?.let { store ->
+                Section(tr("Expansions", "Розширення", "Расширения", "Erweiterungen", "Expansiones", "Espansioni", "Expansões")) {
+                    StoreSection(store)
+                }
+            }
             Section(tr("Feedback", "Відгук", "Отзыв", "Feedback", "Opinión", "Feedback", "Feedback")) {
                 FeedbackForm(vm)
             }
@@ -219,6 +224,28 @@ fun SettingsScreen(vm: GameViewModel) {
             )
         }
     }
+}
+
+/** Платні розширення в налаштуваннях: опис, ціна з Google Play, «Купити» або «Придбано», «Відновити покупки». */
+@Composable
+fun StoreSection(store: Store) {
+    Text(
+        tr("The base game is free. Expansions add new cards made by the developer. One purchase is enough for the whole room: everyone who joins your room plays with your expansions.", "Основна гра безкоштовна. Розширення додають нові картки від розробника. Достатньо однієї покупки на кімнату: усі, хто заходить у твою кімнату, грають з твоїми розширеннями.", "Основная игра бесплатна. Расширения добавляют новые карты от разработчика. Достаточно одной покупки на комнату: все, кто заходит в твою комнату, играют с твоими расширениями.", "Das Grundspiel ist kostenlos. Erweiterungen bringen neue Karten vom Entwickler. Ein Kauf reicht für den ganzen Raum: Alle in deinem Raum spielen mit deinen Erweiterungen.", "El juego base es gratis. Las expansiones añaden cartas nuevas del desarrollador. Basta una compra por sala: todos los que entren en tu sala juegan con tus expansiones.", "Il gioco base è gratuito. Le espansioni aggiungono nuove carte dello sviluppatore. Basta un acquisto per stanza: tutti quelli che entrano nella tua stanza giocano con le tue espansioni.", "O jogo base é grátis. As expansões trazem cartas novas do desenvolvedor. Uma compra basta para a sala toda: todos que entram na sua sala jogam com suas expansões."),
+        color = Pal.Muted, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp),
+    )
+    Packs.all.forEach { p ->
+        val have = p.productId in store.owned
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text("★ " + p.title.text(I18n.lang), fontWeight = FontWeight.Bold)
+                Text(p.description.text(I18n.lang), color = Pal.Muted, fontSize = 12.sp, lineHeight = 15.sp)
+            }
+            if (have) Text("✓ " + tr("Owned", "Придбано", "Куплено", "Gekauft", "Comprada", "Acquistata", "Comprada"), color = Good, fontWeight = FontWeight.Bold)
+            else GButton({ store.buy(p.productId) }) { Text(store.price(p.productId) ?: tr("Buy", "Купити", "Купить", "Kaufen", "Comprar", "Compra", "Comprar")) }
+        }
+    }
+    store.message?.let { Text(it, color = Orange, fontSize = 12.sp, lineHeight = 15.sp, modifier = Modifier.padding(vertical = 4.dp)) }
+    TextButton({ store.restore() }) { Text(tr("Restore purchases", "Відновити покупки", "Восстановить покупки", "Käufe wiederherstellen", "Restaurar compras", "Ripristina acquisti", "Restaurar compras")) }
 }
 
 /** Поле відгуку в налаштуваннях: текст, необов'язковий контакт і кнопка «Надіслати». */
@@ -328,7 +355,7 @@ fun HomeScreen(vm: GameViewModel) {
         MyLookRow(vm)
         Spacer(Modifier.height(16.dp))
         var newRoom by remember { mutableStateOf(false) }
-        if (newRoom) CreateRoomDialog(onDismiss = { newRoom = false }) { ph, sp -> newRoom = false; vm.create(ph, sp) }
+        if (newRoom) CreateRoomDialog(vm.ownedPacks, onDismiss = { newRoom = false }) { ph, sp, packs -> newRoom = false; vm.create(ph, sp, packs) }
         GButton({ newRoom = true }, Modifier.fillMaxWidth().height(52.dp), enabled = !vm.busy) {
             Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text(tr("Create a room", "Створити кімнату", "Создать комнату", "Raum erstellen", "Crear sala", "Crea una stanza", "Criar sala"), fontSize = 16.sp)
         }
@@ -402,7 +429,8 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
         }) { Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text(tr("Invite friends", "Запросити друзів", "Пригласить друзей", "Freunde einladen", "Invitar a amigos", "Invita gli amici", "Convidar amigos")) }
         Spacer(Modifier.height(16.dp))
         Text(
-            tr("Phobias: ", "Фобії: ", "Фобии: ", "Phobien: ", "Fobias: ", "Fobie: ", "Fobias: ") + (if (room.phobias) tr("yes", "так", "да", "ja", "sí", "sì", "sim") else tr("no", "ні", "нет", "nein", "no", "no", "não")) + tr(" · Special conditions: ", " · Особливі умови: ", " · Особые условия: ", " · Sonderbedingungen: ", " · Condiciones especiales: ", " · Condizioni speciali: ", " · Condições especiais: ") + (if (room.specials) tr("yes", "так", "да", "ja", "sí", "sì", "sim") else tr("no", "ні", "нет", "nein", "no", "no", "não")),
+            tr("Phobias: ", "Фобії: ", "Фобии: ", "Phobien: ", "Fobias: ", "Fobie: ", "Fobias: ") + (if (room.phobias) tr("yes", "так", "да", "ja", "sí", "sì", "sim") else tr("no", "ні", "нет", "nein", "no", "no", "não")) + tr(" · Special conditions: ", " · Особливі умови: ", " · Особые условия: ", " · Sonderbedingungen: ", " · Condiciones especiales: ", " · Condizioni speciali: ", " · Condições especiais: ") + (if (room.specials) tr("yes", "так", "да", "ja", "sí", "sì", "sim") else tr("no", "ні", "нет", "nein", "no", "no", "não")) +
+                room.packs.mapNotNull { Packs.byId(it)?.title?.text(I18n.lang) }.joinToString("") { " · ★ $it" },
             color = Pal.Muted, fontSize = 12.sp,
         )
         SectionTitle(tr("Players: ${room.players.size}", "Гравці: ${room.players.size}", "Игроки: ${room.players.size}", "Spieler: ${room.players.size}", "Jugadores: ${room.players.size}", "Giocatori: ${room.players.size}", "Jogadores: ${room.players.size}"), Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -1012,9 +1040,15 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
 }
 
 @Composable
-fun CreateRoomDialog(onDismiss: () -> Unit, onCreate: (phobias: Boolean, specials: Boolean) -> Unit) {
+fun CreateRoomDialog(
+    owned: List<CardPack>,
+    onDismiss: () -> Unit,
+    onCreate: (phobias: Boolean, specials: Boolean, packs: List<String>) -> Unit,
+) {
     var phobias by remember { mutableStateOf(true) }
     var specials by remember { mutableStateOf(true) }
+    // куплені розширення за замовчуванням увімкнені
+    var packs by remember { mutableStateOf(owned.map { it.id }.toSet()) }
     @Composable
     fun Opt(title: String, hint: String, on: Boolean, set: (Boolean) -> Unit) {
         Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1029,9 +1063,14 @@ fun CreateRoomDialog(onDismiss: () -> Unit, onCreate: (phobias: Boolean, special
             Column {
                 Opt(tr("Phobias", "Фобії", "Фобии", "Phobien", "Fobias", "Fobie", "Fobias"), tr("A seventh character card. It's not in the rulebook", "Сьома картка персонажа. В інструкції її немає", "Седьмая карта персонажа. В инструкции её нет", "Eine siebte Figurenkarte. In der Anleitung gibt es sie nicht", "Una séptima carta de personaje. No está en el reglamento", "Una settima carta personaggio. Nel regolamento non c'è", "Uma sétima carta de personagem. Não está no manual"), phobias) { phobias = it }
                 Opt(tr("Special conditions", "Особливі умови", "Особые условия", "Sonderbedingungen", "Condiciones especiales", "Condizioni speciali", "Condições especiais"), tr("Everyone gets a secret card with a special effect", "Кожен отримує таємну картку з особливим ефектом", "Каждый получает тайную карту с особым эффектом", "Jeder bekommt eine geheime Karte mit besonderem Effekt", "Cada uno recibe una carta secreta con un efecto especial", "Ognuno riceve una carta segreta con un effetto speciale", "Cada um recebe uma carta secreta com um efeito especial"), specials) { specials = it }
+                owned.forEach { p ->
+                    Opt("★ " + p.title.text(I18n.lang), tr("Your expansion: everyone in the room plays with it", "Твоє розширення: з ним грає вся кімната", "Твоё расширение: с ним играет вся комната", "Deine Erweiterung: der ganze Raum spielt damit", "Tu expansión: toda la sala juega con ella", "La tua espansione: tutta la stanza ci gioca", "Sua expansão: a sala toda joga com ela"), p.id in packs) {
+                        packs = if (it) packs + p.id else packs - p.id
+                    }
+                }
             }
         },
-        confirmButton = { GButton({ onCreate(phobias, specials) }) { Text(tr("Create", "Створити", "Создать", "Erstellen", "Crear", "Crea", "Criar")) } },
+        confirmButton = { GButton({ onCreate(phobias, specials, owned.map { it.id }.filter { it in packs }) }) { Text(tr("Create", "Створити", "Создать", "Erstellen", "Crear", "Crea", "Criar")) } },
         dismissButton = { TextButton(onDismiss) { Text(tr("Cancel", "Скасувати", "Отмена", "Abbrechen", "Cancelar", "Annulla", "Cancelar")) } },
     )
 }

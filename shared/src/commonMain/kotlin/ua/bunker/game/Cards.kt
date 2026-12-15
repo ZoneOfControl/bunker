@@ -256,7 +256,11 @@ object Cards {
      * Роздає кожному гравцю набір карток. У межах гри картки не повторюються,
      * а між іграми в кімнаті роздаються спершу ті, яких ще не було ([used]).
      */
-    fun deal(playerIds: List<String>, rnd: Random, used: Map<String, String> = emptyMap(), withPhobias: Boolean = true): Dealt {
+    fun deal(
+        playerIds: List<String>, rnd: Random, used: Map<String, String> = emptyMap(), withPhobias: Boolean = true,
+        /** Картки платних розширень кімнати: категорія → коди (див. [Packs.extra]). */
+        extra: Map<String, List<String>> = emptyMap(),
+    ): Dealt {
         val n = playerIds.size
         val newUsed = mutableMapOf<String, String>()
         fun take(key: String, size: Int, allowed: (Int) -> Boolean = { true }): List<Int> {
@@ -264,7 +268,11 @@ object Cards {
             newUsed[key] = u
             return idx
         }
-        fun codes(key: String, size: Int) = take(key, size).map { Code.card(key, it) }
+        // Картки розширень ідуть у колоду після базових: номери size, size+1, …
+        fun codes(key: String, size: Int): List<String> {
+            val ex = extra[key].orEmpty()
+            return take(key, size + ex.size).map { if (it < size) Code.card(key, it) else ex[it - size] }
+        }
         val prof = codes("prof", professions.size)
         val hob = codes("hobby", hobbies.size)
         val bag = codes("bag", baggage.size)

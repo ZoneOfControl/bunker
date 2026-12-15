@@ -137,7 +137,7 @@ object Specials {
             "prof" -> Cards.professions.size; "fact" -> Cards.facts.size; "bag" -> Cards.baggage.size; "hobby" -> Cards.hobbies.size
             else -> 0
         }
-        val all = (0 until size).map { Code.card(cat, it) }
+        val all = (0 until size).map { Code.card(cat, it) } + Packs.codes(room.packs, cat)
         return all.filter { it !in used }.ifEmpty { all }
     }
 

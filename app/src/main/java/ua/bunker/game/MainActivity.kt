@@ -11,9 +11,20 @@ import androidx.compose.runtime.LaunchedEffect
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.lang.ref.WeakReference
 
 class MainActivity : ComponentActivity() {
+    /** Магазин розширень (лише у збірці для Google Play). */
+    private val store: PlayStore? get() = ViewModelProvider(this)[AndroidGame::class.java].vm.pf.store as? PlayStore
+
+    override fun onResume() {
+        super.onResume()
+        // Вікно оплати відкривається над цим екраном; покупки перечитуються щоразу, коли гравець повертається
+        store?.let { it.activity = WeakReference(this); it.start() }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

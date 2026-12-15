@@ -66,6 +66,8 @@ jobs:
           BUNKER_KEY_PASSWORD: ${{ secrets.BUNKER_KEY_PASSWORD }}
           BUNKER_KEY_ALIAS: bunker
           BUNKER_SERVER: ${{ secrets.BUNKER_SERVER }}
+          # необов'язково: відкритий ключ ліцензії з Play Console — тоді гра перевіряє підпис покупок
+          PLAY_LICENSE_KEY: ${{ secrets.PLAY_LICENSE_KEY }}
         run: |
           gradle :app:assembleRelease -PbunkerServer="$BUNKER_SERVER" --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/app-release.apk"
