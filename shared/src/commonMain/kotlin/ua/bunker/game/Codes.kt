@@ -31,6 +31,7 @@ object Code {
     fun showIn(v: String?, lang: Lang): String {
         if (v == null) return ""
         if (!isCode(v)) return v
+        Packs.text(v, lang)?.let { return it }
         val p = parts(v)
         val d = DeckText.of(lang)
         val i = p.getOrNull(1)?.toIntOrNull()

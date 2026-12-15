@@ -108,6 +108,8 @@ data class Room(
     val game: Game?,
     /** Коли пристрій кожного гравця востаннє відзначився (час сервера), див. [Presence]. */
     val seen: Map<String, Long> = emptyMap(),
+    /** Платні розширення, з якими грає кімната (id з [Packs]). Обирає той, хто створив кімнату. */
+    val packs: List<String> = emptyList(),
 ) {
     fun player(id: String?) = players.firstOrNull { it.id == id }
     /** Назва кімнати поточною мовою. */
@@ -199,7 +201,8 @@ fun parseRoom(code: String, o: JsonObject): Room {
     return Room(code, o.optString("name", ""), o.optString("host"),
         opts?.optBoolean("phobia", true) ?: true, opts?.optBoolean("special", true) ?: true,
         o.optJSONObject("used").strMap(), o.optString("status", "lobby"), players, game,
-        o.optJSONObject("seen").let { s -> s.keysList().associateWith { k -> s!!.optLong(k) } })
+        o.optJSONObject("seen").let { s -> s.keysList().associateWith { k -> s!!.optLong(k) } },
+        Packs.parse(opts?.optString("packs", "")))
 }
 
 
@@ -267,7 +270,7 @@ object Logic {
         val (bIdx, bUsed) = Cards.drawFresh(Cards.bunkerFeatures.size, used["bunker"], BUNKER_CARDS, rnd)
         newUsed["bunker"] = bUsed
         val bunkerCards = bIdx.map { Code.card("bf", it) }
-        val dealt = Cards.deal(chars, rnd, used, room.phobias)
+        val dealt = Cards.deal(chars, rnd, used, room.phobias, Packs.extra(room.packs))
         // фобії та особливі умови, вимкнені в кімнаті, не «згоряють» у колоді
         newUsed += dealt.used.filterKeys { (it != "phobia" || room.phobias) && (it != SPECIAL || room.specials) }
         newUsed.forEach { (k, v) -> p["used/$k"] = v }

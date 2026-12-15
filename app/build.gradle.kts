@@ -11,6 +11,11 @@ val defaultServer = (project.findProperty("bunkerServer") as String?) ?: ""
 // У ній немає оновлення через APK — Play оновлює гру сам (правило Google Play).
 val playBuild = (project.findProperty("play") as String?) == "true"
 
+// Відкритий ключ ліцензії з Play Console (Монетизація → Налаштування монетизації → «Ліцензування»).
+// Не секрет, але й не обов'язковий: якщо його передано (змінна PLAY_LICENSE_KEY або -PplayLicenseKey=…),
+// гра перевіряє підпис кожної покупки. Без нього покупки приймаються як їх віддає Google Play.
+val playLicenseKey = System.getenv("PLAY_LICENSE_KEY") ?: (project.findProperty("playLicenseKey") as String?) ?: ""
+
 // Crashlytics і Analytics працюють, лише коли поруч лежить google-services.json
 // (у GitHub Actions його створює крок збірки із секрету GOOGLE_SERVICES_JSON).
 // Без файлу застосунок збирається й працює як раніше, просто без статистики.
@@ -33,6 +38,9 @@ android {
         // Android-версія оновлюється лише через Google Play: самооновлення APK вимкнено в усіх збірках.
         buildConfigField("boolean", "SELF_UPDATE", "false")
         buildConfigField("boolean", "FIREBASE", "$firebaseConfigured")
+        // Покупки розширень (Google Play Billing) — лише у збірці для Play
+        buildConfigField("boolean", "BILLING", "$playBuild")
+        buildConfigField("String", "PLAY_LICENSE_KEY", "\"${playLicenseKey.filterNot { it.isWhitespace() }}\"")
     }
     signingConfigs {
         // Паролі не зберігаються в коді: беруться зі змінних середовища
@@ -79,4 +87,6 @@ dependencies {
     implementation("androidx.fragment:fragment:1.9.1")
     // Вікно оцінки в Google Play (викликається лише у збірці для Play)
     implementation("com.google.android.play:review:2.0.2")
+    // Покупка платних розширень (одноразові товари). Google вимагає Billing Library 8+ з 31.08.2026.
+    implementation("com.android.billingclient:billing:8.3.0")
 }

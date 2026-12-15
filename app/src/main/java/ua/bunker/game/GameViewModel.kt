@@ -158,7 +158,11 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
     private fun me(joined: Long = System.currentTimeMillis()) =
         mapOf("name" to name.trim(), "joined" to joined, "alive" to true, "look" to look.encode())
 
-    fun create(phobias: Boolean = true, specials: Boolean = true) {
+    /** Розширення, які купив цей гравець (порожньо на Mac, у вебі й без покупок). */
+    val ownedPacks: List<CardPack>
+        get() = pf.store?.let { s -> Packs.all.filter { it.productId in s.owned } }.orEmpty()
+
+    fun create(phobias: Boolean = true, specials: Boolean = true, packs: List<String> = emptyList()) {
         if (!checkInput()) return
         launchBusy {
             val r = repo()
@@ -167,12 +171,14 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
             r.putRoom(c, mapOf(
                 "host" to myId,
                 "name" to RoomNames.random(),
-                "opts" to mapOf("phobia" to phobias, "special" to specials),
+                "opts" to mapOf<String, Any>("phobia" to phobias, "special" to specials) +
+                    // лише куплені розширення: кімната з ними грає вся
+                    packs.filter { id -> ownedPacks.any { it.id == id } }.let { if (it.isEmpty()) emptyMap() else mapOf("packs" to it.joinToString(",")) },
                 "status" to "lobby",
                 "created" to System.currentTimeMillis(),
                 "players" to mapOf(myId to me()),
             ))
-            pf.track("room_create", mapOf("phobias" to phobias.toString(), "specials" to specials.toString()))
+            pf.track("room_create", mapOf("phobias" to phobias.toString(), "specials" to specials.toString(), "packs" to packs.size))
             enter(c)
         }
     }

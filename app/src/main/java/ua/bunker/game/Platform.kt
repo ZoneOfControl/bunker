@@ -41,8 +41,27 @@ interface Platform {
     /** Чи можна просити оцінку в Google Play (лише версія з Play). */
     val playReview: Boolean get() = false
 
+    /** Магазин платних розширень — лише Android-версія з Google Play; на Mac і в APK — null. */
+    val store: Store? get() = null
+
     /** Встановити оновлення. Повертає текст помилки або null. */
     suspend fun install(info: UpdateInfo, progress: (Float) -> Unit): String?
+}
+
+/**
+ * Покупки розширень ([Packs]). Значення — стан Compose: екран оновлюється сам.
+ * Реалізація для Google Play — PlayStore.kt (лише Android).
+ */
+interface Store {
+    /** Куплені товари (productId з [CardPack.productId]). */
+    val owned: Set<String>
+    /** Повідомлення для гравця («Оплата ще обробляється», помилка Google Play…) або null. */
+    val message: String?
+    /** Ціна товару, як її показує Google Play («49,99 грн»), або null, поки не завантажилась. */
+    fun price(productId: String): String?
+    fun buy(productId: String)
+    /** Перечитати покупки з Google Play (кнопка «Відновити покупки»). */
+    fun restore()
 }
 
 data class UpdateInfo(val versionCode: Int, val versionName: String, val url: String, val notes: String)
