@@ -1,7 +1,7 @@
 package ua.bunker.game
 
 /**
- * Фірмовий стиль «Укриття №17»: чорно-жовті картки як у коробці «Битви за Бункер»
+ * Фірмовий стиль «Укриття №17»: чорно-жовті картки
  * і червоний трафарет «УКРИТТЯ →» як на стінах укриттів. Спільний для Android, Mac і вебу.
  * Кольори у форматі 0xAARRGGBB.
  */
@@ -39,7 +39,7 @@ object Style {
     fun header(cat: String): String = when (cat) {
         "fact" -> tr("Facts", "Факти", "Факты", "Fakten", "Hechos", "Fatti", "Fatos")
         "catastrophe" -> tr("Catastrophe", "Катастрофа", "Катастрофа", "Katastrophe", "Catástrofe", "Catastrofe", "Catástrofe")
-        "bunker" -> tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo")
+        "bunker" -> tr("Shelter", "Укриття", "Убежище", "Schutzraum", "Refugio", "Rifugio", "Abrigo")
         else -> categoryName(cat)
     }
 

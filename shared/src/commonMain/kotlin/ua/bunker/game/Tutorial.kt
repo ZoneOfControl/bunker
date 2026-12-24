@@ -27,7 +27,7 @@ object Tutorial {
             "A catastrophe has happened, and the shelter only has room for half of the characters. Convince the others that it needs you.",
             "Сталася катастрофа, а в укритті є місце лише для половини персонажів. Переконай інших, що там потрібен саме ти.",
             "Случилась катастрофа, а в убежище есть место только для половины персонажей. Убеди остальных, что там нужен именно ты.",
-            "Eine Katastrophe ist passiert, und im Bunker ist nur für die Hälfte der Figuren Platz. Überzeuge die anderen, dass er dich braucht.",
+            "Eine Katastrophe ist passiert, und im Schutzraum ist nur für die Hälfte der Figuren Platz. Überzeuge die anderen, dass er dich braucht.",
             "Ha ocurrido una catástrofe y en el refugio solo cabe la mitad de los personajes. Convence a los demás de que te necesita.",
             "È avvenuta una catastrofe e nel rifugio c'è posto solo per metà dei personaggi. Convinci gli altri che c'è bisogno di te.",
             "Aconteceu uma catástrofe, e no abrigo só cabe metade dos personagens. Convença os outros de que ele precisa de você.")
@@ -51,7 +51,7 @@ object Tutorial {
             "Explain why the shelter needs you and who it can do without. Then everyone votes, and whoever gets the most votes is exiled.",
             "Поясни, чому ти потрібен в укритті, а без кого там обійдуться. Потім усі голосують, і хто набрав найбільше голосів, стає вигнанцем.",
             "Объясни, почему ты нужен в убежище, а без кого там обойдутся. Потом все голосуют, и кто набрал больше всего голосов, становится изгнанником.",
-            "Erkläre, warum der Bunker dich braucht und auf wen er verzichten kann. Dann stimmen alle ab, und wer die meisten Stimmen bekommt, wird verbannt.",
+            "Erkläre, warum der Schutzraum dich braucht und auf wen er verzichten kann. Dann stimmen alle ab, und wer die meisten Stimmen bekommt, wird verbannt.",
             "Explica por qué el refugio te necesita y de quién puede prescindir. Después votan todos, y quien reciba más votos queda desterrado.",
             "Spiega perché il rifugio ha bisogno di te e di chi può fare a meno. Poi votano tutti e chi riceve più voti viene esiliato.",
             "Explique por que o abrigo precisa de você e quem ele pode dispensar. Depois todos votam, e quem receber mais votos é exilado.")
@@ -59,7 +59,7 @@ object Tutorial {
             "Whoever remains after 5 rounds gets into the shelter. The red special condition card can turn the game around: play it at any time, even after exile. Exiles keep voting too.",
             "Хто лишився після 5 раундів, потрапляє в укриття. Червона картка «Особливі умови» може перевернути гру: її можна зіграти будь-коли, навіть після вигнання. Вигнанці теж голосують далі.",
             "Кто остался после 5 раундов, попадает в убежище. Красная карта «Особые условия» может перевернуть игру: её можно сыграть когда угодно, даже после изгнания. Изгнанники тоже голосуют дальше.",
-            "Wer nach 5 Runden übrig ist, kommt in den Bunker. Die rote Karte „Sonderbedingungen“ kann das Spiel drehen: Du kannst sie jederzeit spielen, sogar nach der Verbannung. Auch Verbannte stimmen weiter ab.",
+            "Wer nach 5 Runden übrig ist, kommt in den Schutzraum. Die rote Karte „Sonderbedingungen“ kann das Spiel drehen: Du kannst sie jederzeit spielen, sogar nach der Verbannung. Auch Verbannte stimmen weiter ab.",
             "Quien quede tras 5 rondas entra en el refugio. La carta roja de condición especial puede dar la vuelta a la partida: juégala cuando quieras, incluso tras el destierro. Los desterrados también siguen votando.",
             "Chi resta dopo 5 round entra nel rifugio. La carta rossa della condizione speciale può ribaltare la partita: si gioca in qualsiasi momento, anche dopo l'esilio. Anche gli esiliati continuano a votare.",
             "Quem sobrar depois de 5 rodadas entra no abrigo. A carta vermelha de condição especial pode virar o jogo: use-a a qualquer momento, até depois do exílio. Os exilados também continuam votando.")

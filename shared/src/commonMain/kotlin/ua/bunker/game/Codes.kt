@@ -49,7 +49,7 @@ object Code {
             }
             "bio" -> Bio.parse(v)?.let { bioText(it, lang) }
             "area" -> withLang(lang) { tr("Area: ${p[1]} m²", "Площа: ${p[1]} м²", "Площадь: ${p[1]} м²", "Fläche: ${p[1]} m²", "Superficie: ${p[1]} m²", "Superficie: ${p[1]} m²", "Área: ${p[1]} m²") }
-            "stay" -> d.stayDurations.at(i)?.let { s -> withLang(lang) { tr("Stay in the shelter: $s", "Перебувати в укритті: $s", "Находиться в убежище: $s", "Aufenthalt im Bunker: $s", "Tiempo en el refugio: $s", "Permanenza nel rifugio: $s", "Tempo no abrigo: $s") } }
+            "stay" -> d.stayDurations.at(i)?.let { s -> withLang(lang) { tr("Stay in the shelter: $s", "Перебувати в укритті: $s", "Находиться в убежище: $s", "Aufenthalt im Schutzraum: $s", "Tiempo en el refugio: $s", "Permanenza nel rifugio: $s", "Tempo no abrigo: $s") } }
             "food" -> d.foodSupplies.at(i)?.let { s -> withLang(lang) { tr("Food supply: $s", "Запас їжі: $s", "Запас еды: $s", "Essensvorrat: $s", "Reserva de comida: $s", "Scorta di cibo: $s", "Estoque de comida: $s") } }
             "room" -> {
                 val a = d.roomAdjectives.at(i); val n = d.roomNouns.at(p.getOrNull(2)?.toIntOrNull())
@@ -129,14 +129,14 @@ object LogText {
                 tr("The game has started: $c. The shelter has $seats $places for $total $chars.$two Goal: $goal.",
                     "Гра почалась: $c. В укритті $seats $places на $total $chars.$two Ціль: $goal.",
                     "Игра началась: $c. В убежище $seats $places на $total $chars.$two Цель: $goal.",
-                    "Das Spiel hat begonnen: $c. Im Bunker gibt es $seats $places für $total $chars.$two Ziel: $goal.",
+                    "Das Spiel hat begonnen: $c. Im Schutzraum gibt es $seats $places für $total $chars.$two Ziel: $goal.",
                     "Empieza la partida: $c. El refugio tiene $seats $places para $total $chars.$two Objetivo: $goal.",
                     "La partita è iniziata: $c. Nel rifugio ci sono $seats $places per $total $chars.$two Obiettivo: $goal.",
                     "O jogo começou: $c. O abrigo tem $seats $places para $total $chars.$two Objetivo: $goal.")
             }
             "round" -> {
                 val r = n(1); val c = if (s(2).isEmpty()) "—" else card(2)
-                tr("Round $r. Shelter card: $c", "Раунд $r. Картка укриття: $c", "Раунд $r. Карта убежища: $c", "Runde $r. Bunkerkarte: $c",
+                tr("Round $r. Shelter card: $c", "Раунд $r. Картка укриття: $c", "Раунд $r. Карта убежища: $c", "Runde $r. Schutzraumkarte: $c",
                     "Ronda $r. Carta de refugio: $c", "Round $r. Carta rifugio: $c", "Rodada $r. Carta de abrigo: $c")
             }
             "vote" -> {
@@ -167,7 +167,7 @@ object LogText {
             }
             "end" -> {
                 val w = names(1)
-                tr("Game over! In the shelter: $w", "Гра завершена! В укритті: $w", "Игра окончена! В убежище: $w", "Spiel vorbei! Im Bunker: $w",
+                tr("Game over! In the shelter: $w", "Гра завершена! В укритті: $w", "Игра окончена! В убежище: $w", "Spiel vorbei! Im Schutzraum: $w",
                     "¡Fin de la partida! En el refugio: $w", "Partita finita! Nel rifugio: $w", "Fim de jogo! No abrigo: $w")
             }
             "sp" -> special(a, room)
@@ -215,7 +215,7 @@ object LogText {
                 if (s(t) == "age") { val ag = n(t + 1); tr("takes the age $ag (like $x)", "бере собі вік $ag (як у $x)", "берёт себе возраст $ag (как у $x)", "nimmt das Alter $ag an (wie $x)", "toma la edad de $ag (como $x)", "prende l'età di $ag anni (come $x)", "fica com a idade $ag (como $x)") }
                 else tr("takes the same sex as $x", "бере собі стать як у $x", "берёт себе пол как у $x", "nimmt das Geschlecht von $x an", "toma el mismo sexo que $x", "prende lo stesso sesso di $x", "fica com o mesmo sexo de $x") }
             "fake_diploma" -> { val x = who(t); val c = card(t + 1); tr("replaces $x's profession with «$c»", "замінює професію $x на «$c»", "меняет профессию $x на «$c»", "ersetzt den Beruf von $x durch „$c“", "cambia la profesión de $x por «$c»", "sostituisce la professione di $x con «$c»", "troca a profissão de $x por «$c»") }
-            "first_found" -> { val c = card(t); tr("claims the shelter card «$c»", "привласнює картку укриття «$c»", "присваивает карту убежища «$c»", "eignet sich die Bunkerkarte „$c“ an", "se queda la carta de refugio «$c»", "si appropria della carta rifugio «$c»", "fica com a carta de abrigo «$c»") }
+            "first_found" -> { val c = card(t); tr("claims the shelter card «$c»", "привласнює картку укриття «$c»", "присваивает карту убежища «$c»", "eignet sich die Schutzraumkarte „$c“ an", "se queda la carta de refugio «$c»", "si appropria della carta rifugio «$c»", "fica com a carta de abrigo «$c»") }
             "explored" -> { val c = card(t); val f = cards(t + 1); tr("removes «$c» and reveals: $f", "вилучає «$c» і відкриває: $f", "убирает «$c» и открывает: $f", "entfernt „$c“ und deckt auf: $f", "elimina «$c» y revela: $f", "elimina «$c» e scopre: $f", "tira «$c» e revela: $f") }
             "precise" -> { val cat = categoryName(s(t)); tr("until the end of the round everyone reveals «$cat» if it's still hidden", "до кінця раунду всі відкривають «$cat», якщо вона ще закрита", "до конца раунда все открывают «$cat», если она ещё закрыта", "bis Rundenende decken alle „$cat“ auf, falls noch verdeckt", "hasta el final de la ronda todos revelan «$cat» si sigue oculta", "fino alla fine del round tutti scoprono «$cat» se è ancora coperta", "até o fim da rodada todos revelam «$cat» se ainda estiver oculta") }
             "silence" -> tr("everyone stays silent until the vote this round — only gestures and mime", "до голосування в цьому раунді всі мовчать — лише жести й пантоміма", "до голосования в этом раунде все молчат — только жесты и пантомима", "bis zur Abstimmung schweigen in dieser Runde alle — nur Gesten und Pantomime", "todos callan hasta la votación de esta ronda: solo gestos y mímica", "tutti in silenzio fino alla votazione di questo round: solo gesti e mimica", "todos ficam calados até a votação desta rodada — só gestos e mímica")
@@ -243,8 +243,8 @@ object LogText {
             "fertility" -> { val x = who(t); tr("$x is no longer infertile", "$x більше не безплідний", "$x больше не бесплоден", "$x ist nicht mehr unfruchtbar", "$x ya no es estéril", "$x non è più sterile", "$x não é mais estéril") }
             "heal" -> tr("recovers: now perfectly healthy", "одужує: тепер ідеально здоровий", "выздоравливает: теперь идеально здоров", "wird gesund: jetzt kerngesund", "se cura: ahora está perfectamente sano", "guarisce: ora è in perfetta salute", "se cura: agora está perfeitamente saudável")
             "contagion" -> { val x = who(t); val c = card(t + 1); tr("infects $x: «$c»", "заражає $x: «$c»", "заражает $x: «$c»", "steckt $x an: „$c“", "contagia a $x: «$c»", "contagia $x: «$c»", "contagia $x: «$c»") }
-            "scouting" -> { val c = card(t); tr("reveals a shelter card: $c", "відкриває картку укриття: $c", "открывает карту убежища: $c", "deckt eine Bunkerkarte auf: $c", "revela una carta de refugio: $c", "scopre una carta rifugio: $c", "revela uma carta de abrigo: $c") }
-            "sabotage" -> { val c = card(t); tr("removes the shelter card «$c»", "вилучає картку укриття «$c»", "убирает карту убежища «$c»", "entfernt die Bunkerkarte „$c“", "elimina la carta de refugio «$c»", "elimina la carta rifugio «$c»", "tira a carta de abrigo «$c»") }
+            "scouting" -> { val c = card(t); tr("reveals a shelter card: $c", "відкриває картку укриття: $c", "открывает карту убежища: $c", "deckt eine Schutzraumkarte auf: $c", "revela una carta de refugio: $c", "scopre una carta rifugio: $c", "revela uma carta de abrigo: $c") }
+            "sabotage" -> { val c = card(t); tr("removes the shelter card «$c»", "вилучає картку укриття «$c»", "убирает карту убежища «$c»", "entfernt die Schutzraumkarte „$c“", "elimina la carta de refugio «$c»", "elimina la carta rifugio «$c»", "tira a carta de abrigo «$c»") }
             "plan_b" -> tr("everyone votes again, choosing other candidates", "усі голосують знову, обираючи інших кандидатів", "все голосуют заново, выбирая других кандидатов", "alle stimmen neu ab und wählen andere Kandidaten", "todos vuelven a votar eligiendo a otros candidatos", "tutti rivotano scegliendo altri candidati", "todos votam de novo escolhendo outros candidatos")
             else -> ""
         }

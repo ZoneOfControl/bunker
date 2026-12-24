@@ -124,7 +124,7 @@ fun brandImage(name: String): Painter = painterResource("$name.png")
  * Налаштування не губляться: вони в Preferences, а не в самому .app.
  */
 fun removeOldCopy() = runCatching {
-    val launcher = System.getProperty("jpackage.app-path") ?: return@runCatching // …/X.app/Contents/MacOS/Bunker
+    val launcher = System.getProperty("jpackage.app-path") ?: return@runCatching // …/X.app/Contents/MacOS/Ukryttia-17
     val me = File(launcher).parentFile?.parentFile?.parentFile ?: return@runCatching
     if (!me.name.endsWith(".app") || me.name == "Bunker.app") return@runCatching
     val old = File(me.parentFile, "Bunker.app")

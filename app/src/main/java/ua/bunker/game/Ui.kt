@@ -322,7 +322,7 @@ fun HomeScreen(vm: GameViewModel) {
         HazardStripes(Modifier.fillMaxWidth().height(10.dp))
         Spacer(Modifier.height(10.dp))
         Text(
-            tr("CONVINCE THE OTHERS THE SHELTER NEEDS YOU", "ПЕРЕКОНАЙ ІНШИХ, ЩО САМЕ ТИ ПОТРІБЕН В УКРИТТІ", "УБЕДИ ДРУГИХ, ЧТО ИМЕННО ТЫ НУЖЕН В УБЕЖИЩЕ", "ÜBERZEUGE DIE ANDEREN, DASS DER BUNKER DICH BRAUCHT", "CONVENCE A LOS DEMÁS DE QUE EL REFUGIO TE NECESITA", "CONVINCI GLI ALTRI CHE IL RIFUGIO HA BISOGNO DI TE", "CONVENÇA OS OUTROS DE QUE O ABRIGO PRECISA DE VOCÊ"), color = Pal.Band, fontFamily = LocalFonts.current.display,
+            tr("CONVINCE THE OTHERS THE SHELTER NEEDS YOU", "ПЕРЕКОНАЙ ІНШИХ, ЩО САМЕ ТИ ПОТРІБЕН В УКРИТТІ", "УБЕДИ ДРУГИХ, ЧТО ИМЕННО ТЫ НУЖЕН В УБЕЖИЩЕ", "ÜBERZEUGE DIE ANDEREN, DASS DER SCHUTZRAUM DICH BRAUCHT", "CONVENCE A LOS DEMÁS DE QUE EL REFUGIO TE NECESITA", "CONVINCI GLI ALTRI CHE IL RIFUGIO HA BISOGNO DI TE", "CONVENÇA OS OUTROS DE QUE O ABRIGO PRECISA DE VOCÊ"), color = Pal.Band, fontFamily = LocalFonts.current.display,
             fontWeight = FontWeight.SemiBold, fontSize = 15.sp, letterSpacing = 1.sp, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))
@@ -766,7 +766,7 @@ fun BunkerBoard(g: Game, owners: Map<String, String>, all: Boolean = false) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Shield, null, tint = Orange, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(tr("SHELTER", "УКРИТТЯ", "УБЕЖИЩЕ", "BUNKER", "REFUGIO", "RIFUGIO", "ABRIGO"), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Orange)
+                Text(tr("SHELTER", "УКРИТТЯ", "УБЕЖИЩЕ", "SCHUTZRAUM", "REFUGIO", "RIFUGIO", "ABRIGO"), fontFamily = LocalFonts.current.display, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Orange)
             }
             Spacer(Modifier.height(6.dp))
             g.bunker.forEach { Text("• ${Code.show(it)}", fontSize = 14.sp) }
@@ -779,7 +779,7 @@ fun BunkerBoard(g: Game, owners: Map<String, String>, all: Boolean = false) {
                     val i = key.removePrefix("c").toIntOrNull()
                     if (!shown) CardBack(w, caption = tr("Round ${(i ?: 0) + 1}", "${(i ?: 0) + 1}-й раунд", "${(i ?: 0) + 1}-й раунд", "Runde ${(i ?: 0) + 1}", "Ronda ${(i ?: 0) + 1}", "Round ${(i ?: 0) + 1}", "Rodada ${(i ?: 0) + 1}"))
                     else Box {
-                        GameCard("bunker", Code.show(c), w, title = tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo"), dim = key in g.bunkerRemoved)
+                        GameCard("bunker", Code.show(c), w, title = tr("Shelter", "Укриття", "Убежище", "Schutzraum", "Refugio", "Rifugio", "Abrigo"), dim = key in g.bunkerRemoved)
                         val note = when {
                             key in g.bunkerRemoved -> tr("removed", "вилучено", "убрана", "entfernt", "eliminada", "eliminata", "retirada")
                             g.bunkerOwner[key] != null -> owners[g.bunkerOwner[key]] ?: "?"
@@ -829,9 +829,9 @@ fun EndScreen(vm: GameViewModel, room: Room) {
             g?.let { Text("${it.catastropheTitle} · ${it.seats} ${Logic.placesWord(it.seats)}", color = Pal.Muted) }
         }
         g?.let { game -> item { GoalCard(game, room.alive) } }
-        item { SectionTitle(tr("Made it into the shelter", "Потрапили в укриття", "Попали в убежище", "Im Bunker", "Entraron en el refugio", "Entrati nel rifugio", "Entraram no abrigo"), color = Good) }
+        item { SectionTitle(tr("Made it into the shelter", "Потрапили в укриття", "Попали в убежище", "Im Schutzraum", "Entraron en el refugio", "Entrati nel rifugio", "Entraram no abrigo"), color = Good) }
         items(room.alive, key = { "a" + it.id }) { FullPlayer(it, vm.myId) }
-        item { Text(tr("Those in the shelter take turns commenting on the cards revealed in the final.", "Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", "Те, кто в убежище, по очереди комментируют свои карты, открывшиеся в финале.", "Wer im Bunker ist, kommentiert nacheinander seine im Finale aufgedeckten Karten.", "Los que están en el refugio comentan por turnos sus cartas reveladas en la final.", "Chi è nel rifugio commenta a turno le proprie carte scoperte nella finale.", "Quem está no abrigo comenta, um de cada vez, as cartas reveladas na final."), color = Pal.Muted, fontSize = 13.sp) }
+        item { Text(tr("Those in the shelter take turns commenting on the cards revealed in the final.", "Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", "Те, кто в убежище, по очереди комментируют свои карты, открывшиеся в финале.", "Wer im Schutzraum ist, kommentiert nacheinander seine im Finale aufgedeckten Karten.", "Los que están en el refugio comentan por turnos sus cartas reveladas en la final.", "Chi è nel rifugio commenta a turno le proprie carte scoperte nella finale.", "Quem está no abrigo comenta, um de cada vez, as cartas reveladas na final."), color = Pal.Muted, fontSize = 13.sp) }
         val out = room.players.filter { !it.alive }
         if (out.isNotEmpty()) {
             item { SectionTitle(tr("Left on the surface", "Залишились на поверхні", "Остались на поверхности", "An der Oberfläche geblieben", "Se quedaron en la superficie", "Rimasti in superficie", "Ficaram na superfície"), color = Bad) }
@@ -926,7 +926,7 @@ private fun Swatches(title: String, colors: List<Color>, selected: Int, onSelect
     }
 }
 
-// ---------------- Бункер і фінал ----------------
+// ---------------- Укриття і фінал ----------------
 
 
 @Composable
@@ -1012,9 +1012,9 @@ fun SpecialDialog(vm: GameViewModel, room: Room, me: Player, onDismiss: () -> Un
                         CATEGORIES.filter { (k, _) -> room.players.any { k in it.cards } }.forEach { (k, l) -> Pick(l, cat == k) { cat = k } }
                     }
                     Need.BUNKER -> {
-                        Text(tr("Choose a revealed shelter card:", "Обери відкриту картку укриття:", "Выбери открытую карту убежища:", "Wähle eine aufgedeckte Bunkerkarte:", "Elige una carta de refugio revelada:", "Scegli una carta rifugio scoperta:", "Escolha uma carta de abrigo revelada:"), fontWeight = FontWeight.Bold)
+                        Text(tr("Choose a revealed shelter card:", "Обери відкриту картку укриття:", "Выбери открытую карту убежища:", "Wähle eine aufgedeckte Schutzraumkarte:", "Elige una carta de refugio revelada:", "Scegli una carta rifugio scoperta:", "Escolha uma carta de abrigo revelada:"), fontWeight = FontWeight.Bold)
                         val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                        if (list.isEmpty()) Text(tr("No revealed shelter cards.", "Немає відкритих карток укриття.", "Нет открытых карт убежища.", "Keine aufgedeckten Bunkerkarten.", "No hay cartas de refugio reveladas.", "Nessuna carta rifugio scoperta.", "Nenhuma carta de abrigo revelada."), color = Pal.Muted)
+                        if (list.isEmpty()) Text(tr("No revealed shelter cards.", "Немає відкритих карток укриття.", "Нет открытых карт убежища.", "Keine aufgedeckten Schutzraumkarten.", "No hay cartas de refugio reveladas.", "Nessuna carta rifugio scoperta.", "Nenhuma carta de abrigo revelada."), color = Pal.Muted)
                         list.forEach { (k, t) -> Pick(Code.show(t), bunker == k) { bunker = k } }
                     }
                     Need.NONE -> Text(tr("Play it now?", "Зіграти зараз?", "Сыграть сейчас?", "Jetzt spielen?", "¿Jugarla ahora?", "Giocarla ora?", "Jogar agora?"), fontWeight = FontWeight.Bold)

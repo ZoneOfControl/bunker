@@ -164,8 +164,8 @@ object Specials {
      */
     fun play(room: Room, charId: String, args: SpecialArgs, rnd: Random = Random.Default): SpecialResult {
         fun fail(msg: String) = SpecialResult(null, msg)
-        val chooseBunker = { tr("Choose a shelter card", "Обери картку укриття", "Выбери карту убежища", "Wähle eine Bunkerkarte", "Elige una carta de refugio", "Scegli una carta rifugio", "Escolha uma carta de abrigo") }
-        val bunkerClosed = { tr("That shelter card is hidden or removed", "Ця картка укриття закрита або вилучена", "Эта карта убежища закрыта или убрана", "Diese Bunkerkarte ist verdeckt oder entfernt", "Esa carta de refugio está oculta o eliminada", "Questa carta rifugio è coperta o eliminata", "Essa carta de abrigo está oculta ou foi tirada") }
+        val chooseBunker = { tr("Choose a shelter card", "Обери картку укриття", "Выбери карту убежища", "Wähle eine Schutzraumkarte", "Elige una carta de refugio", "Scegli una carta rifugio", "Escolha uma carta de abrigo") }
+        val bunkerClosed = { tr("That shelter card is hidden or removed", "Ця картка укриття закрита або вилучена", "Эта карта убежища закрыта или убрана", "Diese Schutzraumkarte ist verdeckt oder entfernt", "Esa carta de refugio está oculta o eliminada", "Questa carta rifugio è coperta o eliminata", "Essa carta de abrigo está oculta ou foi tirada") }
         val noVoters = { tr("Nobody voted against you right now", "Зараз ніхто не голосував проти тебе", "Сейчас никто не голосовал против тебя", "Gerade hat niemand gegen dich gestimmt", "Ahora mismo nadie ha votado contra ti", "In questo momento nessuno ha votato contro di te", "Agora ninguém votou contra você") }
         val badAge = { tr("Couldn't read the age", "Не вдалося прочитати вік", "Не удалось прочитать возраст", "Alter konnte nicht gelesen werden", "No se pudo leer la edad", "Impossibile leggere l'età", "Não foi possível ler a idade") }
         if (room.status != "game") return fail(tr("You can only play a card during the game", "Картку можна зіграти лише під час гри", "Карту можно сыграть только во время игры", "Karten kann man nur während des Spiels spielen", "Solo puedes jugar una carta durante la partida", "Puoi giocare una carta solo durante la partita", "Só dá para jogar uma carta durante o jogo"))
@@ -373,7 +373,7 @@ object Specials {
                 what = listOf(target.id, v)
             }
             "scouting" -> {
-                val fresh = unusedBunker(g).randomOrNull(rnd) ?: return fail(tr("There are no shelter cards left in the deck", "У колоді не лишилось карток укриття", "В колоде не осталось карт убежища", "Im Stapel sind keine Bunkerkarten mehr", "No quedan cartas de refugio en el mazo", "Nel mazzo non ci sono più carte rifugio", "Não sobrou nenhuma carta de abrigo no baralho"))
+                val fresh = unusedBunker(g).randomOrNull(rnd) ?: return fail(tr("There are no shelter cards left in the deck", "У колоді не лишилось карток укриття", "В колоде не осталось карт убежища", "Im Stapel sind keine Schutzraumkarten mehr", "No quedan cartas de refugio en el mazo", "Nel mazzo non ci sono più carte rifugio", "Não sobrou nenhuma carta de abrigo no baralho"))
                 ed.p["game/bunkerExtra/x${g.bunkerExtra.size}"] = fresh
                 what = listOf(fresh)
             }
