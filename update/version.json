@@ -2,6 +2,6 @@
   "versionCode": 22,
   "versionName": "1.22",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
-  "notes": "Покрокове навчання для новачків і підказки під час гри.",
+  "notes": "Німецькою укриття тепер зветься Schutzraum, а файли гри — Ukryttia-17.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
 }
