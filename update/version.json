@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.21",
+  "versionCode": 22,
+  "versionName": "1.22",
   "apk": "https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Bunker.apk",
   "notes": "Покрокове навчання для новачків і підказки під час гри.",
   "dmg": "https://github.com/ZoneOfControl/bunker/releases/latest/download/Bunker.dmg"
