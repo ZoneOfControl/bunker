@@ -16,7 +16,7 @@ object Texts {
                     "In round 1 everyone reveals their profession. Explain why the shelter needs you (≈30 s).",
                     "У 1-му раунді всі відкривають професію. Розкажи, чому ти потрібен в укритті (≈30 с).",
                     "В 1-м раунде все открывают профессию. Расскажи, почему ты нужен в убежище (≈30 с).",
-                    "In Runde 1 decken alle ihren Beruf auf. Erkläre, warum der Bunker dich braucht (≈30 s).",
+                    "In Runde 1 decken alle ihren Beruf auf. Erkläre, warum der Schutzraum dich braucht (≈30 s).",
                     "En la ronda 1 todos revelan su profesión. Explica por qué el refugio te necesita (≈30 s).",
                     "Nel 1° round tutti scoprono la professione. Spiega perché il rifugio ha bisogno di te (≈30 s).",
                     "Na 1ª rodada todos revelam a profissão. Explique por que o abrigo precisa de você (≈30 s).")
@@ -24,7 +24,7 @@ object Texts {
                     "Reveal one card of your choice and explain why the shelter needs you (≈30 s).",
                     "Відкрий одну картку на вибір і поясни, чому ти потрібен в укритті (≈30 с).",
                     "Открой одну карту на выбор и объясни, почему ты нужен в убежище (≈30 с).",
-                    "Decke eine Karte deiner Wahl auf und erkläre, warum der Bunker dich braucht (≈30 s).",
+                    "Decke eine Karte deiner Wahl auf und erkläre, warum der Schutzraum dich braucht (≈30 s).",
                     "Revela una carta a tu elección y explica por qué el refugio te necesita (≈30 s).",
                     "Scopri una carta a scelta e spiega perché il rifugio ha bisogno di te (≈30 s).",
                     "Revele uma carta à sua escolha e explique por que o abrigo precisa de você (≈30 s).")) +
@@ -91,7 +91,7 @@ object Texts {
         val miracle = survivors.firstOrNull { it.id == g.miracle }
         return Logic.goalReached(g, survivors) to when {
             !revival -> tr("Everyone who made it into the shelter has won!", "Усі, хто потрапив в укриття, перемогли!", "Все, кто попал в убежище, победили!",
-                "Alle, die es in den Bunker geschafft haben, haben gewonnen!", "¡Todos los que entraron en el refugio han ganado!", "Tutti quelli entrati nel rifugio hanno vinto!", "Todos que entraram no abrigo venceram!")
+                "Alle, die es in den Schutzraum geschafft haben, haben gewonnen!", "¡Todos los que entraron en el refugio han ganado!", "Tutti quelli entrati nel rifugio hanno vinto!", "Todos que entraram no abrigo venceram!")
             miracle != null -> { val m = miracle.name
                 tr("$m is pregnant thanks to «Immaculate conception» — the human race will go on. Victory!", "$m вагітний завдяки «Непорочному зачаттю» — рід продовжиться. Перемога!",
                     "$m беременен благодаря «Непорочному зачатию» — род продолжится. Победа!", "$m ist dank „Unbefleckter Empfängnis“ schwanger — die Menschheit geht weiter. Sieg!",
@@ -101,12 +101,12 @@ object Texts {
                 "There's a man and a woman in the shelter — the human race can go on. Victory!\nIf age, infertility or anything else is in doubt — settle it by discussion, a vote or a coin toss.",
                 "В укритті є чоловік і жінка — рід можна продовжити. Перемога!\nЯкщо вік, безплідність чи інше викликає сумнів — вирішіть обговоренням, голосуванням або монеткою.",
                 "В убежище есть мужчина и женщина — род можно продолжить. Победа!\nЕсли возраст, бесплодие или что-то ещё вызывает сомнения — решите обсуждением, голосованием или монеткой.",
-                "Im Bunker sind ein Mann und eine Frau — die Menschheit kann weitergehen. Sieg!\nWenn Alter, Unfruchtbarkeit oder anderes zweifelhaft ist — entscheidet per Diskussion, Abstimmung oder Münzwurf.",
+                "Im Schutzraum sind ein Mann und eine Frau — die Menschheit kann weitergehen. Sieg!\nWenn Alter, Unfruchtbarkeit oder anderes zweifelhaft ist — entscheidet per Diskussion, Abstimmung oder Münzwurf.",
                 "En el refugio hay un hombre y una mujer: la especie puede continuar. ¡Victoria!\nSi la edad, la esterilidad u otra cosa genera dudas, decididlo debatiendo, votando o a cara o cruz.",
                 "Nel rifugio ci sono un uomo e una donna: la specie può continuare. Vittoria!\nSe età, sterilità o altro sono in dubbio, decidete con una discussione, una votazione o lanciando una moneta.",
                 "No abrigo há um homem e uma mulher — a espécie pode continuar. Vitória!\nSe a idade, a esterilidade ou outra coisa gerar dúvida, decidam conversando, votando ou no cara ou coroa.")
             else -> tr("There's no mixed-sex couple in the shelter — the human race won't go on. Defeat.", "В укритті немає пари різної статі — рід не продовжиться. Поразка.",
-                "В убежище нет пары разного пола — род не продолжится. Поражение.", "Im Bunker gibt es kein gemischtes Paar — die Menschheit endet. Niederlage.",
+                "В убежище нет пары разного пола — род не продолжится. Поражение.", "Im Schutzraum gibt es kein gemischtes Paar — die Menschheit endet. Niederlage.",
                 "En el refugio no hay una pareja de distinto sexo: la especie no continuará. Derrota.", "Nel rifugio non c'è una coppia di sesso diverso: la specie non continuerà. Sconfitta.",
                 "No abrigo não há um casal de sexos diferentes — a espécie não vai continuar. Derrota.")
         }
@@ -146,15 +146,15 @@ object Texts {
             "«Возрождение» (8+): среди попавших в убежище должна быть пара, которая продолжит род.\n" +
             "• Вдвоём или втроём каждый играет двумя персонажами.\n\n" +
             "Общайтесь голосом в Discord/Telegram — приложение ведёт игру само.",
-        "Eine Katastrophe ist passiert. Der Bunker hat halb so viele Plätze wie es Figuren gibt. Das Spiel dauert 5 Runden.\n\n" +
+        "Eine Katastrophe ist passiert. Der Schutzraum hat halb so viele Plätze wie es Figuren gibt. Das Spiel dauert 5 Runden.\n\n" +
             "• Jeder bekommt geheime Karten: Beruf, Biologie, Gesundheit, Hobby, Gepäck, Fakt und (falls aktiviert) Phobie.\n" +
             "• Sonderbedingungen (falls aktiviert): eine geheime Karte mit Effekt, die jederzeit gespielt werden kann, sogar nach der Verbannung.\n" +
-            "• Zu Beginn jeder Runde wird eine neue Bunkerkarte aufgedeckt (insgesamt 5).\n" +
-            "• Jede Runde deckt jeder eine Karte auf (in Runde 1 den Beruf) und überzeugt die anderen, dass der Bunker ihn braucht.\n" +
+            "• Zu Beginn jeder Runde wird eine neue Schutzraumkarte aufgedeckt (insgesamt 5).\n" +
+            "• Jede Runde deckt jeder eine Karte auf (in Runde 1 den Beruf) und überzeugt die anderen, dass der Schutzraum ihn braucht.\n" +
             "• Ab Runde 2 gibt es 0–2 Abstimmungen pro Runde (laut Tabelle der Anleitung). Gleichstand — eine Minute Verteidigung und Neuabstimmung zwischen den Führenden; erneuter Gleichstand — das Los.\n" +
             "• Ein Verbannter deckt sofort alle Karten auf, stimmt aber weiter mit ab.\n" +
-            "• Nach 5 Runden kommen die Übriggebliebenen in den Bunker. Ziel „Rettung“ (bis 7 Figuren): in den Bunker kommen. " +
-            "„Wiedergeburt“ (8+): im Bunker muss ein Paar sein, das die Menschheit fortführt.\n" +
+            "• Nach 5 Runden kommen die Übriggebliebenen in den Schutzraum. Ziel „Rettung“ (bis 7 Figuren): in den Schutzraum kommen. " +
+            "„Wiedergeburt“ (8+): im Schutzraum muss ein Paar sein, das die Menschheit fortführt.\n" +
             "• Zu zweit oder zu dritt spielt jeder zwei Figuren.\n\n" +
             "Sprecht per Sprachchat in Discord/Telegram — die App leitet das Spiel selbst.",
         "Ha ocurrido una catástrofe. El refugio tiene la mitad de plazas que personajes. La partida dura 5 rondas.\n\n" +
@@ -198,7 +198,7 @@ fun bunkerText(g: Game, all: Boolean = false, owners: Map<String, String> = empt
     g.bunker.forEach { append("• ").append(Code.show(it)).append('\n') }
     if (g.bunkerCards.isNotEmpty()) {
         val open = if (all) g.bunkerCards.size else g.round.coerceAtMost(g.bunkerCards.size)
-        append("\n").append(tr("Shelter cards:", "Картки укриття:", "Карты убежища:", "Bunkerkarten:", "Cartas de refugio:", "Carte rifugio:", "Cartas de abrigo:")).append('\n')
+        append("\n").append(tr("Shelter cards:", "Картки укриття:", "Карты убежища:", "Schutzraumkarten:", "Cartas de refugio:", "Carte rifugio:", "Cartas de abrigo:")).append('\n')
         fun line(key: String, code: String): String {
             val c = Code.show(code)
             return when {

@@ -1,5 +1,6 @@
 # Автозбірка: при пуші коду в main збирає APK, підписує ключем із Secrets
-# і кладе його в update/Bunker.apk + оновлює update/version.json.
+# і кладе його в update/Ukryttia-17.apk + оновлює update/version.json.
+# Старі імена файлів (Bunker.apk, Bunker.dmg) лишаються копіями, щоб працювали давно роздані посилання.
 # Щоб гравцям прийшло оновлення, перед пушем збільш versionCode у app/build.gradle.kts.
 name: Release APK
 
@@ -28,6 +29,9 @@ concurrency:
 
 jobs:
   build:
+    # Після mac: version.json веде на .dmg, тож файл має вже лежати в Releases
+    needs: mac
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -85,9 +89,13 @@ jobs:
         run: |
           code=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
           name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          cp "$RUNNER_TEMP/app-release.apk" update/Ukryttia-17.apk
           cp "$RUNNER_TEMP/app-release.apk" update/Bunker.apk
           jq --argjson c "$code" --arg n "$name" --arg notes "$NOTES" \
-             '.versionCode=$c | .versionName=$n | (if $notes != "" then .notes=$notes else . end)' \
+             '.versionCode=$c | .versionName=$n
+              | .apk="https://raw.githubusercontent.com/ZoneOfControl/bunker/main/update/Ukryttia-17.apk"
+              | .dmg="https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg"
+              | (if $notes != "" then .notes=$notes else . end)' \
              update/version.json > "$RUNNER_TEMP/v.json" && mv "$RUNNER_TEMP/v.json" update/version.json
           echo "Версія $name ($code)"
 
@@ -123,16 +131,20 @@ jobs:
 
       - name: Підписати локально й запакувати в .dmg
         run: |
-          # У Finder застосунок має називатися «Укриття №17», а Gradle збирає Bunker.app
+          # У Finder застосунок має називатися «Укриття №17», а Gradle збирає Ukryttia-17.app
           dir=desktop/build/compose/binaries/main/app
-          rm -rf "$dir/Укриття №17.app" && mv "$dir/Bunker.app" "$dir/Укриття №17.app"
+          rm -rf "$dir/Укриття №17.app" && mv "$dir/Ukryttia-17.app" "$dir/Укриття №17.app"
           app="$dir/Укриття №17.app"
+          # Назва в меню, «Завершити примусово» і Моніторі активності
+          plutil -replace CFBundleName -string "Укриття №17" "$app/Contents/Info.plist"
+          plutil -replace CFBundleDisplayName -string "Укриття №17" "$app/Contents/Info.plist"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep "$app"
           plutil -p "$app/Contents/Info.plist" | grep -E "LSApplicationCategoryType|LSSupportsGameMode"
           mkdir dmg && cp -R "$app" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Укриття №17" -srcfolder dmg -ov -format UDZO Bunker.dmg
-          ls -lh Bunker.dmg
+          hdiutil create -volname "Укриття №17" -srcfolder dmg -ov -format UDZO Ukryttia-17.dmg
+          cp Ukryttia-17.dmg Bunker.dmg
+          ls -lh Ukryttia-17.dmg
 
       - name: Опублікувати в Releases
         env:
@@ -141,8 +153,8 @@ jobs:
           name=$(sed -n 's/.*versionName *= *"\([^"]*\)".*/\1/p' app/build.gradle.kts)
           tag="v$name"
           gh release view "$tag" >/dev/null 2>&1 || \
-            gh release create "$tag" --title "Укриття №17 $name" --notes "Android: update/Bunker.apk у репозиторії. Mac (Apple Silicon): Bunker.dmg нижче."
-          gh release upload "$tag" Bunker.dmg --clobber
+            gh release create "$tag" --title "Укриття №17 $name" --notes "Android: update/Ukryttia-17.apk у репозиторії. Mac (Apple Silicon): Ukryttia-17.dmg нижче."
+          gh release upload "$tag" Ukryttia-17.dmg Bunker.dmg --clobber
 
   # Веб-версія (iPhone і будь-який браузер) на GitHub Pages
   web:

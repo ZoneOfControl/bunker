@@ -64,7 +64,8 @@ compose.desktop {
         mainClass = "ua.bunker.game.MainKt"
         nativeDistributions {
             targetFormats(TargetFormat.Dmg)
-            packageName = "Bunker"
+            // Латиницею: так зветься й файл програми всередині .app. Видиму назву «Укриття №17» ставить release.yml
+            packageName = "Ukryttia-17"
             packageVersion = appVersionName.split(".").let { (it + listOf("0", "0")).take(3) }.joinToString(".")
             description = "Онлайн-гра «Укриття №17»"
             vendor = "ZoneOfControl"

@@ -107,7 +107,7 @@ object View {
     private fun home(): String = buildString {
         append("<div class='narrow'>")
         append("<div class='top-gear'>${gear()}</div>")
-        append("<div class='logo-plate'><img class='logo-img' src='logo.png' alt='${esc(appName)}'></div><div class='hazard'></div><p class='sub'>${tr("Convince the others the shelter needs you", "Переконай інших, що саме ти потрібен в укритті", "Убеди других, что именно ты нужен в убежище", "Überzeuge die anderen, dass der Bunker dich braucht", "Convence a los demás de que el refugio te necesita", "Convinci gli altri che il rifugio ha bisogno di te", "Convença os outros de que o abrigo precisa de você")}</p>")
+        append("<div class='logo-plate'><img class='logo-img' src='logo.png' alt='${esc(appName)}'></div><div class='hazard'></div><p class='sub'>${tr("Convince the others the shelter needs you", "Переконай інших, що саме ти потрібен в укритті", "Убеди других, что именно ты нужен в убежище", "Überzeuge die anderen, dass der Schutzraum dich braucht", "Convence a los demás de que el refugio te necesita", "Convinci gli altri che il rifugio ha bisogno di te", "Convença os outros de que o abrigo precisa de você")}</p>")
         append("<label class='field'><span>${tr("Your name", "Твоє ім'я", "Твоё имя", "Dein Name", "Tu nombre", "Il tuo nome", "Seu nome")}</span><input id='name' maxlength='20' autocomplete='nickname' value='${esc(App.name)}'></label>")
         append("<div class='row look-row' data-a='look'>${AvatarSvg.svg(App.look, emptyMap(), emptySet(), 64)}" +
             "<div class='grow'><b>${tr("Your character", "Твій персонаж", "Твой персонаж", "Deine Figur", "Tu personaje", "Il tuo personaggio", "Seu personagem")}</b><div class='hint'>${tr("Revealed cards add details to it during the game", "Відкриті картки домальовують його під час гри", "Открытые карты дорисовывают его во время игры", "Aufgedeckte Karten zeichnen ihn im Spiel weiter", "Las cartas reveladas lo van completando durante la partida", "Le carte scoperte lo completano durante la partita", "As cartas reveladas completam o desenho durante o jogo")}</div></div><button class='text'>${tr("Change", "Змінити", "Изменить", "Ändern", "Cambiar", "Cambia", "Mudar")}</button></div>")
@@ -357,7 +357,7 @@ object View {
     }
 
     private fun bunkerBoard(g: Game, owners: Map<String, String>, all: Boolean) = buildString {
-        append("<div class='card bunker'><h3 class='orange caps'>${icon("bunker", "ic-h")} ${tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo")}</h3>")
+        append("<div class='card bunker'><h3 class='orange caps'>${icon("bunker", "ic-h")} ${tr("Shelter", "Укриття", "Убежище", "Schutzraum", "Refugio", "Rifugio", "Abrigo")}</h3>")
         g.bunker.forEach { append("<div class='small'>• ${esc(Code.show(it))}</div>") }
         if (g.bunkerCards.isNotEmpty()) {
             val open = if (all) g.bunkerCards.size else g.round.coerceAtMost(g.bunkerCards.size)
@@ -378,7 +378,7 @@ object View {
             g.bunkerOwner[key] != null -> owners[g.bunkerOwner[key]] ?: "?"
             else -> null
         }
-        return gameCard("bunker", Code.show(c), title = "${tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo")}", dim = removed, note = note)
+        return gameCard("bunker", Code.show(c), title = "${tr("Shelter", "Укриття", "Убежище", "Schutzraum", "Refugio", "Rifugio", "Abrigo")}", dim = removed, note = note)
     }
 
     /** Відкрита картка гравця в компактному вигляді. */
@@ -526,7 +526,7 @@ object View {
             "<div class='wchip clickable' style='--frame:${css(Style.frame(cat))}' data-a='world:$w'>${icon(cat, "ic-h")}" +
                 "<div class='grow'><b>${esc(label)}</b><span>${esc(value)}</span></div><span class='orange'>▾</span></div>"
         return "<div class='world'>" + chip("catastrophe", "${tr("Catastrophe", "Катастрофа", "Катастрофа", "Katastrophe", "Catástrofe", "Catastrofe", "Catástrofe")}", g.catastropheTitle, "c") +
-            chip("bunker", "${tr("Shelter", "Укриття", "Убежище", "Bunker", "Refugio", "Rifugio", "Abrigo")}", "${tr("Cards: $open of ${g.bunkerCards.size + g.bunkerExtra.size}", "Картки: $open з ${g.bunkerCards.size + g.bunkerExtra.size}", "Карты: $open из ${g.bunkerCards.size + g.bunkerExtra.size}", "Karten: $open von ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $open de ${g.bunkerCards.size + g.bunkerExtra.size}", "Carte: $open di ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $open de ${g.bunkerCards.size + g.bunkerExtra.size}")}", "b") + "</div>"
+            chip("bunker", "${tr("Shelter", "Укриття", "Убежище", "Schutzraum", "Refugio", "Rifugio", "Abrigo")}", "${tr("Cards: $open of ${g.bunkerCards.size + g.bunkerExtra.size}", "Картки: $open з ${g.bunkerCards.size + g.bunkerExtra.size}", "Карты: $open из ${g.bunkerCards.size + g.bunkerExtra.size}", "Karten: $open von ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $open de ${g.bunkerCards.size + g.bunkerExtra.size}", "Carte: $open di ${g.bunkerCards.size + g.bunkerExtra.size}", "Cartas: $open de ${g.bunkerCards.size + g.bunkerExtra.size}")}", "b") + "</div>"
     }
 
     /** Розставляє картки каруселі (масштаб бокових) і визначає поточну. true — поточна змінилась. */
@@ -618,9 +618,9 @@ object View {
             val (win, text) = Texts.goal(g, r.alive)
             append("<div class='card ${if (win) "win" else "lose"}'><div class='hazard'></div><div class='phase-in'><b class='caps'>${tr("Goal: ${Logic.goalTitle(g.goal)}", "Ціль: ${Logic.goalTitle(g.goal)}", "Цель: ${Logic.goalTitle(g.goal)}", "Ziel: ${Logic.goalTitle(g.goal)}", "Objetivo: ${Logic.goalTitle(g.goal)}", "Obiettivo: ${Logic.goalTitle(g.goal)}", "Objetivo: ${Logic.goalTitle(g.goal)}")}</b><p>${multi(text)}</p></div></div>")
         }
-        append("<h3 class='sec good'>${tr("Made it into the shelter", "Потрапили в укриття", "Попали в убежище", "Im Bunker", "Entraron en el refugio", "Entrati nel rifugio", "Entraram no abrigo")}</h3>")
+        append("<h3 class='sec good'>${tr("Made it into the shelter", "Потрапили в укриття", "Попали в убежище", "Im Schutzraum", "Entraron en el refugio", "Entrati nel rifugio", "Entraram no abrigo")}</h3>")
         r.alive.forEach { append(fullPlayer(it)) }
-        append("<p class='hint small'>${tr("Those in the shelter take turns commenting on the cards revealed in the final.", "Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", "Те, кто в убежище, по очереди комментируют свои карты, открывшиеся в финале.", "Wer im Bunker ist, kommentiert nacheinander seine im Finale aufgedeckten Karten.", "Los que están en el refugio comentan por turnos sus cartas reveladas en la final.", "Chi è nel rifugio commenta a turno le proprie carte scoperte nella finale.", "Quem está no abrigo comenta, um de cada vez, as cartas reveladas na final.")}</p>")
+        append("<p class='hint small'>${tr("Those in the shelter take turns commenting on the cards revealed in the final.", "Ті, хто в укритті, по черзі коментують свої картки, які відкрились у фіналі.", "Те, кто в убежище, по очереди комментируют свои карты, открывшиеся в финале.", "Wer im Schutzraum ist, kommentiert nacheinander seine im Finale aufgedeckten Karten.", "Los que están en el refugio comentan por turnos sus cartas reveladas en la final.", "Chi è nel rifugio commenta a turno le proprie carte scoperte nella finale.", "Quem está no abrigo comenta, um de cada vez, as cartas reveladas na final.")}</p>")
         val out = r.players.filter { !it.alive }
         if (out.isNotEmpty()) { append("<h3 class='sec bad'>${tr("Left on the surface", "Залишились на поверхні", "Остались на поверхности", "An der Oberfläche geblieben", "Se quedaron en la superficie", "Rimasti in superficie", "Ficaram na superfície")}</h3>"); out.forEach { append(fullPlayer(it)) } }
         if (g != null) append(bunkerBoard(g, r.players.associate { it.id to it.name }, all = true))
@@ -780,9 +780,9 @@ object View {
                     ready = d.cat != null
                 }
                 Need.BUNKER -> {
-                    body.append("<b>${tr("Choose a revealed shelter card:", "Обери відкриту картку укриття:", "Выбери открытую карту убежища:", "Wähle eine aufgedeckte Bunkerkarte:", "Elige una carta de refugio revelada:", "Scegli una carta rifugio scoperta:", "Escolha uma carta de abrigo revelada:")}</b>")
+                    body.append("<b>${tr("Choose a revealed shelter card:", "Обери відкриту картку укриття:", "Выбери открытую карту убежища:", "Wähle eine aufgedeckte Schutzraumkarte:", "Elige una carta de refugio revelada:", "Scegli una carta rifugio scoperta:", "Escolha uma carta de abrigo revelada:")}</b>")
                     val list = Specials.openBunker(g).filter { c.id != "first_found" || it.first !in g.bunkerOwner }
-                    if (list.isEmpty()) body.append("<p class='hint'>${tr("No revealed shelter cards.", "Немає відкритих карток укриття.", "Нет открытых карт убежища.", "Keine aufgedeckten Bunkerkarten.", "No hay cartas de refugio reveladas.", "Nessuna carta rifugio scoperta.", "Nenhuma carta de abrigo revelada.")}</p>")
+                    if (list.isEmpty()) body.append("<p class='hint'>${tr("No revealed shelter cards.", "Немає відкритих карток укриття.", "Нет открытых карт убежища.", "Keine aufgedeckten Schutzraumkarten.", "No hay cartas de refugio reveladas.", "Nessuna carta rifugio scoperta.", "Nenhuma carta de abrigo revelada.")}</p>")
                     list.forEach { (k, t) -> body.append(pick(Code.show(t), d.bunker == k, "sp-bunker:$k")) }
                     ready = d.bunker != null
                 }
