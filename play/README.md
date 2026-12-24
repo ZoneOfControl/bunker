@@ -8,7 +8,7 @@
 | Назва й описи 7 мовами | `play/listing/<мова>/` (`title.txt`, `short_description.txt`, `full_description.txt`) |
 | Іконка 512×512 | `play/graphics/icon-512.png` |
 | Банер 1024×500 | `play/graphics/feature-graphic.png` |
-| Скриншоти телефона (1080×1920, кожною мовою) | `play/graphics/phone/<мова>/` |
+| Скриншоти телефона з підписами (6 шт., 1080×1920, кожною мовою) | `play/graphics/phone/<мова>/` |
 | Політика конфіденційності | https://zoneofcontrol.github.io/bunker/privacy.html |
 
 Версія для Play збирається з `-Pplay=true`: у ній немає перевірки оновлень через APK (Google Play це забороняє) — гру оновлює сам Play. APK на GitHub, Mac і сайт працюють як раніше.
@@ -80,7 +80,9 @@ Play Console → **Створити додаток**:
 
 **Переклади:** «Перекласти → Додати мови власноруч» → додати **en-US, ru-RU, de-DE, es-ES, it-IT, pt-BR** і вставити тексти з відповідних папок, а скриншоти — з `play/graphics/phone/<мова>/` (en, ru, de, es, it, pt).
 
-Оновити скриншоти після змін інтерфейсу: `gradle :desktop:test --tests ua.bunker.game.StoreShots` → `desktop/build/store/`.
+Порядок скриншотів — за номером у назві: відкриття карток, голосування, особлива умова, досьє, лобі, фінал.
+
+Оновити скриншоти після змін інтерфейсу: `gradle :desktop:test --tests ua.bunker.game.StoreShots` → `desktop/build/store/`. Підписи — у `captions` в `StoreShots.kt`.
 
 ## 5. Закрите тестування (обов'язкове для особистого акаунта)
 
