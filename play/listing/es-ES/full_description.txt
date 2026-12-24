@@ -1,6 +1,20 @@
 Ha ocurrido una catástrofe. Hay una multitud ante la puerta del refugio, pero solo cabe la mitad. Quién entra lo decidís vosotros.
 
-Refugio n.º 17 es un juego de cartas para grupos de amigos, ahora en tu móvil. Cada jugador recibe un personaje secreto: profesión, biología, salud, afición, equipaje y un hecho. Ronda tras ronda reveláis cartas, convencéis a los demás de que el refugio no sobrevivirá sin vosotros y votáis a quién expulsar. Tras cinco rondas, los que quedan se salvan.
+Refugio n.º 17 es un juego de cartas para fiestas y grupos de amigos en el que hay que hablar, convencer, negociar y farolear un poco. Es un juego multijugador online para el móvil: cada jugador recibe un personaje secreto con profesión, biología, salud, afición, equipaje y un hecho. Ronda tras ronda reveláis cartas, demostráis que el refugio no sobrevivirá sin vosotros y votáis a quién expulsar. Tras cinco rondas, los que quedan se salvan.
+
+LO PRINCIPAL
+• Juego para fiestas en una misma sala u online con amigos de otras ciudades
+• De 2 a 16 jugadores; también funciona para dos
+• Personajes secretos y un reparto nuevo en cada partida
+• Debate, estrategia y secretos que se revelan poco a poco
+• 50 cartas con efectos especiales
+• 7 idiomas, sin anuncios y sin registro
+
+CÓMO ES UNA PARTIDA
+1. Crea una sala y envía el código a tus amigos.
+2. Revela una carta y explica por qué eres útil.
+3. Debatid y votad quién se queda fuera.
+4. Tras la quinta ronda, descubrid quién ha entrado en el refugio.
 
 SIN DIRECTOR DE JUEGO
 El juego reparte las cartas, cuenta los votos y vigila las reglas. Vosotros solo jugáis.
@@ -21,6 +35,5 @@ CÓMODO
 • 7 idiomas: cada jugador ve el juego en su idioma
 • Se pueden desactivar las fobias y las condiciones especiales
 • Registro de eventos, sonido, vibración, tamaño del texto
-• Sin anuncios y sin registro
 
 Reúne a tus amigos y descubrid quién merece un sitio en el refugio.

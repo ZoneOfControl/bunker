@@ -1,6 +1,20 @@
 Aconteceu uma catástrofe. Há uma multidão na porta do abrigo, mas só cabe metade. Quem entra, vocês decidem.
 
-Abrigo nº 17 é um jogo de cartas para jogar com os amigos, agora no celular. Cada um recebe um personagem secreto: profissão, biologia, saúde, hobby, bagagem e um fato. Rodada após rodada, vocês revelam cartas, convencem os outros de que o abrigo não sobrevive sem vocês e votam em quem expulsar. Depois de cinco rodadas, quem sobrar está salvo.
+Abrigo nº 17 é um jogo de cartas para festas e grupos de amigos em que é preciso conversar, convencer, negociar e blefar um pouco. É um jogo multiplayer online para celular: cada um recebe um personagem secreto com profissão, biologia, saúde, hobby, bagagem e um fato. Rodada após rodada, vocês revelam cartas, provam que o abrigo não sobrevive sem vocês e votam em quem expulsar. Depois de cinco rodadas, quem sobrar está salvo.
+
+DESTAQUES
+• Jogo para festas na mesma sala ou online com amigos de outras cidades
+• De 2 a 16 jogadores; também dá para jogar em dois
+• Personagens secretos e cartas novas a cada partida
+• Debate, estratégia e segredos revelados aos poucos
+• 50 cartas com efeitos especiais
+• 7 idiomas, sem anúncios e sem cadastro
+
+COMO É UMA PARTIDA
+1. Crie uma sala e envie o código aos amigos.
+2. Revele uma carta e explique por que você é útil.
+3. Discutam e votem em quem fica de fora.
+4. Depois da quinta rodada, descubram quem entrou no abrigo.
 
 SEM MESTRE DE JOGO
 O jogo distribui as cartas, conta os votos e cuida das regras. Vocês só jogam.
@@ -21,6 +35,5 @@ PRÁTICO
 • 7 idiomas: cada jogador vê o jogo no próprio idioma
 • Fobias e condições especiais podem ser desativadas
 • Registro de eventos, som, vibração, tamanho do texto
-• Sem anúncios e sem cadastro
 
 Reúna os amigos e descubram quem merece um lugar no abrigo.
