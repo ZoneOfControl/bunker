@@ -1,5 +1,6 @@
 package ua.bunker.game
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -10,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -46,4 +48,11 @@ class MainActivity : ComponentActivity() {
 
 /** Системна кнопка «Назад» на Android. */
 @Composable
-fun PlatformBack(onBack: () -> Unit) = BackHandler(onBack = onBack)
+fun PlatformBack(enabled: Boolean = true, onBack: () -> Unit) = BackHandler(enabled, onBack)
+
+/** Дія «вийти із застосунку». */
+@Composable
+fun rememberAppExit(): () -> Unit {
+    val activity = LocalContext.current as? Activity
+    return { activity?.finish() }
+}

@@ -95,7 +95,11 @@ object Synth {
 
 /** На Mac немає системної кнопки «Назад». */
 @Composable
-fun PlatformBack(onBack: () -> Unit) = Unit
+fun PlatformBack(enabled: Boolean = true, onBack: () -> Unit) = Unit
+
+/** Вікно на Mac закривають системними кнопками. */
+@Composable
+fun rememberAppExit(): () -> Unit = {}
 
 /** Шрифти й картинки на Mac (на Android — у AndroidRes.kt). */
 @Composable

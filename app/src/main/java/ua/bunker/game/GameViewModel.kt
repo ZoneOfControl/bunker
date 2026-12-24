@@ -367,6 +367,40 @@ class GameViewModel(val pf: Platform, private val viewModelScope: CoroutineScope
         private set
     fun toggleAskVote() { askVote = !askVote; pf.save("askVote", if (askVote) null else "off") }
 
+    /** Питати «Вийти?», коли «Назад» закриває застосунок. */
+    var askExit by mutableStateOf(pf.load("askExit") != "off")
+        private set
+    fun toggleAskExit() { askExit = !askExit; pf.save("askExit", if (askExit) null else "off") }
+
+    // ---- навчання й підказки ----
+    /** Навчання: саме відкривається при першому запуску, далі — з головного екрана чи налаштувань. */
+    var tutorialOpen by mutableStateOf(false)
+        private set
+    fun openTutorial() { tutorialOpen = true }
+    fun closeTutorial() { tutorialOpen = false; pf.save(Tutorial.KEY, Tutorial.DONE) }
+
+    /** Підказки під час гри: у новачків увімкнені, у давніх гравців — ні. */
+    var tipsOn by mutableStateOf(false)
+        private set
+    private var tipsSeen by mutableStateOf(pf.load(Tips.KEY_SEEN).orEmpty().split(",").filter { it.isNotEmpty() }.toSet())
+    /** Увімкнув знову — усі підказки покажуться спочатку. */
+    fun toggleTips() {
+        tipsOn = !tipsOn
+        pf.save(Tips.KEY_ON, if (tipsOn) "on" else "off")
+        if (tipsOn) { tipsSeen = emptySet(); pf.save(Tips.KEY_SEEN, null) }
+    }
+    fun tipSeen(id: String) { tipsSeen = tipsSeen + id; pf.save(Tips.KEY_SEEN, tipsSeen.joinToString(",")) }
+    fun tipFor(r: Room): String? = if (tipsOn) Tips.current(r, myId, tipsSeen) else null
+
+    init {
+        val tutorial = Tutorial.initial(pf.load(Tutorial.KEY), pf.load("name"))
+        val tips = pf.load(Tips.KEY_ON) ?: if (tutorial == Tutorial.SHOW) "on" else "off"
+        pf.save(Tutorial.KEY, tutorial)
+        pf.save(Tips.KEY_ON, tips)
+        tutorialOpen = tutorial == Tutorial.SHOW
+        tipsOn = tips == "on"
+    }
+
     // ---- відгук ----
     var feedbackSent by mutableStateOf(false)
         private set
