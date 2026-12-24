@@ -27,8 +27,8 @@ android {
         applicationId = "ua.bunker.game"
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.21"
+        versionCode = 22
+        versionName = "1.22"
         buildConfigField("String", "DEFAULT_SERVER", "\"$defaultServer\"")
         // Android-версія оновлюється лише через Google Play: самооновлення APK вимкнено в усіх збірках.
         buildConfigField("boolean", "SELF_UPDATE", "false")

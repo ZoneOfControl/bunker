@@ -74,6 +74,7 @@ class AndroidPlatform(private val app: Application) : Platform {
             else app.getSystemService(android.os.Vibrator::class.java)
         }.getOrNull()
     }
+    override val hasBack = true
     override val canVibrate: Boolean get() = vibrator?.hasVibrator() == true
     override fun vibrate(s: Sound) {
         val pattern = when (s) {

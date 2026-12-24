@@ -30,6 +30,9 @@ interface Platform {
     /** Чи є на пристрої вібрація (на Mac — ні). */
     val canVibrate: Boolean get() = false
 
+    /** Чи є системна кнопка «Назад» (на Mac — ні). */
+    val hasBack: Boolean get() = false
+
     /** Коротка вібрація події. */
     fun vibrate(s: Sound) {}
 

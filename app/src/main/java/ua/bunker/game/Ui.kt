@@ -57,6 +57,7 @@ fun BunkerApp(vm: GameViewModel) {
                 @Composable
                 fun Narrow(content: @Composable () -> Unit) =
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 600.dp)) { content() } }
+                ExitGuard(vm) // перший у списку: інші екрани перехоплюють «Назад» раніше за нього
                 when {
                     vm.code == null -> Narrow { HomeScreen(vm) }
                     room == null -> Narrow { Loading(vm) }
@@ -68,8 +69,9 @@ fun BunkerApp(vm: GameViewModel) {
                 ExileBanner(vm)
                 if (room != null) ConnectionBanner(vm)
                 if (vm.settingsOpen) SettingsScreen(vm)
+                if (vm.tutorialOpen) TutorialScreen(vm)
                 val upd = vm.update
-                if (upd != null && room?.status != "game") {
+                if (upd != null && room?.status != "game" && !vm.tutorialOpen) {
                     UpdateDialog(vm, upd)
                 }
                 vm.error?.let { msg ->
@@ -195,6 +197,11 @@ fun SettingsScreen(vm: GameViewModel) {
             Section(tr("Protection from accidental actions", "Захист від випадкових дій", "Защита от случайных действий", "Schutz vor versehentlichen Aktionen", "Protección contra acciones accidentales", "Protezione dalle azioni accidentali", "Proteção contra ações acidentais")) {
                 Opt(tr("Confirm revealing a card", "Підтверджувати відкриття картки", "Подтверждать открытие карты", "Aufdecken einer Karte bestätigen", "Confirmar al revelar una carta", "Conferma prima di scoprire una carta", "Confirmar ao revelar uma carta"), tr("After a swipe up it will first ask «Reveal?»", "Після свайпу вгору спершу спитає «Відкрити?»", "После свайпа вверх сначала спросит «Открыть?»", "Nach dem Wischen nach oben wird zuerst „Aufdecken?“ gefragt", "Tras deslizar hacia arriba, primero preguntará «¿Revelar?»", "Dopo lo scorrimento in alto chiederà prima «Scoprire?»", "Depois de deslizar para cima, vai perguntar «Revelar?»"), vm.askReveal) { vm.toggleAskReveal() }
                 Opt(tr("Confirm your vote", "Підтверджувати голос", "Подтверждать голос", "Stimme bestätigen", "Confirmar el voto", "Conferma il voto", "Confirmar o voto"), tr("Before voting against a player it will ask «Vote?»", "Перед голосом проти гравця спитає «Голосувати?»", "Перед голосом против игрока спросит «Голосовать?»", "Vor einer Stimme gegen einen Spieler wird „Abstimmen?“ gefragt", "Antes de votar contra un jugador preguntará «¿Votar?»", "Prima di votare contro un giocatore chiederà «Votare?»", "Antes de votar contra um jogador vai perguntar «Votar?»"), vm.askVote) { vm.toggleAskVote() }
+                if (vm.pf.hasBack) Opt(tr("Confirm exit", "Підтверджувати вихід", "Подтверждать выход", "Beenden bestätigen", "Confirmar la salida", "Conferma l'uscita", "Confirmar a saída"), tr("The Back button on the home screen will first ask «Exit?»", "Кнопка «Назад» на головному екрані спершу спитає «Вийти?»", "Кнопка «Назад» на главном экране сначала спросит «Выйти?»", "Die Zurück-Taste auf dem Startbildschirm fragt zuerst „Beenden?“", "El botón Atrás en la pantalla de inicio preguntará primero «¿Salir?»", "Il tasto Indietro nella schermata iniziale chiederà prima «Uscire?»", "O botão Voltar na tela inicial vai perguntar primeiro «Sair?»"), vm.askExit) { vm.toggleAskExit() }
+            }
+            Section(tr("Learning", "Навчання", "Обучение", "Einführung", "Aprendizaje", "Guida", "Aprendizado")) {
+                Opt(tr("Tips during the game", "Підказки під час гри", "Подсказки во время игры", "Tipps während des Spiels", "Consejos durante la partida", "Suggerimenti durante la partita", "Dicas durante o jogo"), tr("Short explanations of what to do right now. Turn them on again to see them all from the start", "Короткі пояснення, що робити саме зараз. Увімкни знову, щоб побачити їх усі спочатку", "Короткие объяснения, что делать прямо сейчас. Включи снова, чтобы увидеть их все сначала", "Kurze Erklärungen, was gerade zu tun ist. Schalte sie erneut ein, um alle von vorn zu sehen", "Explicaciones breves de qué hacer en cada momento. Vuelve a activarlos para verlos todos desde el principio", "Brevi spiegazioni su cosa fare in quel momento. Riattivali per rivederli tutti dall'inizio", "Explicações curtas do que fazer agora. Ligue de novo para ver todas desde o começo"), vm.tipsOn) { vm.toggleTips() }
+                TextButton({ vm.openTutorial() }) { Text(tr("Go through the tutorial", "Пройти навчання", "Пройти обучение", "Einführung ansehen", "Ver el tutorial", "Segui il tutorial", "Ver o tutorial")) }
             }
             Section(tr("Feedback", "Відгук", "Отзыв", "Feedback", "Opinión", "Feedback", "Feedback")) {
                 FeedbackForm(vm)
@@ -345,6 +352,8 @@ fun HomeScreen(vm: GameViewModel) {
             Icon(Icons.AutoMirrored.Filled.ExitToApp, null); Spacer(Modifier.width(8.dp)); Text(tr("Join", "Увійти", "Войти", "Beitreten", "Entrar", "Entra", "Entrar"), fontSize = 16.sp)
         }
         if (vm.busy) { Spacer(Modifier.height(16.dp)); LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        Spacer(Modifier.height(12.dp))
+        TextButton({ vm.openTutorial() }) { Text(tr("How to play", "Як грати", "Как играть", "So wird gespielt", "Cómo se juega", "Come si gioca", "Como jogar")) }
         Spacer(Modifier.height(24.dp))
     }
     Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { SettingsButton(vm) }
@@ -406,6 +415,7 @@ fun LobbyScreen(vm: GameViewModel, room: Room) {
             color = Pal.Muted, fontSize = 12.sp,
         )
         SectionTitle(tr("Players: ${room.players.size}", "Гравці: ${room.players.size}", "Игроки: ${room.players.size}", "Spieler: ${room.players.size}", "Jugadores: ${room.players.size}", "Giocatori: ${room.players.size}", "Jogadores: ${room.players.size}"), Modifier.fillMaxWidth().padding(top = 8.dp))
+        vm.tipFor(room)?.let { TipCard(vm, it, Modifier.padding(top = 8.dp)) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
             items(room.players, key = { it.id }) { p ->
                 val mine = p.id == vm.myId
@@ -466,6 +476,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
     if (confirmClose) CloseRoomDialog(vm) { confirmClose = false }
 
     val classic = vm.classicLayout
+    val tip = vm.tipFor(room)
     val header: @Composable () -> Unit = if (classic) { {
         // Класична шапка: великий раунд і три рядки під ним
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -556,6 +567,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             playerCard = { p -> ClassicPlayerCard(p, g, vm.myId, canVoteOn(p), votedOn(p), onVote = { askVote(p) }, away = vm.isAway(p)) },
         )
     } else BoxWithConstraints(Modifier.fillMaxSize()) {
+        val tall = maxHeight >= 700.dp * vm.textScale
         if (maxWidth >= 1000.dp) {
             // Широкий екран (Mac на весь екран): гравці | хід гри | мої картки
             Column(Modifier.fillMaxSize().padding(16.dp)) {
@@ -578,6 +590,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                         LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = gap) {
                             item { tiles() }
                             item { PhaseCard(vm, room, g, me, isHost) }
+                            tip?.let { item(key = "tip") { TipCard(vm, it) } }
                             item { catastrophe() }
                             item { bunker() }
                             item { LogCard(room.logLines()) }
@@ -590,6 +603,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                         }
                         LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
                             item { PhaseCard(vm, room, g, me, isHost) }
+                            tip?.let { item(key = "tip") { TipCard(vm, it) } }
                             item { catastrophe() }
                             item { bunker() }
                         }
@@ -601,6 +615,7 @@ fun GameScreen(vm: GameViewModel, room: Room) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = gap) {
                 item { header() }
                 item { PhaseCard(vm, room, g, me, isHost) }
+                tip?.let { item(key = "tip") { TipCard(vm, it) } }
                 item { tiles() }
                 myChars.forEach { c ->
                     item(key = "strip-" + c.id) { MyStrip(c, g, titleOf(c)) { handChar = c.id; handOpen = true; handAuto = false } }
@@ -621,7 +636,11 @@ fun GameScreen(vm: GameViewModel, room: Room) {
                 handOpen && handFor != null, Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 enter = androidx.compose.animation.slideInVertically { it }, exit = androidx.compose.animation.slideOutVertically { it },
             ) {
-                Box(Modifier.padding(8.dp)) { handFor?.let { hand(it, { handOpen = false; handAuto = false }, switcher) } }
+                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Рука закриває список, тож підказка про картки — над нею (на малих екранах лишається тільки підпис під карткою)
+                    if (tip == Tips.REVEAL && tall) TipCard(vm, tip)
+                    handFor?.let { hand(it, { handOpen = false; handAuto = false }, switcher) }
+                }
             }
         }
     }
@@ -1148,6 +1167,7 @@ fun ClassicGameBody(
     playerCard: @Composable (Player) -> Unit,
 ) {
     val myChars = room.charsOf(vm.myId)
+    val tip = vm.tipFor(room)
     val gap = Arrangement.spacedBy(10.dp)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth >= 1000.dp) {
@@ -1164,6 +1184,7 @@ fun ClassicGameBody(
                     }
                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = gap) {
                         item { PhaseCard(vm, room, g, me, isHost, big = true) }
+                        tip?.let { item(key = "tip") { TipCard(vm, it) } }
                         item { catastrophe() }
                         item { bunker() }
                         item { LogCard(room.logLines()) }
@@ -1180,6 +1201,7 @@ fun ClassicGameBody(
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = gap) {
                 item { header() }
                 item { PhaseCard(vm, room, g, me, isHost, big = true) }
+                tip?.let { item(key = "tip") { TipCard(vm, it) } }
                 item { catastrophe() }
                 item { bunker() }
                 myChars.forEach { c ->
