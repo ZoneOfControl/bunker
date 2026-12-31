@@ -3,8 +3,8 @@
 Android-застосунок для онлайн-гри в настільну гру **«Укриття №17»** з друзями. Ведучий не потрібен: застосунок сам роздає картки, рахує голоси й веде гру за правилами з коробки. Спілкуйтеся голосом у Discord чи Telegram, а все інше — у застосунку.
 
 **[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Ukryttia-17.apk)** · Android 8.0 і новіші · підказує про оновлення
-**[⬇ Mac (DMG)](https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg)** · Mac з процесором Apple (M1 і новіші)
-**[🌐 iPhone і браузер](https://zoneofcontrol.github.io/bunker/)** · без встановлення
+**[⬇ Mac (DMG)](https://github.com/ZoneOfControl/ukryttia-17/releases/latest/download/Ukryttia-17.dmg)** · Mac з процесором Apple (M1 і новіші)
+**[🌐 iPhone і браузер](https://zoneofcontrol.github.io/ukryttia-17/)** · без встановлення
 
 Телефони, Маки й браузери грають разом у тих самих кімнатах.
 
@@ -59,13 +59,13 @@ Android-застосунок для онлайн-гри в настільну г
 
 **iPhone (і будь-який браузер)**
 
-1. Відкрий [zoneofcontrol.github.io/bunker](https://zoneofcontrol.github.io/bunker/) у Safari.
+1. Відкрий [zoneofcontrol.github.io/ukryttia-17](https://zoneofcontrol.github.io/ukryttia-17/) у Safari.
 2. Натисни «Поділитися» ⬆️ → **«На екран «Додому»»** — з'явиться іконка «Укриття №17», і гра відкриватиметься на весь екран, як застосунок.
 3. Оновлювати нічого не треба: сайт завжди останньої версії.
 
 **Mac**
 
-1. Завантаж [Ukryttia-17.dmg](https://github.com/ZoneOfControl/bunker/releases/latest/download/Ukryttia-17.dmg), відкрий його й перетягни застосунок у «Програми».
+1. Завантаж [Ukryttia-17.dmg](https://github.com/ZoneOfControl/ukryttia-17/releases/latest/download/Ukryttia-17.dmg), відкрий його й перетягни застосунок у «Програми».
 2. Застосунок не підписаний в Apple, тому перший запуск такий: відкрий «Укриття №17» → macOS скаже, що не може його перевірити → **Системні параметри → Приватність і безпека** → унизу натисни **«Усе одно відкрити»**.
    Або одна команда в Терміналі: `xattr -dr com.apple.quarantine "/Applications/Укриття №17.app"`
 3. Про нові версії застосунок повідомить сам і відкриє завантаження. Копію зі старою назвою з «Програм» він після оновлення сам прибере в Кошик.
