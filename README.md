@@ -2,7 +2,6 @@
 
 Android-застосунок для онлайн-гри в настільну гру **«Укриття №17»** з друзями. Ведучий не потрібен: застосунок сам роздає картки, рахує голоси й веде гру за правилами з коробки. Спілкуйтеся голосом у Discord чи Telegram, а все інше — у застосунку.
 
-**[⬇ Android (APK)](https://github.com/ZoneOfControl/bunker/raw/main/update/Ukryttia-17.apk)** · Android 8.0 і новіші · підказує про оновлення
 **[⬇ Mac (DMG)](https://github.com/ZoneOfControl/ukryttia-17/releases/latest/download/Ukryttia-17.dmg)** · Mac з процесором Apple (M1 і новіші)
 **[🌐 iPhone і браузер](https://zoneofcontrol.github.io/ukryttia-17/)** · без встановлення
 
@@ -50,12 +49,6 @@ Android-застосунок для онлайн-гри в настільну г
 - Ведучий кімнати може не чекати гравця, який завис.
 
 ## Як встановити
-
-**Android**
-
-1. Відкрий на телефоні [це посилання](https://github.com/ZoneOfControl/bunker/raw/main/update/Ukryttia-17.apk) — почнеться завантаження.
-2. Відкрий завантажений файл. Якщо Android попросить, дозволь встановлення з цього джерела.
-3. Готово. Далі застосунок оновлюється сам.
 
 **iPhone (і будь-який браузер)**
 
